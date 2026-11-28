@@ -1,0 +1,39 @@
+#
+# extract-pdf.sh — Research-SDD PDF → page-anchored Markdown extractor.
+#
+# WHY: pdftotext dumps a wall of text (tables mangled) and `-nopgbrk` DESTROYS the
+# page mapping that the citation model needs (`x.pdf :p.N`). This wrapper produces
+# .md that (a) keeps tables, (b) carries a `<!-- p.N -->` anchor before every page,
+# and (c) records the extraction METHOD so OCR-derived text (error-prone) is flagged.
+#
+# TWO TIERS (auto-selected by probing the text layer):
+#   Tier 1 — PDF HAS a text layer   → pymupdf4llm (tables + page anchors). Fast, no OCR.
+#   Tier 2 — PDF is SCANNED (fonts=0)→ add a text layer, then Tier 1:
+#              premium: marker | docling  (best structure on hard scans, needs --premium)
+#              default: ocrmypdf -l spa+eng --force-ocr  → Tier 1
+#              bare    : pdftoppm + tesseract -l spa+eng (parallel), page-anchored
+#
+# RULE: never OCR a PDF that already has a text layer. OCR is a FALLBACK, not the default.
+# RULE: heavy OCR sweeps should be DELEGATED (research-sweep-cheap), not run on the driver.
+# RULE: extract only the page RANGE a gap needs; do not convert whole books blindly.
+#
+# Usage:
+#   extract-pdf.sh [options] <input.pdf>
+#     -o FILE        output .md path (default: <pdf-dir>/../extracted/<name>.md)
+#     -p RANGE       page range: "N" or "N-M" (default: all pages)
+#     --lang L       OCR languages for Tier 2 (default: spa+eng)
+#     --premium      prefer marker/docling for scanned PDFs (if installed)
+#     --engine E     force: pymupdf | pdftotext | ocrmypdf | marker | docling | tesseract
+#     -f, --force    overwrite an existing extract (default: skip if present — idempotent)
+#     -q, --quiet    only print the output path
+#     -h, --help     this help
+#
+# Prints, on success: the output path, the method used, and a SOURCES.md-ready row.
+set -uo pipefail
+
+# ── Tool resolution ──────────────────────────────────────────────────────────
+VENV="${RESEARCH_SDD_VENV:-$HOME/.local/share/research-sdd-tools/venv}"
+VPY="$VENV/bin/python"
+[ -x "$VPY" ] || VPY=""                         # venv optional; degrade gracefully
+OCRMYPDF="$VENV/bin/ocrmypdf";   [ -x "$OCRMYPDF" ] || OCRMYPDF="$(command -v ocrmypdf || true)"
+MARKER="$VENV/bin/marker_single"; [ -x "$MARKER" ] || MARKER="$(command -v marker_single || true)"
