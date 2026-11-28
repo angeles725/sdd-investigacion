@@ -45,6 +45,8 @@ func TestTokens(t *testing.T) {
 		{"three digits at the very end", "x#abc", []string{"#aabbcc"}},
 		{"six digits at the very end", "#112233", []string{"#112233"}},
 		{"nul makes the file binary", "#112233\x00#445566", nil},
+		{"nul as the first byte makes the file binary", "\x00#112233", nil},
+		{"nul as the last byte makes the file binary", "#112233\x00", nil},
 		{"invalid utf-8 elsewhere is harmless", "\xff#112233\xfe", []string{"#112233"}},
 	} {
 		set := map[string]struct{}{}
