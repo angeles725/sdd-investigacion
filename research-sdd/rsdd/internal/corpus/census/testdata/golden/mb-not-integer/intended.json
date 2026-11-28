@@ -1,0 +1,14 @@
+[
+ {
+  "field": "stdout",
+  "reason": "the script ran the text through bash arithmetic, printed a shell error, kept going with an empty threshold (every type starred) and printed the report; the port refuses a threshold that is not an integer"
+ },
+ {
+  "field": "stderr",
+  "reason": "the shell's arithmetic error text is replaced by the port's own line"
+ },
+ {
+  "field": "exit",
+  "reason": "the script exited 0 after the shell error; the port exits 2"
+ }
+]
