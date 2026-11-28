@@ -1,0 +1,1 @@
+./toolbelt/install-tool.sh: line 58: 1: usage: install-tool.sh <recipe> | --check <cmd> | --list

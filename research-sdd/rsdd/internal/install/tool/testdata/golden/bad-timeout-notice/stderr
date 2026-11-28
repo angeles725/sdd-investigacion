@@ -1,0 +1,3 @@
+/nonexistent/tb/install-tool.sh: notice: RSDD_INSTALL_TOOL_TIMEOUT must be a positive number of seconds, got 'soon'; using 7200s
+/nonexistent/tb/install-tool.sh: line 42: /nonexistent/tb/INSTALLED-TOOLS.md: No such file or directory
+/nonexistent/tb/install-tool.sh: line 43: /nonexistent/tb/INSTALLED-TOOLS.md: No such file or directory
