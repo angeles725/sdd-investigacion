@@ -100,6 +100,7 @@ run_pipeline() {
     rdd-stop) kh_rule gentle-ai 'review status --cwd /x --lineage*' 0 status-stop-budget.json ;;
     rdd-correction) kh_rule gentle-ai 'review status --cwd /x --lineage*' 0 status-correction.json ;;
     rdd-err) kh_rule gentle-ai 'review assess*' 0 head.txt ;;
+    rdd-toolarge) kh_rule gentle-ai 'review start --cwd /x --consent granted*' 1 start-failure-budget.json ;;
     gatefail) ;;
     cifail) kh_rule gh 'pr checks*' 1 pr-checks-fail.txt ;;
     degraded-then-ok) kh_rule merge-gate.sh '*' 3 merge-gate-degraded.txt 1; kh_rule gh 'pr view*' 0 pr-state-open.txt 1 ;;
@@ -114,7 +115,7 @@ run_pipeline() {
   extra=("${extra[@]//@WT@/"$KH_WT"}")   # a literal @WT@ in an argument stands for this case's worktree
   extra=("${extra[@]//@LINK@/"$KH_CASE/wtlink"}")
   case "$name" in
-    happy|nogate|sizecheck-ok|sizefail|fetchfail|mergeerr|badbase|dirty|driveconsent|pushfail|pushblip|conflict|cifail|degraded-then-ok|degraded-forever|review-due|rdd-stop|rdd-correction|notdue|rdd-err|nogh|noflock)
+    happy|nogate|sizecheck-ok|sizefail|fetchfail|mergeerr|badbase|dirty|driveconsent|pushfail|pushblip|conflict|cifail|degraded-then-ok|degraded-forever|review-due|rdd-stop|rdd-correction|notdue|rdd-err|rdd-toolarge|nogh|noflock)
       extra=(--consent granted --gate-cmd "$GATE_OK" "${extra[@]}") ;;
     consent-none|dry) extra=(--gate-cmd "$GATE_OK" "${extra[@]}") ;;
     defaultgate) extra=(--consent granted "${extra[@]}") ;;
@@ -204,6 +205,12 @@ else no "rdd-correction rc=$RC out=[$OUT]"; fi
 run_pipeline rdd-err
 if [ "$RC" = 14 ] && [[ "$OUT" == *'kit-pr-pipeline: rdd-start-error'* ]] && [ -z "$(nth '^GATE-RAN')" ]; then ok "RDD start failure -> rc 14 rdd-start-error"
 else no "rdd-err rc=$RC out=[$OUT]"; fi
+run_pipeline rdd-toolarge
+if [ "$RC" = 26 ] && [[ "$OUT" == *'kit-pr-pipeline: rdd-too-large: #7: the native review refused the candidate for its size'* ]] \
+   && [[ "$OUT" == *'kit-rdd-start: rdd-too-large: lens_context_budget_exceeded: '* ]] && [[ "$OUT" != *'kit-pr-pipeline: rdd-start-error'* ]] \
+   && [ -z "$(nth '^gentle-ai review status --cwd /x --lineage')" ] && [ -z "$(nth '^GATE-RAN')" ]; then
+  ok "a START refused for its size -> rc 26 rdd-too-large, the provider's code relayed, no drive, gate not reached (#2870)"
+else no "rdd-toolarge rc=$RC out=[$OUT]"; fi
 
 # ---- restack failures are told apart (conflict vs bad base ref vs dirty tree vs other merge error) ----
 run_pipeline mergeerr

@@ -73,6 +73,8 @@ func scenarios() []scenario {
 		{"rdd-granted-flag", nop, a("--consent", "granted"), nil, 0},
 		{"rdd-start-degraded", nop, a(), []string{"STUB_START_RC=3"}, 3},
 		{"rdd-start-error", nop, a(), []string{"STUB_START_RC=7"}, 14},
+		{"rdd-start-error-14", nop, a(), []string{"STUB_START_RC=14"}, 14},
+		{"rdd-too-large", nop, a(), []string{"STUB_START_RC=16"}, 26},
 		{"rdd-drive-output", func(w *kitworld.World) {
 			drive(w, "RUN a\nLAUNCH b\nl1\nl2\nl3\nl4\nl5\nl6\nl7\n"+strings.Repeat("x", 305)+"\n")
 		}, a(), []string{"STUB_DRIVE_OUT=@W@/drive.txt"}, 0},
@@ -125,6 +127,7 @@ var divergent = map[string]struct {
 	"no-python3":        {3, 0}, // python3 is no longer a dependency
 	"knob-poll-max-bad": {0, 2}, // a non-numeric knob is a usage error (the bash read it as 0)
 	"knob-tries-bad":    {19, 2},
+	"rdd-too-large":     {14, 26}, // a START refused for its size is its own state (the bash read every unknown rc as 14)
 }
 
 func expand(w *kitworld.World, in []string) []string {
@@ -186,7 +189,7 @@ func TestPipelineDifferential(t *testing.T) {
 				t.Fatalf("exit codes: legacy %d, go %d, scenario wants %d\nlegacy out=%q err=%q\ngo out=%q err=%q", legacy.RC, port.rc, sc.want, legacy.Out, legacy.Err, port.out, port.err)
 			}
 			for _, d := range [][3]string{
-				{"stdout", wb.Norm(strings.Replace(legacy.Out, "gentle-ai python3, flock", "gentle-ai, flock", 1)), wg.Norm(helpLegacy(port.out))}, // help: python3 is no longer a dependency, and `interrupted` is new
+				{"stdout", wb.Norm(strings.Replace(legacy.Out, "gentle-ai python3, flock", "gentle-ai, flock", 1)), wg.Norm(helpLegacy(port.out))}, // help: python3 is no longer a dependency; `interrupted` and `rdd-too-large` are new
 				{"stderr", wb.Norm(legacy.Err), wg.Norm(port.err)},
 				{"calls", wb.Norm(lcalls), wg.Norm(gcalls)},
 				{"state", snapshot(wb), snapshot(wg)},
@@ -202,11 +205,12 @@ func TestPipelineDifferential(t *testing.T) {
 	}
 }
 
-// helpLegacy drops the one help line the legacy script cannot have: the `interrupted` state is new in the port.
+// helpLegacy drops the help lines the legacy script cannot have: the `interrupted` and `rdd-too-large` states are new
+// in the port.
 func helpLegacy(out string) string {
 	var keep []string
 	for _, l := range strings.Split(out, "\n") {
-		if !strings.HasPrefix(l, "#   interrupted ") {
+		if !strings.HasPrefix(l, "#   interrupted ") && !strings.HasPrefix(l, "#   rdd-too-large ") {
 			keep = append(keep, l)
 		}
 	}
