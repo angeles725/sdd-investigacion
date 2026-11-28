@@ -44,6 +44,8 @@ func (t *tool) parseLimits() limits {
 // runner starts one child under a bound. proc.Run is the real one; a test may replace it.
 type runner interface {
 	Run(spec proc.Spec) (proc.Result, error)
+	// RunStdin is Run with the child's standard input fed from stdin.
+	RunStdin(spec proc.Spec, stdin string) (proc.Result, error)
 }
 
 type procRunner struct{}
@@ -60,12 +62,25 @@ type child struct {
 
 // exec runs argv in the working directory with the run's environment, as the script's `cmd args` did, except that
 // the child is bounded (quick selects the probe bound) and reads /dev/null.
-func (t *tool) exec(quick bool, argv ...string) child {
+func (t *tool) exec(quick bool, stdin *string, argv ...string) child {
 	spec := proc.Spec{Argv: argv, Dir: t.s.Cwd, Env: t.env.environ, Timeout: t.limits.install, MaxBytes: maxOutput}
 	if quick {
 		spec.Timeout = t.limits.quick
 	}
-	res, err := t.run.Run(spec)
+	var (
+		res proc.Result
+		err error
+	)
+	if stdin != nil {
+		path, lerr := t.prober.LookPath(argv[0]) // RunStdin starts a path; the PATH search is the shell's `command -v`
+		if lerr != nil {
+			return child{rc: 127, notFound: true}
+		}
+		spec.Argv = append([]string{path}, argv[1:]...)
+		res, err = t.run.RunStdin(spec, *stdin)
+	} else {
+		res, err = t.run.Run(spec)
+	}
 	return t.finish(argv[0], spec.Timeout, res, err)
 }
 
@@ -93,14 +108,14 @@ func (t *tool) finish(name string, bound time.Duration, res proc.Result, err err
 }
 
 // quiet is `cmd args >/dev/null 2>&1`: only the status is kept.
-func (t *tool) quiet(argv ...string) int { return t.exec(false, argv...).rc }
+func (t *tool) quiet(argv ...string) int { return t.exec(false, nil, argv...).rc }
 
 // probeQuiet is quiet under the probe bound.
-func (t *tool) probeQuiet(argv ...string) int { return t.exec(true, argv...).rc }
+func (t *tool) probeQuiet(argv ...string) int { return t.exec(true, nil, argv...).rc }
 
 // forwarded is a command whose output the script did not redirect: both streams reach the caller's.
 func (t *tool) forwarded(argv ...string) child {
-	c := t.exec(false, argv...)
+	c := t.exec(false, nil, argv...)
 	_, _ = t.s.Out.Write(c.out)
 	_, _ = t.s.Err.Write(c.err)
 	return c
