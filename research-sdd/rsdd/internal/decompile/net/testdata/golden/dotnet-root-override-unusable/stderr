@@ -1,0 +1,2 @@
+ERROR: RSDD_DOTNET_ROOT='/nonexistent/dotnet' is set but ilspycmd --version failed with it (usability probe failed). Fix or unset RSDD_DOTNET_ROOT.
+ERROR: DOTNET_ROOT could not be resolved. Set DOTNET_ROOT or RSDD_DOTNET_ROOT to the directory containing shared/Microsoft.NETCore.App, or ensure 'dotnet' is on PATH.

@@ -1,0 +1,1 @@
+{"args":["decompile","net","--list","x.dll"],"env":{"ILSPYCMD":"/nonexistent/ilspycmd"}}
