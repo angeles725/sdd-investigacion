@@ -1,0 +1,1 @@
+{"args":["maint","flake-hunt","--runs","1","--suite","s/a.test.sh"],"env":{"PATH":"/nonexistent-bin-dir"}}
