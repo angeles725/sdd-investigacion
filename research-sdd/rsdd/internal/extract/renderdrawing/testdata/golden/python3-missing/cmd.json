@@ -1,0 +1,1 @@
+{"args":["extract","render-drawing","/bin/sh","out.png"],"env":{"PATH":"/nonexistent-render-drawing-bin"}}
