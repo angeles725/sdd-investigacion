@@ -7,6 +7,7 @@ import (
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/verify/block"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/verify/corrections"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/verify/gapdrift"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/verify/sources"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/verify/toolcatalog"
 )
 
@@ -23,5 +24,6 @@ var Commands = []cli.Command{
 	{Name: "gap-drift", Group: "verify", Summary: "flag backlog rows whose text drifted from their child-gap bullet (port of check-gap-drift.sh)", Run: gapdrift.Run},
 	{Name: "tool-catalog", Group: "verify", Summary: "drift guard: tools logged in INSTALLED-TOOLS.md vs the capability catalog tool-registry.md (port of verify-tool-catalog.sh)", Run: toolcatalog.Run},
 	{Name: "tool-catalog-hook", Group: "verify", Summary: "SessionStart hook: emit the tool-catalog drift report (--full for every WARN line)", Run: toolcatalog.RunHook},
+	{Name: "sources", Group: "verify", Summary: "SOURCES.md preservation linter: registry, citations, web-snapshot hashes (port of verify-sources.sh)", Run: sources.Run},
 	{Name: "skill-drift", Group: "verify", Summary: "is a deployed SKILL.md the kit's source (port of verify-skill-drift.sh; --hook is the SessionStart hook)", Run: RunSkillDrift},
 }
