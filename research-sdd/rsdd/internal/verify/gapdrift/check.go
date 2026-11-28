@@ -218,7 +218,7 @@ func (c *Corpus) filesFor(num string) []string {
 	re := regexp.MustCompilePOSIX(`-(block|bloque)` + regexp.QuoteMeta(num) + `(-[[:alnum:]_-]+)?\.md$`)
 	var files []string
 	for _, b := range c.blocks {
-		if re.MatchString(b) {
+		if mayBeBlockFile(b, num) && re.MatchString(b) {
 			files = append(files, b)
 		}
 	}

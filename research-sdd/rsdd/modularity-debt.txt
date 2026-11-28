@@ -150,7 +150,7 @@ internal/verify/registrychecks.go 210 legacy recorded when the ratchet was creat
 internal/verify/registryhook.go 212 legacy recorded when the ratchet was created (#2738)
 internal/verify/skilldrift.go 539 legacy recorded when the ratchet was created (#2738)
 internal/verify/skilldrifthook.go 480 legacy recorded when the ratchet was created (#2738)
-internal/verify/state.go 732 legacy recorded when the ratchet was created (#2738)
+internal/verify/state.go 727 legacy recorded when the ratchet was created (#2738)
 internal/verify/statebacklog.go 323 legacy recorded when the ratchet was created (#2738)
 internal/verify/stateblocked.go 352 legacy recorded when the ratchet was created (#2738)
 internal/verify/statefs.go 205 legacy recorded when the ratchet was created (#2738)

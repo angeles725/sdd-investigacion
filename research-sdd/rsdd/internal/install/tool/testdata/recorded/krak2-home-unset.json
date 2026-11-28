@@ -1,0 +1,1 @@
+{"stdout":"","stderr":"<ROOT>/tb/install-tool.sh: line 235: HOME: unbound variable\n","exit":1,"calls":"","files":"D 0755 cwd\nD 0755 home\nD 0755 tb\nD 0755 tmp"}

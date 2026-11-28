@@ -15,12 +15,11 @@ import (
 // text): false means the regexp cannot match l, true means it may. The only non-ASCII characters Go's case folding
 // maps onto an ASCII letter are U+017F (to "s") and U+212A (to "k"); a line holding either is never filtered.
 func mayContainFold(l string, lits ...string) bool {
-	if strings.Contains(l, "ſ") || strings.Contains(l, "K") {
+	if hasFoldChar(l) {
 		return true
 	}
-	low := asciiLower(l)
 	for _, lit := range lits {
-		if strings.Contains(low, lit) {
+		if containsASCIIFold(l, lit) {
 			return true
 		}
 	}
@@ -147,11 +146,11 @@ var (
 func scanEnvelope(lines []string, match func(line string) bool) (string, bool) {
 	in := false
 	for _, l := range lines {
-		if reEnvOpen.MatchString(l) {
+		// Both markers are HTML comments: a line without "<!--" is neither, and nearly every line is that (kit issue #2686).
+		if marker := strings.Contains(l, "<!--"); marker && reEnvOpen.MatchString(l) {
 			in = true
 			continue
-		}
-		if reEnvClose.MatchString(l) {
+		} else if marker && reEnvClose.MatchString(l) {
 			in = false
 		}
 		if in && match(l) {
