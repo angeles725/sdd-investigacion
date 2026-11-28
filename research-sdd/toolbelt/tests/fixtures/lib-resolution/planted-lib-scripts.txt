@@ -15,6 +15,7 @@ decompile-java.sh
 detect-tools.sh
 ensure-remote.sh
 fetch-doc.sh
+install-tool.sh
 install/research-sdd-install.sh
 java-fidelity-experiment.sh
 lint-block.sh

@@ -310,7 +310,15 @@ Known recipes:
 Generic fallback: `install-tool.sh <name>` tries `brew`, then `sudo apt` (non-interactive). If it
 **cannot** install (sudo password / build fail / no recipe / unverified source), the loop records it,
 does the investigable part without it, and the **orchestrator ASKS the user** whether they can install
-it. Check availability: `install-tool.sh --check <cmd>`. Add new recipes inside `install-tool.sh`.
+it. Check availability: `install-tool.sh --check <cmd>`. Add new recipes in `rsdd/internal/install/tool` (one recipe
+function and one line in `catalog.go`, plus a scenario in its differential test).
+
+`install-tool.sh` is a compatibility shim to `rsdd install tool` (epic #2270): the flags, recipes, `INSTALLED-TOOLS.md` rows
+and exit codes (0 installed or present · 3 needs-approval · 4 failed · 5 incompatible target) are unchanged; exit 2 also
+means `rsdd-unavailable` (no `rsdd` binary and no Go toolchain; a typed `degraded: rsdd-unavailable` line on stderr), which
+`install/install.sh` already reads as a failed install. Each child now has a bound (`RSDD_INSTALL_TOOL_TIMEOUT` seconds,
+default 2 h per installer step) and reads `/dev/null`; the row for a step that hit its bound is `failed`. See
+`tool-registry.d/install-tool.md`.
 
 ## Firmware encryption — a known blocker WITH a documented attack path (NOT a dead-end)
 
