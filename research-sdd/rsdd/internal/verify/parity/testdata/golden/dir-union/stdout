@@ -1,0 +1,4 @@
+== verify-parity: union.css vs corpus ==
+-- deliverable load-bearing hexes: 2 · block palette hexes: 2 (across 2 block file(s))
+   ok     every deliverable hex is present in the certified block palette (parity holds).
+== exit 0 ==

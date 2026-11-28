@@ -1,0 +1,1 @@
+usage: verify-parity.sh <deliverable-file> <block-file-or-dir>
