@@ -8,6 +8,13 @@
 # — it characterizes correct behavior; the teeth (below) are what stop it from
 # being characterization theater.
 #
+# SHIM (kit issue #2270). install-tool.sh is now an rsdd_exec shim over `rsdd install tool`; the logic lives in
+# rsdd/internal/install/tool, where the frozen script (testdata/legacy) is the oracle of a differential test over
+# 335 stubbed scenarios and a bash-free replay. This suite stays the black-box check THROUGH the shim: each box gets
+# a copy of the shim, of lib/rsdd-exec.sh and $RSDD_BIN (set by run-all.sh, else built into the suite temp dir), so
+# the cases below also prove the wiring (--prog, "$@", the exit codes, the ledger beside the script). The mutants
+# that edited the script body moved to Go tests; the list is at the head of the teeth block.
+#
 # HERMETIC SANDBOX. Each case runs the SUT under a FULLY CONTROLLED PATH that
 # contains ONLY "$box/bin" — never the host PATH. That box holds (a) argv-logging
 # stubs for the external managers a case exercises (dotnet/brew/apt-get/sudo, …),
@@ -23,7 +30,9 @@
 # `$HOME/.dotnet/tools/ilspycmd` presence check stays controlled too. A real
 # installer is NEVER executed.
 #
-# PHANTOM-BUG NOTE (read before "fixing" line 106). An earlier review believed
+# PHANTOM-BUG NOTE (read before "fixing" the ilspycmd guard; it was line 106 of the script, now ported verbatim as
+# internal/install/tool/pkg.go ilspycmd and pinned by the replay scenarios ilspycmd-on-path and
+# ilspycmd-in-dotnet-tools). An earlier review believed
 # the ilspycmd recipe reinstalled a present tool, reading the guard
 #     have ilspycmd || have "$HOME/.dotnet/tools/ilspycmd" && { log …already; exit 0; }
 # as  have X || ( have Y && { … } )  — i.e. assuming && binds tighter than ||.
@@ -36,9 +45,9 @@
 # form the review imagined and proves that form WOULD reinstall — so the
 # idempotency assertion genuinely depends on the real (A||B)&&C grouping.
 #
-# Out of scope for this first suite (deliberately not covered): blutter and pycdc
-# (git-clone + cmake/venv heavy builds), apktool (install-tool.sh:96) and
-# uncompyle6 (:104), and the *) generic fallthrough.
+# Out of scope for this suite (deliberately not covered): blutter and pycdc (git-clone + cmake/venv heavy builds),
+# apktool, uncompyle6 and the *) generic fallthrough. The Go differential (internal/install/tool, scenario_*_test.go)
+# covers all of them against the frozen script, with stubs for every package manager and downloader.
 #
 # Usage: install-tool.test.sh                (run the suite)
 #        install-tool.test.sh --prove-teeth  (run suite + the mutation teeth proof)
@@ -49,6 +58,8 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SUT="$HERE/../install-tool.sh"
 [ -f "$SUT" ] || { echo "FATAL: script under test not found: $SUT" >&2; exit 2; }
+LIB_EXEC="$HERE/../lib/rsdd-exec.sh"
+[ -f "$LIB_EXEC" ] || { echo "FATAL: lib/rsdd-exec.sh not found: $LIB_EXEC" >&2; exit 2; }
 
 # --- resolve the real binaries ONCE, in the UNRESTRICTED env, before we restrict.
 #     bash by absolute path (so the hermetic PATH can't hide it); coreutils that the
@@ -64,6 +75,24 @@ done
 ROOT="$(mktemp -d)"; trap 'rm -rf "$ROOT"' EXIT
 pass=0; fail=0
 
+# $RSDD_BIN wins; otherwise one binary is built into the suite temp dir (never into the tree). A suite that cannot get
+# rsdd says so with a typed SKIP, or FAILS under RSDD_REQUIRE_GO=1 (the shard job sets it).
+if [ -z "${RSDD_BIN:-}" ] || [ ! -x "${RSDD_BIN:-}" ]; then
+  if ! command -v go >/dev/null 2>&1; then
+    why="go not in PATH"
+    [ -z "${RSDD_BIN:-}" ] || why="RSDD_BIN is not an executable file ($RSDD_BIN) and go is not in PATH"
+    if [ "${RSDD_REQUIRE_GO:-}" = "1" ]; then
+      echo "  FAIL  rsdd-unavailable: $why (RSDD_REQUIRE_GO=1)"; echo "== 0 passed · 1 failed =="; exit 1
+    fi
+    echo "SKIP rsdd-unavailable: $why (tool-missing; set RSDD_REQUIRE_GO=1 to fail instead)"
+    echo "== 0 passed · 0 failed =="; exit 0
+  fi
+  RSDD_BIN="$ROOT/rsdd"
+  ( cd "$HERE/../../rsdd" && CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS='' GOWORK=off go build -o "$RSDD_BIN" ./cmd/rsdd ) >"$ROOT/build.log" 2>&1 \
+    || { echo "FATAL: cannot build rsdd" >&2; tail -n 20 "$ROOT/build.log" >&2; exit 2; }
+fi
+export RSDD_BIN
+
 # Shared fixture for java recipe download stubs — a small placeholder file.
 # sha256sum is always STUBBED per-case, so the actual content is irrelevant.
 FIXTURE_JAR="$ROOT/fixture.jar"
@@ -73,12 +102,13 @@ no() { printf '  FAIL  %-46s %s\n' "$1" "${2:-}"; fail=$((fail+1)); }
 
 # --- sandbox + stub helpers ------------------------------------------------
 # mkbox <name> : fresh isolated case dir. bin/ gets the real-coreutil symlinks so
-#   the SUT can start and run --list hermetically; home/ is the redirected HOME; a
-#   copy of the SUT lives inside so INSTALLED-TOOLS.md is written into tmp. Echoes dir.
+#   the shim can start hermetically; home/ is the redirected HOME; a copy of the SUT (the shim) and of
+#   lib/rsdd-exec.sh lives inside so INSTALLED-TOOLS.md is written into tmp. Echoes dir.
 mkbox() {
   local box="$ROOT/$1" i
-  mkdir -p "$box/bin" "$box/home"
+  mkdir -p "$box/bin" "$box/home" "$box/lib"
   cp "$SUT" "$box/install-tool.sh"
+  cp "$LIB_EXEC" "$box/lib/rsdd-exec.sh"   # the shim sources it beside itself; RSDD_BIN (exported above) is the binary
   : > "$box/calls.log"
   for i in "${!CORE_UTILS[@]}"; do ln -s "${CORE_PATHS[$i]}" "$box/bin/${CORE_UTILS[$i]}"; done
   printf '%s' "$box"
@@ -244,27 +274,10 @@ else
   no "7 --list → 0, names ilspycmd + yara + frida" "exit=$RC out=[$OUT]"
 fi
 
-# 7c — the --list extraction rule, pinned on a synthetic tail so a regex change cannot hide behind the real catalog.
-#      Appended AFTER the SUT's last statement (bash never parses it: --list exits first). Rule: indentation, a
-#      single [a-z0-9_-] label, `)`, then whitespace. Excluded: unindented, alias `a|b)`, glob `*)`, label with
-#      no trailing whitespace, uppercase. Included: space AND tab indentation, duplicate label (sort -u).
-#      Portability: the extraction must use only POSIX grep/sed (no `grep -P`, GNU-only).
-box="$(mkbox c7c-list-rule)"
-{ cat "$SUT"
-  printf '\n  zz-one) x\n\tzz_two) x\n  zz-one) y\nzz-unind) x\n  zz-a|zz-b) x\n  *) x\n  zz-nows)\n  ZZ-UP) x\n'
-} > "$box/install-tool.sh"
-run "$box" --list
-if [ "$RC" = 0 ] && [ "$(grep -c '^zz' <<<"$OUT")" = 2 ] && grep -qx 'zz-one' <<<"$OUT" && grep -qx 'zz_two' <<<"$OUT" \
-   && ! grep -qiE 'zz-(unind|a|b|nows|up)|^\*' <<<"$OUT"; then
-  ok "7c --list rule: indented single label + ws only; alias/glob/unindented/no-ws/uppercase excluded" "(exit $RC)"
-else
-  no "7c --list rule" "exit=$RC out=[$OUT]"
-fi
-if grep -nE 'grep +(-[a-zA-Z]*P|--perl-regexp)' "$SUT" >/dev/null; then
-  no "7d SUT has no GNU-only grep -P" "$(grep -nE 'grep +(-[a-zA-Z]*P|--perl-regexp)' "$SUT" | head -1)"
-else
-  ok "7d SUT has no GNU-only grep -P"
-fi
+# 7c/7d (the --list extraction rule pinned on a synthetic tail, and "no GNU-only grep -P") are gone: --list is the
+#      compiled-in catalog, not a sed over the script's own source, and the shim has no grep. Their replacements are
+#      Go tests: TestCatalogIsTheScriptsRecipeArms, TestListIsSortedUniqueAndIncludesTheOptionArms and the recorded
+#      `list` scenarios of internal/install/tool.
 
 # 7b — every tool with a wrapper/evidence contract in this toolbelt has a --list recipe.
 #      These were installed by hand once and left with no recipe, so a fresh machine
@@ -505,14 +518,58 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# TEETH (negative control). Mutate a throwaway copy of the ilspycmd guard into
-# the ACTUALLY-buggy grouped form the phantom review imagined —
-#     have ilspycmd || { have "$HOME/.dotnet/tools/ilspycmd" && { … exit 0; }; }
-# where the braces force `A || (B && C)`. Against the mutant, a PRESENT ilspycmd
-# makes `A || {…}` short-circuit PAST the block and fall through to reinstall.
-# If the mutant reinstalls (CALLS gains `tool install`), the case-1 idempotency
-# assertion demonstrably depends on the real grouping → it has teeth. If it did
-# NOT reinstall, case 1 would pass on a broken script → theater.
+# Shim contract (cases 26-28) — what only the shell entry point can break.
+
+# 26 — a box without lib/rsdd-exec.sh: the typed degraded line and exit 2, never a silent pass.
+box="$(mkbox c26-no-lib)"
+mv "$box/lib" "$box/lib-gone"
+stub "$box" brew 0
+run "$box" yara
+if [ "$RC" = 2 ] && grep -q 'degraded: rsdd-unavailable' <<<"$OUT" && [ ! -f "$box/INSTALLED-TOOLS.md" ] && ! grep -q 'install' "$box/calls.log"; then
+  ok "26 shim without lib/rsdd-exec.sh → degraded, exit 2, nothing installed" "(exit $RC)"
+else
+  no "26 shim without lib/rsdd-exec.sh" "exit=$RC out=[$OUT] calls=[$(calls "$box")]"
+fi
+
+# 27 — exit 3 is needs-approval, NOT the rsdd degraded exit: callers (install.sh maps 3 to "needs") must not see a
+#      DEGRADED line next to it.
+box="$(mkbox c27-exit3-plain)"
+stub "$box" brew 1
+stub "$box" sudo 1
+run "$box" jadx
+if [ "$RC" = 3 ] && ! grep -q 'DEGRADED' <<<"$OUT" && [ "$(logstatus "$box")" = needs-approval ]; then
+  ok "27 needs-approval is a plain exit 3 (no DEGRADED line)" "(exit $RC)"
+else
+  no "27 needs-approval is a plain exit 3" "exit=$RC out=[$OUT] status=$(logstatus "$box")"
+fi
+
+# 28 — the shim hands Go its own path: messages name it as $0 did, and the ledger sits beside the script copy.
+box="$(mkbox c28-prog)"
+run "$box" --log mytool "by hand" tgt installed
+if [ "$RC" = 0 ] && [ "$(logstatus "$box")" = installed ] && grep -q '| mytool | `by hand` | installed |' "$box/INSTALLED-TOOLS.md"; then
+  ok "28 --log writes INSTALLED-TOOLS.md beside the script" "(exit $RC)"
+else
+  no "28 --log writes INSTALLED-TOOLS.md beside the script" "exit=$RC out=[$OUT] ledger=$([ -f "$box/INSTALLED-TOOLS.md" ] && echo yes || echo no)"
+fi
+run "$box" --log mytool
+if [ "$RC" = 1 ] && grep -q "$box/install-tool.sh: line 54: 2: how" <<<"$OUT"; then
+  ok "28b a parameter error names the script as started (\$0), with the frozen line number" "(exit $RC)"
+else
+  no "28b a parameter error names the script as started" "exit=$RC out=[$OUT]"
+fi
+
+# ---------------------------------------------------------------------------
+# TEETH (negative control). The script body is gone, so the eight mutants that edited it moved to Go tests
+# (internal/install/tool, each pinned by the recorded replay of the frozen script and mutation-checked by hand):
+#   grouped ilspycmd guard (case 1)      -> replay ilspycmd-on-path, ilspycmd-in-dotnet-tools
+#   removed -*) flag guard (14-16)       -> replay flag-* scenarios + golden unknown-flag
+#   skipped sha256 gate (18)             -> replay <jar>-sha-mismatch (no DEST, ledger failed)
+#   --list indent narrowed (7/7b)        -> replay list, TestCatalogIsTheScriptsRecipeArms
+#   curl without -o (17)                 -> replay <jar>-fresh (argv [-o], DEST holds the download)
+#   move before verify (18)              -> replay <jar>-sha-mismatch (files: no DEST)
+#   alias-form kaitai|ksc (7b)           -> TestCatalogIsTheScriptsRecipeArms
+#   procyon idempotency bypass (24)      -> replay procyon-already-pinned (no curl)
+# What a shim can still lose is its wiring: the two mutants below edit the shim, and the black-box cases must notice.
 if [ "${1:-}" = "--prove-teeth" ]; then
   # Mutants are copies of the SUT built through lib/mutant.sh (refuses empty / byte-identical /
   # not-valid-bash / live-tree / symlink OUT). $ROOT is a mktemp dir, so every box is under TMPDIR.
@@ -540,134 +597,26 @@ if [ "${1:-}" = "--prove-teeth" ]; then
       no "teeth: build $label mutant" "refused by lib/mutant.sh: ${why##*$'\n'}"; return 1
     fi
   }
-  echo "-- teeth: mutate guard to grouped 'A || { B && exit }', expect a PRESENT tool to REINSTALL --"
-  box="$(mkbox teeth-grouped-mutant)"
-  orig='have ilspycmd || have "$HOME/.dotnet/tools/ilspycmd" && { log ilspycmd "dotnet tool (present)" already; exit 0; }'
-  new='have ilspycmd || { have "$HOME/.dotnet/tools/ilspycmd" && { log ilspycmd "dotnet tool (present)" already; exit 0; }; }'
-  if _it_mutant grouped "$box" "$orig" "$new"; then
-    stub "$box" ilspycmd 0   # present — a correct guard must NOT reinstall this
-    stub "$box" dotnet 0     # records the reinstall the mutant wrongly performs
+  echo "-- teeth: shim without --prog; the ledger must stop landing beside the script (cases 3, 5, 28 bite) --"
+  box="$(mkbox teeth-shim-no-prog)"
+  if _it_mutant no-prog "$box" 'rsdd_exec install tool --prog "$0" "$@"' 'rsdd_exec install tool "$@"'; then
+    stub "$box" dotnet 0
     run "$box" ilspycmd
-    if grep -q 'tool install' "$box/calls.log"; then
-      ok "teeth: grouped mutant reinstalls present tool" "(case 1 has teeth)"
+    if [ -z "$(logstatus "$box")" ] && [ ! -f "$box/INSTALLED-TOOLS.md" ]; then
+      ok "teeth: shim without --prog writes no ledger beside the script" "(cases 3/5/28 have teeth)"
     else
-      no "teeth: grouped mutant reinstalls present tool" "mutant did NOT reinstall — case 1 is THEATER; calls=[$(calls "$box")]"
+      no "teeth: shim without --prog still wrote the ledger beside the script — the ledger cases are THEATER" "status=$(logstatus "$box")"
     fi
   fi
-
-  echo "-- teeth: remove -*) guard, expect --foo to reach brew install and corrupt ledger --"
-  box="$(mkbox teeth-flag-guard-mutant)"
-  orig='  -*)        usage >&2; exit 2 ;;'
-  if _it_mutant flag-guard "$box" "$orig" ""; then
-    stub "$box" brew 0   # brew exits 0 → log() fires → ledger created
-    run "$box" --foo
-    if [ -f "$box/INSTALLED-TOOLS.md" ] && grep -q 'installed' "$box/INSTALLED-TOOLS.md"; then
-      ok "teeth: flag-guard mutant writes ledger (cases 14-16 have teeth)" "(brew install --foo wrote log)"
+  echo "-- teeth: shim that drops its arguments; every recipe case must notice --"
+  box="$(mkbox teeth-shim-no-args)"
+  if _it_mutant no-args "$box" 'rsdd_exec install tool --prog "$0" "$@"' 'rsdd_exec install tool --prog "$0"'; then
+    stub "$box" dotnet 0
+    run "$box" ilspycmd
+    if [ "$RC" = 1 ] && ! grep -q 'tool install' "$box/calls.log"; then
+      ok "teeth: shim without \"\$@\" runs no recipe" "(case 3 has teeth)"
     else
-      no "teeth: flag-guard mutant writes ledger (cases 14-16 have teeth)" "ledger not written — exit=$RC out=[$OUT]"
-    fi
-  fi
-  echo "-- teeth: skip vineflower sha256 gate; mismatch test (18) must detect the missing guard --"
-  box="$(mkbox teeth-java-skip-sha256)"
-  orig='    if ! echo "$VF_PIN  $TMP" | sha256sum -c --status -; then  # vineflower sha256 gate'
-  new='    if false; then  # MUTANT: sha256 gate bypassed'
-  if _it_mutant sha256-skip "$box" "$orig" "$new"; then
-    stub_download "$box" curl 0 "$FIXTURE_JAR"
-    stub "$box" wget 1
-    stub_checksummer "$box" 1   # fails: correct gate would reject; mutant does not
-    DEST_VF="$box/home/.local/share/research-sdd-tools/java/vineflower.jar"
-    run "$box" vineflower
-    if [ "$RC" = 0 ] && [ -f "$DEST_VF" ]; then
-      ok "teeth: sha256-skip mutant installs despite mismatch" "(case 18 has teeth)"
-    else
-      no "teeth: sha256-skip mutant installs despite mismatch" "exit=$RC dest=$([ -f "$DEST_VF" ] && echo yes || echo no) — case 18 is THEATER"
-    fi
-  fi
-
-  echo "-- teeth: narrow the --list sed indentation to one space; cases 7/7b/7c must lose recipes --"
-  box="$(mkbox teeth-list-indent)"
-  orig="'s/^[[:space:]]+([a-z0-9_-]+)"
-  new="'s/^[[:space:]]([a-z0-9_-]+)"
-  if _it_mutant list-indent "$box" "$orig" "$new"; then
-    run "$box" --list
-    if [ "$RC" = 0 ] && ! grep -qx 'ilspycmd' <<<"$OUT"; then
-      ok "teeth: list-indent mutant drops two-space recipes (cases 7/7b/7c have teeth)" "(ilspycmd missing)"
-    else
-      no "teeth: list-indent mutant drops two-space recipes" "exit=$RC ilspycmd still listed — --list cases are THEATER"
-    fi
-  fi
-
-  echo "-- teeth: drop -o from vineflower curl; case 17 non-empty check must go RED --"
-  box="$(mkbox teeth-curl-no-dest)"
-  orig='curl -fsSL "$VF_URL" -o "$TMP"'
-  new_curl='curl -fsSL "$VF_URL"'
-  if _it_mutant curl-no-dest "$box" "$orig" "$new_curl"; then
-    stub_download "$box" curl 0 "$FIXTURE_JAR"
-    stub "$box" wget 1
-    stub_checksummer "$box" 0
-    DEST_VF_T="$box/home/.local/share/research-sdd-tools/java/vineflower.jar"
-    run "$box" vineflower
-    # Mutant exits 0 and moves the EMPTY mktemp file to DEST — DEST exists but is empty.
-    # The strengthened case 17 assertion (non-empty + cmp) would catch this; the tooth
-    # passes when the mutant produces that empty-DEST outcome.
-    if [ "$RC" = 0 ] && [ -f "$DEST_VF_T" ] && ! [ -s "$DEST_VF_T" ]; then
-      ok "teeth: curl-no-dest mutant: DEST empty (case 17 materialization check has teeth)" "(non-empty assertion bites)"
-    else
-      no "teeth: curl-no-dest mutant: expected exit 0 + empty DEST" "exit=$RC dest=$([ -f "$DEST_VF_T" ] && echo yes || echo no) size=$([ -s "$DEST_VF_T" ] && echo nonempty || echo empty)"
-    fi
-  fi
-
-  echo "-- teeth: move-before-verify mutant; mismatch test (18) must catch DEST created early --"
-  box="$(mkbox teeth-java-move-before-verify)"
-  orig=$'    if ! echo "$VF_PIN  $TMP" | sha256sum -c --status -; then  # vineflower sha256 gate\n      rm -f "$TMP"; log vineflower "$VF_URL" failed "sha256 mismatch"; exit 4\n    fi\n    if ! mv "$TMP" "$DEST"; then  # vineflower: verified\n      rm -f "$TMP"; log vineflower "$VF_URL" failed "mv to DEST failed"; exit 4\n    fi'
-  new=$'    if ! mv "$TMP" "$DEST"; then  # MUTANT: moved before verify\n      rm -f "$TMP"; log vineflower "$VF_URL" failed "mv to DEST failed"; exit 4\n    fi\n    if ! echo "$VF_PIN  $TMP" | sha256sum -c --status -; then  # vineflower sha256 gate\n      rm -f "$TMP"; log vineflower "$VF_URL" failed "sha256 mismatch"; exit 4\n    fi'
-  if _it_mutant move-before-verify "$box" "$orig" "$new"; then
-    stub_download "$box" curl 0 "$FIXTURE_JAR"
-    stub "$box" wget 1
-    stub_checksummer "$box" 1   # fails: with mutant, DEST was already moved before the check
-    DEST_VF="$box/home/.local/share/research-sdd-tools/java/vineflower.jar"
-    run "$box" vineflower
-    if [ -f "$DEST_VF" ]; then
-      ok "teeth: move-before-verify mutant leaves corrupt file at DEST" "(case 18 has teeth for DEST check)"
-    else
-      no "teeth: move-before-verify mutant leaves corrupt file at DEST" "dest not created — case 18's DEST assertion is THEATER"
-    fi
-  fi
-
-  # teeth for 7b: revert kaitai to the alias form `kaitai|ksc)` on a throwaway copy
-  # and confirm it DROPS from --list. Proves case 7b actually guards the discoverability
-  # regression (the --list regex only captures single-name labels), not just presence.
-  echo "-- teeth: alias-form recipe (kaitai|ksc) must drop from --list, breaking 7b --"
-  box="$(mkbox teeth-alias-list)"
-  if _it_mutant alias-form "$box" "  kaitai) brew_install" "  kaitai|ksc) brew_install"; then
-    run "$box" --list
-    if ! grep -qx 'kaitai' <<<"$OUT"; then
-      ok "teeth: alias-form kaitai drops from --list → case 7b bites" "(kaitai absent)"
-    else
-      no "teeth: alias-form kaitai still in --list — case 7b is theater" "(still listed)"
-    fi
-  fi
-
-  # teeth for 24: bypass procyon's idempotency guard and confirm case 24 catches the
-  # re-download.  This also proves the stub_checksummer drain is necessary: the mutant
-  # skips the guard unconditionally, so the assertion must go red on a PRESENT jar —
-  # but only if the sha256sum stub drains stdin (otherwise SIGPIPE masks the check
-  # and case 24 would already appear to fail, making the assertion theater).  — #941
-  echo "-- teeth: bypass procyon idempotency guard; case 24 must detect re-download --"
-  box="$(mkbox teeth-procyon-no-idem)"
-  orig='    if [ -f "$DEST" ] && echo "$PROCYON_PIN  $DEST" | sha256sum -c --status -; then'
-  new_guard='    if false; then  # MUTANT: procyon idempotency check bypassed — #941'
-  if _it_mutant procyon-no-idem "$box" "$orig" "$new_guard"; then
-    stub_checksummer "$box" 0
-    stub_download "$box" curl 0 "$FIXTURE_JAR"
-    stub "$box" wget 1
-    DEST_P="$box/home/.local/share/research-sdd-tools/java/procyon.jar"
-    mkdir -p "$(dirname "$DEST_P")"; cp "$FIXTURE_JAR" "$DEST_P"
-    run "$box" procyon
-    if grep -q "curl" "$box/calls.log"; then
-      ok "teeth: procyon-no-idem mutant re-downloads present jar → case 24 bites" "(curl called on present jar)"
-    else
-      no "teeth: procyon-no-idem mutant did NOT re-download — case 24 is THEATER" "calls=[$(calls "$box")]"
+      no "teeth: shim without \"\$@\" still installed — the install cases are THEATER" "exit=$RC calls=[$(calls "$box")]"
     fi
   fi
 fi

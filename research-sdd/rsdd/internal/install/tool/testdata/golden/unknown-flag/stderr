@@ -1,0 +1,6 @@
+Usage:
+  install-tool.sh <recipe>                               install by known recipe name (idempotent)
+  install-tool.sh --check <cmd|path>                    available? exit 0/1 (no install)
+  install-tool.sh --list                                list known recipes
+  install-tool.sh --log <tool> "<how>" <target> <status>  record an external/manual install
+  install-tool.sh --help|-h                             show this message
