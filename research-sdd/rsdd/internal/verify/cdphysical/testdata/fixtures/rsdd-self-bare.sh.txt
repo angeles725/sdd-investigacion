@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+_rsdd_s="${BASH_SOURCE[0]}"
+_RSDD_SELF="$(CDPATH='' cd -- "$(dirname -- "$_rsdd_s")" && pwd -P)"
+KIT="$(cd -- "$_RSDD_SELF/.." && pwd)"

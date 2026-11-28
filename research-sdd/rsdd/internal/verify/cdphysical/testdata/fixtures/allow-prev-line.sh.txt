@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# LINT-CD-PHYSICAL-OK: fixture, deliberately harmless (marker on the line before)
+KIT="$(cd "$(dirname "$0")/.." && pwd)"
+echo "$KIT"

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+exported_dir="$(cd "$(dirname "$0")" && pwd)"
+K="$(cd "$exported_dir/.." && pwd)"
+localdir="$(cd "$(dirname "$0")" && pwd)"
+K2="$(cd "$localdir/.." && pwd)"

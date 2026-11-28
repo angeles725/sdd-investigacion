@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+KIT="$(cd -P "$(dirname "$0")/.." && cd .. && pwd)"
+OK2="$(cd -P "$(dirname "$0")/.." && cd -P .. && pwd)"
