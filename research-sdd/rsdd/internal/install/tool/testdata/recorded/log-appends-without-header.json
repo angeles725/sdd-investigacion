@@ -1,0 +1,1 @@
+{"stdout":"","stderr":"","exit":0,"calls":"","files":"D 0755 cwd\nD 0755 home\nD 0755 tb\nD 0755 tmp\nF 0644 tb/INSTALLED-TOOLS.md \"# my own header\\n| old | `row` | already | ? | d | n |\\n| mytool | `how` | already | ? | <DATE> | external/manual |\\n\""}
