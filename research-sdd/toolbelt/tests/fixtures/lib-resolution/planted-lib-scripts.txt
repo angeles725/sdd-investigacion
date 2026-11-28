@@ -1,4 +1,5 @@
 # Scripts exercised by lib-resolution-lint.test.sh (planted lib/ behavioural fixture). Paths relative to research-sdd/toolbelt; install/ prefix = research-sdd/install.
+census-target.sh
 check-gap-drift.sh
 clean-check.sh
 corroborate-bacnet.sh
