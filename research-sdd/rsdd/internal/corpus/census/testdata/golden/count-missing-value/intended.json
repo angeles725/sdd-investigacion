@@ -1,0 +1,10 @@
+[
+ {
+  "field": "stderr",
+  "reason": "the script took ${2:-5} and ran `shift 2`, which fails with one argument left and consumes nothing, so it looped forever with no output; the port says what is missing"
+ },
+ {
+  "field": "exit",
+  "reason": "the script never exited (infinite loop); the port exits 2 like every other bad argument"
+ }
+]
