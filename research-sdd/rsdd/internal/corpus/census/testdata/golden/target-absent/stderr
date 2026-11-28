@@ -1,0 +1,1 @@
+usage: census-target.sh <target-path> [--threshold-count N] [--threshold-mb M] [--state <RESEARCH-STATE.md>]
