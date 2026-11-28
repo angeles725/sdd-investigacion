@@ -17,6 +17,7 @@ func nameCases() []dcase {
 		d("names/newline-in-block-name", corpus(two, map[string]string{"pre\nproj-block1.md": "#111111\n"})),
 		d("names/newline-inside-block-name", corpus(two, map[string]string{"proj-block1.md\nz.md": "#111111\n", "q-block2.md": "#222222\n"})),
 		d("names/newline-then-bare-block-name", corpus(two, map[string]string{"x\ny-block1.md": "#111111\n", "q-block2.md": "#222222\n"})),
+		d("names/newline-name-not-ending-md", corpus(two, map[string]string{"proj-block1.md\nz": "#111111\n", "q-block2.md": "#222222\n"})),
 		d("names/newline-only-noise", corpus(two, map[string]string{"a\nb.md": "#111111\n"})),
 		d("names/newline-in-deliverable-name", map[string]string{"tok\nens.css": "#111111\n", "b-block1.md": "#111111\n"}, "{R}/tok\nens.css", "{R}/b-block1.md"),
 		d("names/trailing-newline-deliverable-name", map[string]string{"tokens.css\n": "#111111\n", "b-block1.md": "#111111\n"}, "{R}/tokens.css\n", "{R}/b-block1.md"),
