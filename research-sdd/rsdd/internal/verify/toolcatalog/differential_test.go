@@ -183,7 +183,8 @@ func stubbed(t *testing.T, c stubCase) observed {
 
 // TestDifferentialHookStates feeds the canned outputs to the frozen hook and to emitHook (the seam RunHook calls after
 // the check ran): the states the real check never produces, and the long ones. Where the frozen hook's could-not-run
-// context outgrows hookenv.FailureCap, the port caps it (kit issue #2631) and must keep the header and the last line.
+// context (kit issue #2631) or its compact drift context (kit issue #2773) outgrows hookenv.FailureCap, the port caps
+// it and must keep the header and the last line.
 func TestDifferentialHookStates(t *testing.T) {
 	t.Parallel()
 	for _, c := range stubCases() {
