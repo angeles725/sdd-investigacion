@@ -74,18 +74,22 @@ continues, STOP honored, blocks verify); no slice here has run it.
 | # | Slice | Text moves | Estimate (bytes out of HOT-CORE) | Status |
 |---|---|---|---|---|
 | S1 | Rationale, incident notes, examples in §3, §8, §11 | 42 fragments → `METHODOLOGY-RATIONALE.md` §3 / §8 / §11 (36 anchors) | −7,774 (measured) | **done** |
-| S2 | §8 remainder: "Two execution modes", delegate/model-tier paragraphs, frontier mode, reopen and live-injection detail, remittance/re-scope detail | Paragraphs that PROMPT-LOOP already carries (`FRONTIER BOOTSTRAP`, `DELEGATE`, "Two execution modes") collapse to a rule + pointer; the rest → `docs/doctrine/STOPPING-REFERENCE.md` | −5k to −8k (estimate; PROMPT-LOOP shares text with §11 and §8 — duplicate check per paragraph first) | next |
-| S3 | §8b: qualifier rationale, migration list, child-gap grammar history | Grammar tables and regexes stay (they are rules) → rationale to `docs/doctrine/GAP-BACKLOG-REFERENCE.md` | −1.5k to −2.5k (estimate) | |
-| S4 | §3: ~20 usage-rule bullets and sub-conventions, "Sealing [CERT] adversarially" operational detail | Rules stay one sentence each; the worked cases and verdict-logic detail (already in `adversarial-verdict.mjs` / PROMPT-LOOP step 5) → `METHODOLOGY-RATIONALE.md` §3 | −2k to −3.5k (estimate) | |
+| S2 | §8 remainder (mode definitions, cadence/model rationale, pause contrasts, examples) + `doctrine-absence` walk over `docs/doctrine/` (pulled forward from S9) | 20 fragments → `METHODOLOGY-RATIONALE.md` §8 (15 anchors) | −1,978 (measured; estimate was −5k to −8k) | **done** |
+| S3 | §8b: intro rationale, fleet counts, R4 parser notes | 13 fragments → `METHODOLOGY-RATIONALE.md` §8b (9 anchors); grammar tables and regexes stay | −2,513 (measured) | **done** |
+| S4 | §3: usage-rule rationale and worked cases, verdict logic of "Sealing [CERT] adversarially" | 14 fragments → `METHODOLOGY-RATIONALE.md` §3 (11 anchors) | −1,318 (measured) | **done** |
 | S5 | §1, §4, §7, §9, §11 remainder: read, then same treatment | → `METHODOLOGY-RATIONALE.md` | −2k to −4k (estimate; sections not read yet) | |
-| S6 | **Item 5**: one copy of the HOT-CORE / SITUATIONAL tier lists (see section 5) | SKILL.md bullet + PROMPT-LOOP "Always read first" item 1 collapse to a reference | net ≈ −0.9k over the three files (−3.7k out, +2.5k tier map, +0.3k references); HOT-CORE unchanged | |
+| S6 | **Item 5** (needs the SKILL.md path `research-sdd/skills/research-sdd/SKILL.md` and `render-profile*`/`profile-invariants*` in the edit surfaces): one copy of the HOT-CORE / SITUATIONAL tier lists (see section 5) | SKILL.md bullet + PROMPT-LOOP "Always read first" item 1 collapse to a reference | net ≈ −0.9k over the three files (−3.7k out, +2.5k tier map, +0.3k references); HOT-CORE unchanged | |
 | S7 | Maintainer decision (section 2): demote situational rules of HOT-CORE to SITUATIONAL | whole paragraphs → new `###` SITUATIONAL sections with triggers; tier lists updated in the one copy | needed for 40k; size depends on the decision | blocked on OK |
 | S8 | PROMPT-LOOP.md (138k) and SKILL.md (29k) pass: special cases to the APPENDIX by anchor (existing pattern), launcher text deduplicated | → `PROMPT-LOOP-APPENDIX.md` | separate budget; not in D7's number | |
-| S9 | Doctrine walk coverage + A/B | add `docs/doctrine/` to the `doctrine-absence` walk scope; run the A/B on one real target | n/a | |
+| S9 | A/B on one real target (the `doctrine-absence` walk part moved to S2) | loop continues, STOP honored, blocks verify | n/a | |
 
-Slice 1 limits found while doing it: `doctrine-absence` walks `research-sdd/docs/howto/` only ("the rest of
-research-sdd/docs/ is provenance, out of scope"), so a retired phrase inside moved text is no longer caught. S9
-(or an earlier slice if the maintainer prefers) adds `docs/doctrine/` to the walk scope.
+Measured yields (S1 −7,774, S2 −1,978, S3 −2,513, S4 −1,318 bytes) show that rationale-only moves have little left
+in §3, §8 and §8b: a paragraph-by-paragraph check of §8 found almost no verbatim overlap with PROMPT-LOOP.md
+(0-26% of 5-word windows per paragraph), so "collapse to a pointer" is paraphrase removal, not dedupe, and is a rule
+move. All slices share ONE rationale file (`METHODOLOGY-RATIONALE.md`), not the separate files first planned, so the
+`[why:KEY]` convention names one document. Budget margins are about 1% from S2 on (not 5%) so the previous
+slice's text fails the new budget. `retired-phrases.txt` still describes the old walk scope in its header comment
+(outside the edit surfaces of this task).
 
 ## 5. Item 5: duplicated tier lists (SKILL.md vs PROMPT-LOOP.md)
 
@@ -117,4 +121,9 @@ the surfaces this task may edit, so S6 needs its own edit-surface approval.
 | Slice | HOT-CORE lines / bytes | `HOTCORE_BUDGET_LINES` / `_BYTES` | Commit |
 |---|---|---|---|
 | base | 905 / 95,024 | 920 / 100,000 | 07ef9dee |
-| S1 | 841 / 87,250 | 880 / 91,000 | see `git log --grep 'Refs #2204'` |
+| S1 | 841 / 87,250 | 880 / 91,000 | 9d0e23af (PR #2941) |
+| S2 | 826 / 85,272 | 835 / 86,000 | c383fb15 |
+| S3 | 817 / 82,759 | 825 / 83,500 | 3b2acfac |
+| S4 | 811 / 81,441 | 818 / 82,200 | 9de8309d |
+
+HOT-CORE after S4: 81,441 bytes (−14.3% from base). The D7 target of 40,000 characters needs S7.
