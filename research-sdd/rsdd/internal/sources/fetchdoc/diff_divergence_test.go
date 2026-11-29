@@ -13,7 +13,7 @@ import (
 // TestIntendedDivergences. A divergence the legacy script no longer shows (because the oracle moved) fails here.
 func TestDivergencesPinnedAgainstLegacy(t *testing.T) {
 	stage := kitworld.Stage(t, "testdata/legacy", "fetch-doc.sh")
-	for _, d := range divergences() {
+	for _, d := range allDivergences() {
 		if d.legacy == nil {
 			continue
 		}
