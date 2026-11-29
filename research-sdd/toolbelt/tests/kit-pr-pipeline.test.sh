@@ -9,6 +9,7 @@
 #
 # Usage: kit-pr-pipeline.test.sh [--prove-teeth]     Exit: 0 all held · 1 regression · 2 harness error
 #        kit-pr-pipeline.test.sh --scenario NAME STAGEDIR  (internal: one case against the tools staged in STAGEDIR)
+#        kit-pr-pipeline.test.sh --e2e none|mixed RUN_ALL  (internal: the real gate over RUN_ALL in a tiny kit repo)
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"  # LINT-CD-PHYSICAL-OK: test driver locating its SUT; run from the kit checkout by path
 SELF="$HERE/kit-pr-pipeline.test.sh"
@@ -20,6 +21,8 @@ FIX="$HERE/fixtures/kit-pr-pipeline"
 # shellcheck source=lib/mutant.sh
 . "$HERE/lib/mutant.sh" || exit 2
 mutant_bootstrap mutant_sed mutant_tooth || exit 2
+# shellcheck source=lib/stage-run-all.sh
+. "$HERE/lib/stage-run-all.sh" || exit 2
 for f in kit-pr-pipeline.sh kit-gate.sh kit-wait-merge.sh kit-rdd-start.sh kit-rdd-drive.sh; do
   [ -f "$MAINT/$f" ] || { echo "FATAL: SUT not found: $MAINT/$f" >&2; exit 2; }
 done
@@ -76,6 +79,8 @@ happy_rules() { # defaults, appended AFTER a case's own rules (the first matchin
   kh_rule merge-gate.sh '*' 0 merge-gate-merged.txt
 }
 GATE_OK='echo GATE-RAN >> "$SHIM_STATE/calls.log"'
+# run-all.sh --impacted's typed "the diff reaches no suite of the tier" (kit issue #2918): this line, last, and exit 3.
+NONE_LINE='Impacted: NONE — the diff reaches no suite of --tier core (base origin/main, merge-base abc1234): go-test-only — every changed path (1) is a Go test-only path; selected outside the tier: none; 0 suites ran: nothing passed and nothing failed'
 
 # run_pipeline NAME [pipeline args...] — builds the case, runs STAGE/kit-pr-pipeline.sh <wt> 7 feat/x
 run_pipeline() {
@@ -100,7 +105,7 @@ run_pipeline() {
     rdd-stop) kh_rule gentle-ai 'review status --cwd /x --lineage*' 0 status-stop-budget.json ;;
     rdd-correction) kh_rule gentle-ai 'review status --cwd /x --lineage*' 0 status-correction.json ;;
     rdd-err) kh_rule gentle-ai 'review assess*' 0 head.txt ;;
-    gatefail) ;;
+    gatefail|gatenone|gate3|gate3late|gateempty|gatedegraded) ;;
     cifail) kh_rule gh 'pr checks*' 1 pr-checks-fail.txt ;;
     degraded-then-ok) kh_rule merge-gate.sh '*' 3 merge-gate-degraded.txt 1; kh_rule gh 'pr view*' 0 pr-state-open.txt 1 ;;
     degraded-forever) kh_rule merge-gate.sh '*' 3 merge-gate-degraded.txt; kh_rule gh 'pr view*' 0 pr-state-open.txt ;;
@@ -120,6 +125,11 @@ run_pipeline() {
     defaultgate) extra=(--consent granted "${extra[@]}") ;;
     serial) extra=(--consent granted --serial "${extra[@]}") ;;
     gatefail) extra=(--consent granted --gate-cmd 'echo GATE-BAD; exit 1' "${extra[@]}") ;;
+    gatenone) extra=(--consent granted --gate-cmd "$GATE_OK; echo \"$NONE_LINE\" >&2; exit 3" "${extra[@]}") ;;
+    gate3) extra=(--consent granted --gate-cmd 'echo "degraded: rsdd-unavailable - lib/rsdd-exec.sh missing" >&2; exit 3' "${extra[@]}") ;;
+    gate3late) extra=(--consent granted --gate-cmd "echo \"$NONE_LINE\" >&2; echo 'DEGRADED: something after it' >&2; exit 3" "${extra[@]}") ;;
+    gateempty) extra=(--consent granted --gate-cmd 'echo "Impacted: EMPTY — suite-impact selected 1 suite(s) but none is inside --tier core; nothing ran, so this is not a pass" >&2; exit 1' "${extra[@]}") ;;
+    gatedegraded) extra=(--consent granted --gate-cmd 'echo "Impacted: DEGRADED — suite-impact.sh exited 2; nothing ran" >&2; exit 2' "${extra[@]}") ;;
   esac
   case "$name" in dry) extra=(--consent granted --dry-run "${extra[@]}") ;; esac
   [ "$name" = sizefail ] && extra=(--size-check 'exit 1' "${extra[@]}")
@@ -130,6 +140,35 @@ run_pipeline() {
 }
 nth() { grep -nE -- "$1" <<<"$CALLS" | head -1 | cut -d: -f1; }   # first line number of a call, empty when absent
 count() { grep -cE -- "$1" <<<"$CALLS"; }
+
+# e2e_gate none|mixed RUN_ALL — the real kit-gate.sh runs RUN_ALL (a copy of tests/run-all.sh) with the real
+# suite-impact.sh as its gate command, `run-all.sh --impacted HEAD`, in a tiny kit-shaped git repo: suite a reaches
+# alpha.sh, suite c is the always-run suite, nobody reads the Go test path. `none` edits only the Go test path; `mixed`
+# edits alpha.sh too. Sets OUT, RC and E2E_LOG (the gate log). Real git: nothing here goes through the PATH shims.
+e2e_git() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t git -c init.defaultBranch=main "$@"; }
+e2e_gate() {
+  local kind="$1" ra="$2" k r t s
+  k="$(mktemp -d "$TMP/e2e.XXXXXX")" || return 2
+  r="$k/kit"; t="$r/research-sdd/toolbelt/tests"
+  mkdir -p "$t" "$r/research-sdd/install/tests" "$r/research-sdd/rsdd/internal/x" || return 2
+  rsdd_stage_run_all "$t" "$ra" && cp "$HERE/suite-impact.sh" "$t/" || return 2
+  printf '#!/usr/bin/env bash\necho alpha\n' > "$r/research-sdd/toolbelt/alpha.sh"
+  for s in a c; do printf '#!/usr/bin/env bash\necho "== %s.test.sh =="\necho "== 1 passed · 0 failed =="\n' "$s" > "$t/$s.test.sh"; done
+  printf 'SUT="$TB/alpha.sh"\n' >> "$t/a.test.sh"
+  printf '# fixture: no extras\n' > "$t/suite-tiers.txt"; printf 'c fixture always-run suite\n' > "$t/impact-always.txt"
+  printf '# fixture: no blind-spot suites\n' > "$t/impact-blindspot.txt"; printf '# fixture: no suite reads a Go test path\n' > "$t/impact-gotest.txt"
+  printf 'package x\n' > "$r/research-sdd/rsdd/internal/x/x_test.go"
+  e2e_git -C "$r" init -q && e2e_git -C "$r" add -A && e2e_git -C "$r" commit -q -m base || return 2
+  printf '// edit\n' >> "$r/research-sdd/rsdd/internal/x/x_test.go"
+  [ "$kind" != mixed ] || printf '# edit\n' >> "$r/research-sdd/toolbelt/alpha.sh"
+  OUT="$(bash "$MAINT/kit-gate.sh" --state-dir "$k/st" --cmd 'bash research-sdd/toolbelt/tests/run-all.sh --impacted HEAD' "$r" lbl 2>&1)"; RC=$?
+  E2E_LOG="$(cat "$k/st/gate-lbl.log" 2>/dev/null)"
+}
+if [ "${1:-}" = "--e2e" ]; then
+  e2e_gate "${2:?none|mixed}" "${3:?run-all.sh path}" || { echo "FATAL: could not build the e2e kit" >&2; exit 2; }
+  printf '%s\n--log--\n%s\n' "$OUT" "$E2E_LOG"
+  exit "$RC"
+fi
 
 if [ "${1:-}" = "--scenario" ]; then
   STAGE="$(dirname "${3:?staged SUT path}")"
@@ -224,6 +263,37 @@ run_pipeline gatefail
 if [ "$RC" = 16 ] && [[ "$OUT" == *'kit-pr-pipeline: gate-failed'* ]] && [ -z "$(nth '^gh pr checks')" ] && [ -z "$(nth '^merge-gate.sh')" ]; then
   ok "a failing gate -> rc 16 gate-failed, stops before CI and merge"
 else no "gatefail rc=$RC out=[$OUT]"; fi
+# run-all's typed "the impacted selection reaches no toolbelt suite" is a pass of the local gate, said in one line
+# (kit issue #2918); every other non-zero exit of the gate command, 3 included, still stops before CI.
+run_pipeline gatenone
+if [ "$RC" = 0 ] && [[ "$OUT" == *"kit-gate: impacted-none: gate rc=3 is run-all's typed answer, counted as a pass of the local toolbelt gate (0 suites ran): the diff reaches no suite of --tier core"* ]] \
+   && [[ "$OUT" == *'kit-pr-pipeline: merged'* ]] && [ -n "$(nth '^GATE-RAN')" ] && [ "$(nth '^GATE-RAN')" -lt "$(nth '^gh pr checks 7')" ] && [ -n "$(nth '^merge-gate.sh')" ] \
+   && grep -q '^gate verdict=impacted-none (rc 3 counted as a pass, 0 suites ran): the diff reaches no suite' "$KH_CASE/xdg/research-sdd/pipeline/gate-pr7.log"; then
+  ok "a gate command answering Impacted: NONE (exit 3, the line last) passes the gate: one typed line, a verdict in the log, then CI and the merge"
+else no "gatenone rc=$RC out=[$OUT] calls=[$CALLS]"; fi
+for sc in gate3 gate3late gateempty gatedegraded; do
+  run_pipeline "$sc"
+  if [ "$RC" = 16 ] && [[ "$OUT" == *'kit-pr-pipeline: gate-failed'* ]] && [[ "$OUT" != *impacted-none* ]] && [ -z "$(nth '^gh pr checks')" ] && [ -z "$(nth '^merge-gate.sh')" ]; then
+    case "$sc" in
+      gate3) ok "a gate command exiting 3 without the Impacted: NONE line (a degraded tool) -> rc 16 gate-failed" ;;
+      gate3late) ok "exit 3 with other output after the Impacted: NONE line -> rc 16 gate-failed (the line is not the command's answer)" ;;
+      gateempty) ok "run-all's Impacted: EMPTY (exit 1) -> rc 16 gate-failed" ;;
+      gatedegraded) ok "run-all's Impacted: DEGRADED (exit 2) -> rc 16 gate-failed" ;;
+    esac
+  else no "$sc rc=$RC out=[$OUT] calls=[$CALLS]"; fi
+done
+# ... and the words are the ones the real run-all.sh prints: the real runner and suite-impact.sh, as the gate command.
+e2e_gate none "$HERE/run-all.sh"
+if [ "$RC" = 0 ] && [[ "$OUT" == *"kit-gate: impacted-none: gate rc=3 is run-all's typed answer"*'go-test-only — every changed path (1) is a Go test-only path'* ]] \
+   && grep -q '^gate verdict=impacted-none ' <<<"$E2E_LOG" && ! grep -qF '.test.sh ==' <<<"$E2E_LOG"; then
+  ok "end to end: the real run-all.sh --impacted over a Go test-only diff is a passed gate (impacted-none), no suite ran"
+else no "e2e none rc=$RC out=[$OUT] log=[$E2E_LOG]"; fi
+e2e_gate mixed "$HERE/run-all.sh"
+if [ "$RC" = 0 ] && [[ "$OUT" != *impacted-none* ]] && grep -qF '== a.test.sh ==' <<<"$E2E_LOG" && grep -qF '== c.test.sh ==' <<<"$E2E_LOG" \
+   && grep -qx 'gate rc=0' <<<"$E2E_LOG" && ! grep -qF 'Impacted: NONE' <<<"$E2E_LOG"; then
+  ok "end to end: a production edit next to the Go test path runs the selected suites and passes on their result, not as impacted-none"
+else no "e2e mixed rc=$RC out=[$OUT] log=[$E2E_LOG]"; fi
+
 run_pipeline cifail
 if [ "$RC" = 17 ] && [[ "$OUT" == *'kit-pr-pipeline: ci-failed'* ]] && [ -z "$(nth '^merge-gate.sh')" ]; then ok "a failed CI check -> rc 17 ci-failed, merge-gate never called"
 else no "cifail rc=$RC out=[$OUT]"; fi
@@ -358,5 +428,17 @@ tooth() { # LABEL SED_EXPR GOOD_RC BAD_RC SCENARIO [tooth opts...]
 }
 tooth "shim dispatches to the sibling command" 's/^rsdd_exec maint pr-pipeline /rsdd_exec maint gate /' 0 2 happy --bad-lacks 'kit-pr-pipeline: merged'
 tooth "shim drops the caller's arguments" 's/^rsdd_exec maint pr-pipeline "\$@"$/rsdd_exec maint pr-pipeline/' 0 2 happy --bad-lacks 'kit-pr-pipeline: merged'
+# The gate reads run-all's Impacted: NONE by its exit code and its words (kit issue #2918). Each mutant changes what
+# the real run-all.sh says or how it leaves; the real gate must then fail it (16) instead of passing it.
+e2e_tooth() { # LABEL SED_EXPR
+  local st="$TMP/stage.$((n += 1))"
+  mkdir -p "$st"
+  if ! mutant_sed "$HERE/run-all.sh" "$st/run-all.sh" "$2"; then no "tooth $1: mutant refused"; return; fi
+  if mutant_tooth "tooth $1" 0 16 "$st/run-all.sh" --orig "$HERE/run-all.sh" --good-has 'kit-gate: impacted-none: gate rc=3' \
+       --bad-has '^Impacted: NONE' --bad-lacks 'impacted-none' -- bash "$SELF" --e2e none @SUT@; then pass=$((pass+1)); else fail=$((fail+1)); fi
+}
+e2e_tooth "run-all's NONE line loses its closing words" 's/; 0 suites ran: nothing passed and nothing failed" >&2$/; 0 suites ran" >\&2/'
+e2e_tooth "run-all leaves NONE with another exit code" '/SENTINEL-IMPACTED-NONE/,/^      fi$/s/^        exit 3$/        exit 4/'
+e2e_tooth "run-all writes something after the NONE line" '/SENTINEL-IMPACTED-NONE/,/^      fi$/s/^        exit 3$/        echo "run-all.sh: one more line" >\&2; exit 3/'
 echo "== $pass passed · $fail failed =="
 [ "$fail" -eq 0 ] && exit 0 || exit 1

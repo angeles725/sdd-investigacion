@@ -22,3 +22,11 @@
   | `merge-degraded` | 18 | fix the failure merge-gate printed (`merge-gate: degraded: ...`), then re-run `kit-wait-merge.sh` |
   | `not-merged` | 19 | read the printed merge-gate refusal, then re-run |
   | `size-check-failed` | 20 | fix what the `--size-check` command reported, then re-run |
+
+- `kit-gate: impacted-none: gate rc=3 is run-all's typed answer, counted as a pass of the local toolbelt gate (0 suites
+  ran): <reason>` (`rsdd maint gate`, and through it the pipeline and the merge train; kit issue #2918): not an end
+  state but a passed gate, exit 0 from `kit-gate.sh`, and the pipeline goes on to CI and the merge. It is printed only
+  when the gate command exited 3 and the last line it wrote is `run-all.sh --impacted`'s `Impacted: NONE — ...; 0 suites
+  ran: nothing passed and nothing failed` (`reason-codes.d/run-all-impacted.md`); the gate log gets `gate
+  verdict=impacted-none ...` after `gate rc=3`. Every other non-zero exit of the gate command is `gate-failed` (16),
+  a `degraded` tool that exits 3 included.
