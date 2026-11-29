@@ -1,0 +1,3 @@
+rc=2
+stdout=""
+stderr="verify-parity: block file/dir not found: $R/block-1.md/\n"

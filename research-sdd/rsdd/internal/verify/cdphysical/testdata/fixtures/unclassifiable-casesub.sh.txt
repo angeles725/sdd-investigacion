@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+K=$(case $x in a) cd "$(dirname "$0")/.." ;; esac; pwd)

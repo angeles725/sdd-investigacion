@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
+KIT="$(cd "$SELF_DIR/.." && pwd)"
+echo "$KIT"

@@ -1,0 +1,3 @@
+rc=1
+stdout="== verify-parity: tokens.css vs block-1.md ==\n-- deliverable load-bearing hexes: 1 · block palette hexes: 0 (across 1 block file(s))\n   DRIFT  #112233 present in the deliverable but in NO certified block value.\n          The deliverable has diverged from the block it claims to derive from — re-derive it\n          from the certified palette (or re-certify the block) before shipping the prototype.\n== exit 1 ==\n"
+stderr=""
