@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/kitroot"
 )
 
 // Test harness. The differential tests run the FROZEN script (testdata/legacy) and the Go command from the same
@@ -19,7 +20,13 @@ import (
 // line, and FAIL under RSDD_REQUIRE_BWRAP=1 (CI). The pi cases need node with TypeScript type stripping
 // (RSDD_REQUIRE_NODE_TS=1 turns the skip into a failure). A missing bash fails: a skipped oracle proves nothing.
 
-const fixturesRel = "../../../toolbelt/tests/fixtures/verify-session-budget"
+// fixturesDir is the kit's budget fixtures. Every kit path outside the Go module is reached through kitroot, which
+// honours RSDD_TEST_RESEARCH_SDD: `make teeth` tests a module-only copy, where a ../../.. path does not exist (kit
+// issue #2592).
+func fixturesDir(tb testing.TB) string {
+	tb.Helper()
+	return kitroot.Path(tb, "toolbelt", "tests", "fixtures", "verify-session-budget")
+}
 
 type observed struct {
 	stdout, stderr string
@@ -120,18 +127,10 @@ func newSbxAt(t *testing.T, dir string) *sbx {
 	if err := os.WriteFile(sb.script, legacy, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	reallib, err := filepath.Abs("../../../toolbelt/lib")
-	if err != nil {
+	if err := os.Symlink(kitroot.Path(t, "toolbelt", "lib"), filepath.Join(sb.toolbelt, "lib")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(reallib, filepath.Join(sb.toolbelt, "lib")); err != nil {
-		t.Fatal(err)
-	}
-	fixSrc, err := filepath.Abs(fixturesRel)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb.cp(fixSrc+"/.", sb.fix)
+	sb.cp(fixturesDir(t)+"/.", sb.fix)
 	return sb
 }
 
@@ -319,10 +318,7 @@ func (sb *sbx) piEnv(extra ...string) []string {
 		sb.shim(filepath.Join(kit, "toolbelt"), h+".sh",
 			"#!/usr/bin/env bash\nprintf '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"%s\"}}' \"$(sleep \"${RSDD_STUB_SLEEP:-0}\"; head -c \"${RSDD_STUB_N:-100}\" /dev/zero | tr \"\\0\" k)\"\n")
 	}
-	real, err := filepath.Abs("../../../install/pi/research-sdd-hooks.ts")
-	if err != nil {
-		sb.t.Fatal(err)
-	}
+	real := kitroot.Path(sb.t, "install", "pi", "research-sdd-hooks.ts")
 	if _, err := os.Stat(real); err != nil {
 		sb.t.Fatalf("the real kit extension is required: %v", err)
 	}
