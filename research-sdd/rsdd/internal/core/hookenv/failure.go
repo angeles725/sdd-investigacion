@@ -4,8 +4,8 @@ package hookenv
 // header, the kept output lines and the note together. Every registered hook can fail at once (a broken rsdd binary
 // fails all of them), so the cap is derived from the budget for that ALL-FAIL state, not chosen. It bounds that state
 // only: in a mixed state (some hooks failing, the others printing their normal contexts) the total also depends on
-// the hooks that ran. A hook that also holds a normal context to this cap (Cap, kit issue #2773: the tool-catalog
-// drift report) is bounded in every state; the others are not (measured as kit issue #2756).
+// the hooks that ran. Every hook holds its normal context to its declared share (shares.go, kit issue #2944), so the
+// mixed state is bounded too: Bound is the sum of max(share, FailureCap).
 //
 //   - claude runs each hook as its own process and nobody trims the sum: N hooks x FailureCap must stay under the
 //     8,000-character budget (openspec/specs/kit-session-cost/spec.md).
