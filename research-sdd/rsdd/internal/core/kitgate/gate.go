@@ -1,6 +1,6 @@
 // Package kitgate is toolbelt/maint/kit-gate.sh in process (kit issue #2212, Go port): ONE serial full gate under a
 // flock on <state>/gate.lock, its output in <state>/gate-<label>.log, the summary lines echoed. `rsdd maint gate` and
-// the merge train (`rsdd gate merge-train`) both run it.
+// `rsdd maint pr-pipeline` both run it.
 package kitgate
 
 import (
@@ -43,12 +43,6 @@ type Opts struct {
 	// Probe runs after the worktree is known to exist (kit_probe_deps flock git): false ends the run with the
 	// degraded exit, the probe having printed its own line.
 	Probe func() bool
-	// SilentNoBash leaves out the `kit-gate: degraded: missing runtime dependency: bash` line (exit 3 either way): the
-	// merge train never probed for bash and never printed one.
-	SilentNoBash bool
-	// OverflowTriesOnce reads a lock timeout too long for an int as 0 seconds (one try), as the merge train always
-	// did; by default such a timeout waits as long as a lock can be waited for (see lockSeconds).
-	OverflowTriesOnce bool
 	// Sig delivers INT/TERM: the first one is forwarded to the gate's process group (nil: never).
 	Sig <-chan os.Signal
 }
@@ -112,7 +106,7 @@ func Run(o Opts) Result {
 		return usage(&o, "cannot open the gate lock")
 	}
 	defer lock.Close()
-	if !kitmaint.Flock(lock, lockSeconds(lockTimeout, o.OverflowTriesOnce), o.R.Sleep) {
+	if !kitmaint.Flock(lock, lockSeconds(lockTimeout), o.R.Sleep) {
 		o.say("gate-lock-timeout: could not take %s/gate.lock within %ss", state, lockTimeout)
 		return Result{Code: ExitLockTimeout}
 	}

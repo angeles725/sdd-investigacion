@@ -16,7 +16,6 @@ var oracleAllow = map[string]string{
 	"internal/corroborate/floss/world_test.go":        "runs the frozen analysis_manifest.py oracle (core/adapter/testdata/frozen); follow-up issue",
 	"internal/corroborate/pcap/command_linux_test.go": "runs the frozen analysis_manifest.py oracle (core/adapter/testdata/frozen); follow-up issue",
 	"internal/gate/mergeharness_test.go":              "frozen bash oracle (testdata/legacy); follow-up issue",
-	"internal/gate/mergetrain_test.go":                "frozen bash oracle (testdata/legacy); follow-up issue",
 	"internal/lint/helpers_test.go":                   "frozen bash oracle (testdata/legacy); follow-up issue",
 }
 

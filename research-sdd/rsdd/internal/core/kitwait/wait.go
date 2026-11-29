@@ -1,6 +1,6 @@
 // Package kitwait is toolbelt/maint/kit-wait-merge.sh in process (kit issue #2212, Go port): wait for the PR's CI
 // checks, run the merge gate with --merge and confirm the PR is MERGED (at the gated head when ExpectHead is set).
-// `rsdd maint wait-merge` and the merge train (`rsdd gate merge-train`) both run it; the merge gate itself is
+// `rsdd maint wait-merge` and `rsdd maint pr-pipeline` both run it; the merge gate itself is
 // injected, because it lives in another domain.
 package kitwait
 
@@ -50,13 +50,9 @@ type Opts struct {
 	R          Runner
 	Getenv     func(string) string
 	Sleep      func(time.Duration)
-	Poll       func() // called after the merge gate: where a pending INT/TERM may end the run (nil: none)
 	Wt, PR     string
 	Base       string
 	ExpectHead string
-	// HeadReadWords is the command line a retry note names for the head/merge-commit read. Empty is the whole
-	// command, jq expression included, as kit-wait-merge.sh printed it; the merge train passes its own elided form.
-	HeadReadWords string
 	// MergeGate runs the merge gate with args and returns its rc and its stdout+stderr as one text (the bash 2>&1).
 	MergeGate func(args []string) (rc int, out string)
 }
@@ -102,10 +98,8 @@ func waitCI(o *Opts) int {
 }
 
 // state is `gh pr view PR --json FIELDS -q EXPR` under kit_retry, trailing newline trimmed.
-func (o *Opts) view(fields, expr, words string) string {
-	if words == "" {
-		words = "gh pr view " + o.PR + " --json " + fields + " -q " + expr
-	}
+func (o *Opts) view(fields, expr string) string {
+	words := "gh pr view " + o.PR + " --json " + fields + " -q " + expr
 	r := o.R.Retry(Tool, ghTries, words, false, func() kitmaint.Res {
 		return o.R.Gh(o.Wt, "pr", "view", o.PR, "--json", fields, "-q", expr)
 	})
@@ -123,10 +117,7 @@ func mergeLoop(o *Opts) int {
 		lines := strings.Split(mgout, "\n")
 		lines = lines[max(0, len(lines)-tailLines):]
 		fmt.Fprintln(o.Out, strings.Join(lines, "\n"))
-		if o.Poll != nil {
-			o.Poll()
-		}
-		if o.view("state", ".state", "") == "MERGED" {
+		if o.view("state", ".state") == "MERGED" {
 			return confirmMerged(o)
 		}
 		switch {
@@ -158,7 +149,7 @@ func confirmMerged(o *Opts) int {
 		o.say("merged: #%s", o.PR)
 		return ExitMerged
 	}
-	info := o.view("headRefOid,mergeCommit", `.headRefOid + " " + (.mergeCommit.oid // "")`, o.HeadReadWords)
+	info := o.view("headRefOid,mergeCommit", `.headRefOid + " " + (.mergeCommit.oid // "")`)
 	if info == "" {
 		o.say("merge-degraded: #%s is MERGED but its head and merge commit could not be read", o.PR)
 		return ExitMergeDegraded

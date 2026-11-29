@@ -56,7 +56,6 @@ research-sdd/toolbelt/tests/install.test.sh 13
 research-sdd/toolbelt/tests/java-fidelity-experiment.test.sh 649
 research-sdd/toolbelt/tests/job-budget.test.sh 67
 research-sdd/toolbelt/tests/jvm-callgraph.test.sh 1
-research-sdd/toolbelt/tests/kit-merge-train.test.sh 130
 research-sdd/toolbelt/tests/kit-pr-pipeline.test.sh 23
 research-sdd/toolbelt/tests/kit-rdd-drive.test.sh 5
 research-sdd/toolbelt/tests/kit-resolve.test.sh 11

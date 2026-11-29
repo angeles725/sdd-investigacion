@@ -100,23 +100,16 @@ func TestExpectHead(t *testing.T) {
 	}
 }
 
-// The retry note of the head/merge-commit read names the whole jq expression (kit-wait-merge.sh), or the words the
-// caller gives (the merge train's elided form).
+// The retry note of the head/merge-commit read names the whole jq expression (kit-wait-merge.sh).
 func TestHeadReadRetryNote(t *testing.T) {
-	for _, c := range []struct{ words, want string }{
-		{"", `kit-wait-merge: retry 1/3 after rc=1: gh pr view 7 --json headRefOid,mergeCommit -q .headRefOid + " " + (.mergeCommit.oid // "")` + "\n"},
-		{"custom words", "kit-wait-merge: retry 1/3 after rc=1: custom words\n"},
-	} {
-		w := newWorld()
-		w.on("pr checks 7", 0, "", 0)
-		w.merged()
-		w.on("pr view 7 --json headRefOid,mergeCommit", 1, "", 1)
-		w.on("pr view 7 --json headRefOid,mergeCommit", 0, "aaa mc1\n", 0)
-		rc := Run(Opts{Out: &w.out, R: w.gh, Getenv: func(k string) string { return w.env[k] }, Sleep: func(time.Duration) {},
-			Wt: "/wt", PR: "7", Base: "origin/main", ExpectHead: "aaa", HeadReadWords: c.words,
-			MergeGate: func([]string) (int, string) { return 0, "allow" }})
-		if rc != ExitMerged || !strings.Contains(w.errb.String(), c.want) {
-			t.Errorf("words %q: rc=%d err=%q, want %q", c.words, rc, w.errb.String(), c.want)
-		}
+	want := `kit-wait-merge: retry 1/3 after rc=1: gh pr view 7 --json headRefOid,mergeCommit -q .headRefOid + " " + (.mergeCommit.oid // "")` + "\n"
+	w := newWorld()
+	w.on("pr checks 7", 0, "", 0)
+	w.merged()
+	w.on("pr view 7 --json headRefOid,mergeCommit", 1, "", 1)
+	w.on("pr view 7 --json headRefOid,mergeCommit", 0, "aaa mc1\n", 0)
+	w.mg = []mgReply{{0, "allow"}}
+	if rc := w.run("aaa"); rc != ExitMerged || !strings.Contains(w.errb.String(), want) {
+		t.Errorf("rc=%d err=%q, want %q", rc, w.errb.String(), want)
 	}
 }

@@ -6,7 +6,7 @@
 # research-sdd/rsdd/internal/gate (merge*_test.go: unit tests per verdict, and a differential of RunMerge against the
 # frozen pre-port script under testdata/legacy over ~500 scenarios, stdout, stderr, exit code and every stub call).
 # This suite checks only what the shim itself owns: it forwards arguments, the exit code, stdout and stderr
-# unchanged (the callers kit-wait-merge, kit-merge-train and kit-pr-pipeline read all three), and it degrades through
+# unchanged (the callers kit-wait-merge and kit-pr-pipeline read all three), and it degrades through
 # rsdd-exec (typed, exit 2) when rsdd cannot run. It also keeps the byte-equality guard between the live
 # .github/workflows/toolbelt-tests.yml and the frozen fixture the Go path-filter tests read (kit issue #2136).
 # Mutation controls under --prove-teeth.

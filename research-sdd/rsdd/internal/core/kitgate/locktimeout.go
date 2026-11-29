@@ -20,12 +20,9 @@ func ValidLockTimeout(v string) bool { return v != "" && kitmaint.AllDigits(v) }
 
 // lockSeconds reads a valid timeout. Improvement over the bash (whose flock refused a value past its own range with
 // an error read as a lock timeout): an overflowing number waits as long as it can instead of not at all.
-func lockSeconds(v string, overflowTriesOnce bool) int {
+func lockSeconds(v string) int {
 	n, err := strconv.Atoi(v)
 	if err != nil {
-		if overflowTriesOnce {
-			return 0
-		}
 		return maxLockSeconds
 	}
 	return min(n, maxLockSeconds)
