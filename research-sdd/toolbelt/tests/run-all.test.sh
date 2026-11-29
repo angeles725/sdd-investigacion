@@ -2865,6 +2865,38 @@ imp_git -C "$r" checkout -q -- . ; imp_edit "$w" alpha.sh
 l="$(bash "$w/run-all.sh" --impacted HEAD --list-suites 2>/dev/null)"; [ "$l" = "$(printf '%s\n%s' "$IMPT/a.test.sh" "$IMPT/c.test.sh")" ] || bad="$bad [middle list=[$l]]"
 [ -z "$bad" ] && ok "impacted edges: a first-position, a middle and a single (always-run only) selection each run and list exactly their suites" || no "impacted edges:$bad"
 
+# Impacted: NONE (kit issue #2918): a diff of only Go test-only paths that no suite of the tier reads is a typed answer
+# with its own exit code (3): not a pass, not EMPTY (1), not DEGRADED (2). imp_go commits a Go test file and the
+# impact-gotest.txt that switches suite-impact's rule on (its lines = the suites reading every Go test path).
+imp_go(){ # <tests-dir> [impact-gotest.txt line...]
+  local t="$1" r; r="$(imp_root "$1")"; shift
+  mkdir -p "$r/research-sdd/rsdd/internal/x" && printf 'package x\n' > "$r/research-sdd/rsdd/internal/x/x_test.go" || return 1
+  { printf '# fixture\n'; [ "$#" -eq 0 ] || printf '%s\n' "$@"; } > "$t/impact-gotest.txt"
+  imp_git -C "$r" add -A && imp_git -C "$r" commit -q -m go-test-path
+}
+imp_goedit(){ printf '// edit\n' >> "$(imp_root "$1")/research-sdd/rsdd/internal/x/x_test.go"; }
+NONE_LINE='Impacted: NONE — the diff reaches no suite of --tier core (base HEAD, merge-base '
+w="$(imp_tree c40none)"; imp_go "$w"; sha="$(imp_sha "$w")"; imp_goedit "$w"
+out="$(bash "$w/run-all.sh" --impacted HEAD 2>&1)"; rc=$?; l="$(bash "$w/run-all.sh" --impacted HEAD --list-suites 2>/dev/null)"; lrc=$?
+if [ "$rc" -eq 3 ] && [ -z "$(ran_of "$out")" ] && grep -qF "$NONE_LINE$sha): go-test-only — every changed path (1) is a Go test-only path" <<<"$out" \
+   && grep -qF 'selected outside the tier: none; 0 suites ran: nothing passed and nothing failed' <<<"$out" \
+   && ! grep -qF AGGREGATE <<<"$out" && ! grep -qF 'Impacted: EMPTY' <<<"$out" && ! grep -qF 'Impacted: DEGRADED' <<<"$out" && [ "$lrc" -eq 3 ] && [ -z "$l" ]; then
+  ok "impacted: a Go test-only diff nobody reads is Impacted: NONE, exit 3, nothing runs (--list-suites: empty list, exit 3)"
+else no "impacted none wrong: rc=$rc ran=$(ran_of "$out") lrc=$lrc l=[$l] out=[$(grep -E 'Impacted' <<<"$out" | tr '\n' '|')]"; fi
+w="$(imp_tree c40noneout)"; imp_go "$w" 'b fixture extras reader of every Go test path'; imp_goedit "$w"
+out="$(bash "$w/run-all.sh" --impacted HEAD 2>&1)"; rc=$?; oall="$(bash "$w/run-all.sh" --impacted HEAD --tier all 2>&1)"; rcall=$?
+if [ "$rc" -eq 3 ] && [ -z "$(ran_of "$out")" ] && grep -qF "selected outside the tier: $IMPT/b.test.sh; 0 suites ran" <<<"$out" \
+   && [ "$rcall" -eq 0 ] && [ "$(ran_of "$oall")" = "b" ] && grep -qF 'Impacted: 1 of 4 suites' <<<"$oall" && ! grep -qF 'Impacted: NONE' <<<"$oall"; then
+  ok "impacted: a reader outside the tier is named by NONE (exit 3); --tier all runs exactly it, without the always-run set"
+else no "impacted none outside-tier wrong: rc=$rc ran=$(ran_of "$out") rcall=$rcall ranall=$(ran_of "$oall") out=[$(grep -E 'Impacted' <<<"$out$oall" | tr '\n' '|')]"; fi
+w="$(imp_tree c40nonein)"; imp_go "$w" 'a fixture core reader of every Go test path'; imp_goedit "$w"
+out="$(bash "$w/run-all.sh" --impacted HEAD 2>&1)"; rc=$?
+wm="$(imp_tree c40nonemix)"; imp_go "$wm"; imp_goedit "$wm"; imp_edit "$wm" alpha.sh; omix="$(bash "$wm/run-all.sh" --impacted HEAD 2>&1)"; rcmix=$?
+if [ "$rc" -eq 0 ] && [ "$(ran_of "$out")" = "a" ] && grep -qF 'Impacted: 1 of 3 suites' <<<"$out" \
+   && [ "$rcmix" -eq 0 ] && [ "$(ran_of "$omix")" = "ac" ] && ! grep -qF 'Impacted: NONE' <<<"$out$omix"; then
+  ok "impacted: a reader inside the tier runs alone; a production edit next to the Go test path selects what the production edit selects"
+else no "impacted go-test reader/mixed wrong: rc=$rc ran=$(ran_of "$out") rcmix=$rcmix ranmix=$(ran_of "$omix")"; fi
+
 # --list-suites honours --impacted (stdout is a pure list; the outside-tier note goes to stderr); escalation lists the whole tier
 w="$(imp_tree c40list)"; imp_edit "$w" beta.sh
 l="$(bash "$w/run-all.sh" --impacted HEAD --list-suites 2>"$TMP/c40list.err")"; rc=$?
@@ -2905,6 +2937,8 @@ w="$(imp_tree c40s4)"; stub "$w" 'Impacted: 0 of 4 suites' 'Escalated: no' 'Sele
 w="$(imp_tree c40s5)"; stub "$w" 'Impacted: 1 of 4 suites' "$IMPT/a.test.sh" 'Selected:' "$IMPT/a.test.sh";                    imp_deg no-escalation-verdict "$w" --impacted HEAD
 w="$(imp_tree c40s6)"; printf '#!/usr/bin/env bash\necho boom >&2\nexit 1\n' > "$w/suite-impact.sh";                               imp_deg exit1 "$w" --impacted HEAD
 w="$(imp_tree c40s7)"; stub "$w" 'Impacted: 1 of 9 suites' 'Escalated: no' 'Selected:' "$IMPT/a.test.sh";                           imp_deg suite-count-mismatch "$w" --impacted HEAD
+w="$(imp_tree c40s8)"; stub "$w" 'Impacted: 0 of 4 suites' 'Reach: go-test-only — stub' 'Escalated to FULL: stub' 'Selected:';        imp_deg zero-with-reach-but-escalated "$w" --impacted HEAD
+w="$(imp_tree c40s9)"; stub "$w" 'Impacted: 0 of 4 suites' 'Reach: something-else — stub' 'Escalated: no' 'Selected:';               imp_deg zero-with-unknown-reach "$w" --impacted HEAD
 [ -z "$bad" ] && ok "impacted: absent script / bad ref / no repo / bad manifest / malformed, contradictory or suite-count-mismatching output exit 2 with a typed DEGRADED and run nothing" || no "impacted degraded:$bad"
 
 # an escalation verdict runs the whole tier unchanged: the (here deliberately partial) Selected list is not intersected
@@ -3196,6 +3230,14 @@ if [ "${1:-}" = "--prove-teeth" ]; then
                [ "$rc" -eq 0 ] && grep -qxF "Impacted: 2 of 3 suites (base other, merge-base $mb)" <<<"$out" && echo held || echo "broken rc=$rc line=$(grep '^Impacted: ' <<<"$out")" ;;
       keep)    imp_edit "$t" alpha.sh; out="$(bash "$t/run-all.sh" --impacted HEAD --keep-tmp 2>&1)"; local kept; kept="$(sed -n 's/^TMPDIR kept: //p' <<<"$out")"
                if [ -n "$kept" ] && [ -f "$kept/impacted.txt" ]; then echo held; else echo "broken kept=[$kept]"; fi; [ -z "$kept" ] || rm -rf "$kept" ;;
+      none)    imp_go "$t" && imp_goedit "$t"; out="$(bash "$t/run-all.sh" --impacted HEAD 2>&1)"; rc=$?
+               [ "$rc" -eq 3 ] && [ -z "$(ran_of "$out")" ] && grep -qF "$NONE_LINE" <<<"$out" && ! grep -qF AGGREGATE <<<"$out" && echo held || echo "broken rc=$rc ran=$(ran_of "$out")" ;;
+      noneesc) stub "$t" 'Impacted: 0 of 4 suites' 'Reach: go-test-only — stub' 'Escalated to FULL: stub' 'Selected:'
+               out="$(bash "$t/run-all.sh" --impacted HEAD 2>&1)"; rc=$?; ran="$(ran_of "$out")"
+               [ "$rc" -eq 2 ] && [ -z "$ran" ] && grep -qF 'Impacted: DEGRADED' <<<"$out" && echo held || echo "broken rc=$rc ran=$ran" ;;
+      zero)    stub "$t" 'Impacted: 0 of 4 suites' 'Escalated: no' 'Selected:'
+               out="$(bash "$t/run-all.sh" --impacted HEAD 2>&1)"; rc=$?; ran="$(ran_of "$out")"
+               [ "$rc" -eq 2 ] && [ -z "$ran" ] && grep -qF 'Impacted: DEGRADED' <<<"$out" && echo held || echo "broken rc=$rc ran=$ran" ;;
       *)       echo "broken: unknown scenario $k" ;;
     esac
   }
@@ -3218,7 +3260,12 @@ if [ "${1:-}" = "--prove-teeth" ]; then
   imp_tooth outside-tier outside 's/^    elif \[\[ "\${_imp_tier\[\$_imp_l\]+set}" == set \]\]; then _imp_pick\["\$_imp_l"\]=1$/    elif true; then _imp_pick["$_imp_l"]=1/'
   imp_tooth escalation esc 's/_imp_verdict="\${_imp_l#Escalated to FULL: }"/_imp_verdict="no"/'
   imp_tooth exit-code rcstub 's/^  \[\[ "\$_imp_rc" -eq 0 \]\] || _imp_degraded/  : || _imp_degraded/'
-  imp_tooth count-check count 's/^  \[\[ "\$_imp_n" -eq "\${#_imp_sel\[@\]}" \&\& "\$_imp_n" -gt 0 \]\] ||/  true ||/'
+  imp_tooth count-check count 's/^  \[\[ "\$_imp_n" -eq "\${#_imp_sel\[@\]}" \&\& ( "\$_imp_n" -gt 0 || -n "\$_imp_reach" ) \]\] ||/  true ||/'
+  imp_tooth zero-check zero 's/( "\$_imp_n" -gt 0 || -n "\$_imp_reach" ) \]\] ||/( "$_imp_n" -ge 0 ) ]] ||/'
+  imp_tooth none-state none 's/^      if \[\[ -n "\$_imp_reach" \]\]; then$/      if false; then/'
+  imp_tooth none-exit none 's/^        exit 3$/        exit 0/'
+  imp_tooth none-reach-parse none 's/_imp_reach="\${_imp_l#Reach: }"/_imp_reach=""/'
+  imp_tooth none-not-escalated noneesc 's/^  \[\[ "\$_imp_verdict" == "no" \]\] || _imp_reach=""$/  :/'
   imp_tooth unknown-suite unknown 's/^  \[\[ \${#_imp_unknown\[@\]} -eq 0 \]\] ||/  true ||/'
   imp_tooth verdict-check verdict 's/^  \[\[ -n "\$_imp_verdict" \]\] ||/  true ||/'
   imp_tooth empty-exit empty 's/^    if \[\[ \${#_imp_new\[@\]} -eq 0 \]\]; then$/    if [[ ${#_imp_new[@]} -eq 99 ]]; then/'
