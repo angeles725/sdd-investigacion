@@ -300,7 +300,7 @@ pgrep -f <pattern> | grep -v "^$$\$"
 ## 5. Serial / COM console acquisition (SSH-off device)
 
 When a live-install device is reachable ONLY over a serial port — SSH/Telnet are disabled and the network
-path (§1) fails — acquire over the console via [`toolbelt/serial-console.sh`](serial-console.sh). It preserves
+path (§1) fails — acquire over the console via [`toolbelt/serial-console.sh`](../../toolbelt/serial-console.sh). It preserves
 each response in `<target>/sources/probes/` as `[CERT-hw]`, the same discipline as `probe.sh`/`dynamic.sh`.
 
 - **The link is owned by Windows, not Linux.** WSL has no `/dev/ttyS` for a host COM port, so the script
@@ -438,7 +438,7 @@ port.
 
 ## 8. Batch parallelism (GNU parallel) — concurrency cap
 
-GNU parallel is cataloged in `tool-registry.md` (`(direct)`; optional dependency, see `DEPENDENCIES.md`).
+GNU parallel is cataloged in `toolbelt/tool-registry.md` (`(direct)`; optional dependency, see `toolbelt/DEPENDENCIES.md`).
 Use it only for steps that are independent per item (per-file decompiles, per-module lint sweeps,
 per-block `verify-block.sh` runs, corpus-wide greps, `bats -j N`).
 
