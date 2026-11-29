@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+KIT="$(cd "$(dirname "$0")/.." && pwd)"

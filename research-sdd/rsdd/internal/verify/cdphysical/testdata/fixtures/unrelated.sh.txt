@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+retro="$1"
+target_root="$(cd "$(dirname "$(dirname "$retro")")" && pwd)"
+echo "$target_root"
