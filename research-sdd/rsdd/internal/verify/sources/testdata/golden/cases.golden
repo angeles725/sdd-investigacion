@@ -1,0 +1,1662 @@
+usage-no-args
+  args   []
+  files  n=0 sha256=774f9b7bcc522534
+  exit   2
+  stdout ""
+  stderr "usage: verify-sources.sh <target-dir>\n"
+usage-empty-arg
+  args   [""]
+  files  n=0 sha256=774f9b7bcc522534
+  exit   2
+  stdout ""
+  stderr "usage: verify-sources.sh <target-dir>\n"
+usage-missing-dir
+  args   ["{D}/nope"]
+  files  n=0 sha256=774f9b7bcc522534
+  exit   2
+  stdout ""
+  stderr "usage: verify-sources.sh <target-dir>\n"
+usage-a-file
+  args   ["{D}/f.md"]
+  files  n=1 sha256=992370ebb1183c34
+  exit   2
+  stdout ""
+  stderr "usage: verify-sources.sh <target-dir>\n"
+extra-args-ignored
+  args   ["{D}" "{D}/nope"]
+  files  n=1 sha256=96533f7426535af8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+empty-dir
+  args   []
+  files  n=0 sha256=774f9b7bcc522534
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+flat-clean
+  args   []
+  files  n=1 sha256=96533f7426535af8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+subdir-corpus
+  args   []
+  files  n=3 sha256=cc43a67a1645c9c5
+  exit   0
+  stdout "== verify-sources: c ==\n-- corpus root: corpus/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+subdir-unregistered-fails
+  args   []
+  files  n=1 sha256=ae51d89565baf9a2
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: corpus/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/corpus/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+flat-wins-over-notes
+  args   []
+  files  n=2 sha256=a9f405c74d84a09c
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+notes-only-descends
+  args   []
+  files  n=1 sha256=f1464b9d4292b1b6
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: notes/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/notes/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+tie-lexical-first
+  args   []
+  files  n=2 sha256=c24b4642b868bc4e
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: a/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/a/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+tie-lexical-last
+  args   []
+  files  n=2 sha256=c24b4642b868bc4e
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: a/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/a/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+shallowest-wins
+  args   []
+  files  n=2 sha256=6aa252425b6a46e3
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: q/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/q/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+depth-three-found
+  args   []
+  files  n=1 sha256=971b7bdb986bc6b7
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: a/b/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/a/b/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+depth-four-not-found
+  args   []
+  files  n=1 sha256=bcd94679fc8ee836
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+git-dir-excluded
+  args   []
+  files  n=2 sha256=02c080d370766067
+  exit   0
+  stdout "== verify-sources: c ==\n-- corpus root: s/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+git-only-excluded
+  args   []
+  files  n=1 sha256=ce616230fecf0fa8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+template-excluded
+  args   []
+  files  n=2 sha256=8605b9e4a7471a14
+  exit   0
+  stdout "== verify-sources: c ==\n-- corpus root: s/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+template-only-still-a-markdown-file
+  args   []
+  files  n=1 sha256=fb4ae43a259a70e1
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+names-fold-case
+  args   []
+  files  n=1 sha256=922b4d17a0217f07
+  exit   0
+  stdout "== verify-sources: c ==\n-- corpus root: k/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+bloque-name
+  args   []
+  files  n=1 sha256=f3ded92c26778b25
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: k/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/k/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+block-name-needs-md
+  args   []
+  files  n=1 sha256=bcf3210f67cba861
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+md-alone-is-no-block
+  args   []
+  files  n=2 sha256=a508e9d5fa276cb8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+block-symlink-is-no-root-block
+  args   []
+  files  n=3 sha256=83448f79f2411700
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: s/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/s/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+target-trailing-slash
+  args   ["{D}/"]
+  files  n=1 sha256=ae51d89565baf9a2
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: {D}/corpus/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/corpus/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+target-double-slash
+  args   ["{D}//"]
+  files  n=1 sha256=ae51d89565baf9a2
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: {D}//corpus/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}//corpus/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+target-symlink
+  args   ["{L}"]
+  files  n=1 sha256=ae51d89565baf9a2
+  exit   0
+  stdout "== verify-sources: ln ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+target-symlink-flat
+  args   ["{L}"]
+  files  n=1 sha256=bce9c14e3fefb288
+  exit   1
+  stdout "== verify-sources: ln ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {L}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+target-symlink-slash
+  args   ["{L}/"]
+  files  n=1 sha256=ae51d89565baf9a2
+  exit   1
+  stdout "== verify-sources: ln ==\n-- corpus root: {L}/corpus/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {L}/corpus/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+name-with-space
+  args   []
+  files  n=1 sha256=4ff66bc05c7c536a
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: my corpus/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/my corpus/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+name-with-unicode
+  args   []
+  files  n=1 sha256=3c80df253a15f86f
+  exit   1
+  stdout "== verify-sources: c ==\n-- corpus root: corpús ñandú/ (blocks in a subdir)\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/corpús ñandú/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+marker-legend-only
+  args   []
+  files  n=1 sha256=9055b4bf77f590f8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-real-body-cite
+  args   []
+  files  n=1 sha256=d45a3eb636a9d49c
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 1 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-no-fence-counts-whole-file
+  args   []
+  files  n=1 sha256=0594c2cd3d831e67
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 1 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-fence-after-heading-ignored
+  args   []
+  files  n=1 sha256=5a054a873ffdd079
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 1\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-heading-needs-space
+  args   []
+  files  n=1 sha256=4d6519d479ea2137
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-bare-hashes-no-heading
+  args   []
+  files  n=1 sha256=39bbaeddc00147cb
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-heading-unicode-space
+  args   []
+  files  n=1 sha256=e90788bd4b5a324f
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 1 · [CERT-web] 1\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-heading-nbsp-is-no-space
+  args   []
+  files  n=1 sha256=2c5b34df67ea259d
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-fence-before-quote
+  args   []
+  files  n=1 sha256=4b7bf66c495c1a1e
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-fence-trailing-blanks
+  args   []
+  files  n=1 sha256=7d62239ccfa67556
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-fence-crlf
+  args   []
+  files  n=1 sha256=4b98ab845c241494
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-fence-with-text-is-no-fence
+  args   []
+  files  n=1 sha256=ba6ca07a91d17e31
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 1 · [CERT-web] 1\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-quote-indented-and-tabbed
+  args   []
+  files  n=1 sha256=e3e1fa68029346da
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-first-fence-wins
+  args   []
+  files  n=1 sha256=03968a7775dc22c1
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 1 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-with-nul-between-parts
+  args   []
+  files  n=1 sha256=1142281661393eee
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-files-first-middle-last
+  args   []
+  files  n=4 sha256=9b226a210f181e52
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 3 · [CERT-a] 1 · [CERT-web] 0\n   FAIL: 4 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-single-file
+  args   []
+  files  n=1 sha256=3d2ee231af3e30fb
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-counts-each-file-once
+  args   []
+  files  n=1 sha256=ddc1c622230e0aa6
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-other-md-file-counts
+  args   []
+  files  n=2 sha256=e4b52420d8117521
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-hidden-md-ignored
+  args   []
+  files  n=2 sha256=e4c6c55b4f12b4eb
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-non-md-ignored
+  args   []
+  files  n=3 sha256=55277a5ed58e5272
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-dir-named-md-skipped
+  args   []
+  files  n=2 sha256=dcc6bf1dd9658a47
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-symlinked-md-counts
+  args   []
+  files  n=3 sha256=e07c25fc7fcaa9a2
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-dangling-md-link
+  args   []
+  files  n=2 sha256=dc28799d3fa44b28
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-unreadable-block
+  args   []
+  files  n=2 sha256=084d67529ef5b6a6
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-invalid-utf8-block
+  args   []
+  files  n=1 sha256=0cfa604c54f8dd86
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-empty-block
+  args   []
+  files  n=1 sha256=6d91d2fa551eb5d0
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+marker-cr-only-lines
+  args   []
+  files  n=1 sha256=25f916073fc7b3a7
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+marker-no-final-newline
+  args   []
+  files  n=1 sha256=61c662c7dc50a456
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+reg-good
+  args   []
+  files  n=3 sha256=efa88670b2e252e0
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+reg-empty-file
+  args   []
+  files  n=3 sha256=f0df605cab932b8c
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   WARN: preserved-source markers exist but SOURCES.md has 0 data rows (registry unpopulated).\n   unregistered on disk: sources/ds.pdf (not named in SOURCES.md)\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+reg-empty-file-cert-a-only
+  args   []
+  files  n=2 sha256=4e25777a61a2f25e
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 1 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   WARN: preserved-source markers exist but SOURCES.md has 0 data rows (registry unpopulated).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+reg-empty-file-doc-and-a
+  args   []
+  files  n=2 sha256=c945f67376357b74
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 1 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   WARN: preserved-source markers exist but SOURCES.md has 0 data rows (registry unpopulated).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+reg-empty-file-web-only-no-warn
+  args   []
+  files  n=2 sha256=3a7ae1e3f0a7184a
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 1\n-- SOURCES.md present · registered data rows: 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+reg-header-only
+  args   []
+  files  n=3 sha256=dd8b35891cd5f6f1
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   WARN: preserved-source markers exist but SOURCES.md has 0 data rows (registry unpopulated).\n   unregistered on disk: sources/ds.pdf (not named in SOURCES.md)\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+reg-prose-only
+  args   []
+  files  n=3 sha256=e6565fecab4b6fc2
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   WARN: preserved-source markers exist but SOURCES.md has 0 data rows (registry unpopulated).\n   unregistered on disk: sources/ds.pdf (not named in SOURCES.md)\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+reg-counts-skip-header-like-rows
+  args   []
+  files  n=3 sha256=1b2796e9325e0435
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 2 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n   WARN: SOURCES.md line 8 — malformed row (got 2 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+reg-row-needs-pipe-space
+  args   []
+  files  n=3 sha256=800c0a38a6139eee
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   WARN: preserved-source markers exist but SOURCES.md has 0 data rows (registry unpopulated).\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+reg-crlf-rows
+  args   []
+  files  n=3 sha256=be34c94cbaa8a524
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+reg-last-row-unterminated
+  args   []
+  files  n=3 sha256=faa31f2acd389a6d
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+reg-unreadable
+  args   []
+  files  n=3 sha256=0d063891b9d8cfa7
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   WARN: preserved-source markers exist but SOURCES.md has 0 data rows (registry unpopulated).\n   unregistered on disk: sources/ds.pdf (not named in SOURCES.md)\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   ERROR: empty-digest scan DEGRADED (awk exit 2, no scan trailer) — SOURCES.md NOT checked for empty-input digests\n== exit 1 ==\n"
+  stderr ""
+reg-dir-named-sources-md
+  args   []
+  files  n=2 sha256=09fd5abf0da6f3f6
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n   cited-but-missing: sources/ds.pdf\n== exit 1 ==\n"
+  stderr ""
+reg-symlink
+  args   []
+  files  n=4 sha256=08a5ac293aa46697
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+reg-dangling-symlink
+  args   []
+  files  n=3 sha256=8b802d143cdab8a5
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+reg-invalid-utf8-row-is-not-counted
+  args   []
+  files  n=3 sha256=70a81b01009af607
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 3\n   FABRICATED-CITE: SOURCES.md claims B1 cites 'a1', but none of 1 *block1.md file(s) reference it.\n   FABRICATED-CITE: SOURCES.md claims B1 cites 'zz', but none of 1 *block1.md file(s) reference it.\n-- cross-checked 3 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 1 ==\n"
+  stderr ""
+reg-invalid-utf8-in-first-row
+  args   []
+  files  n=3 sha256=4262a02390127a93
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+reg-with-nul
+  args   []
+  files  n=3 sha256=d667113a529ef710
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   WARN: preserved-source markers exist but SOURCES.md has 0 data rows (registry unpopulated).\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+reg-missing-doc-cite
+  args   []
+  files  n=2 sha256=94d6e4d6dd1dc9c8
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n   FAIL: 1 block(s) cite [CERT-doc]/[CERT-a] but {D}/sources/SOURCES.md is MISSING.\n         §5: preserved sources MUST be registered (file · type · origin · date · sha256 · blocks).\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+reg-missing-no-cite
+  args   []
+  files  n=1 sha256=34882d41f1745710
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+schema-five-columns
+  args   []
+  files  n=3 sha256=18235c94ec626c64
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md registry header has 5 columns (expected 6 per template); schema non-conforming (data rows not individually checked)\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+schema-seven-columns
+  args   []
+  files  n=3 sha256=e5dcc0c4055217e4
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md registry header has 7 columns (expected 6 per template); schema non-conforming (data rows not individually checked)\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+schema-uppercase-and-ticks
+  args   []
+  files  n=3 sha256=e35f5035326b3978
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 3 — malformed row (got 7 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+schema-short-row-first-middle-last
+  args   []
+  files  n=3 sha256=2c937937867707ce
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 5\n   WARN: SOURCES.md line 5 — malformed row (got 2 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n   WARN: SOURCES.md line 7 — malformed row (got 5 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n   WARN: SOURCES.md line 9 — malformed row (got 1 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n   FABRICATED-CITE: SOURCES.md claims B1 cites 'x', but none of 1 *block1.md file(s) reference it.\n-- cross-checked 2 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 1 ==\n"
+  stderr ""
+schema-single-short-row
+  args   []
+  files  n=3 sha256=fba0714706da9abb
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 1 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n   unregistered on disk: sources/ds.pdf (not named in SOURCES.md)\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+schema-second-table-not-checked
+  args   []
+  files  n=3 sha256=f7b50bb9982e79e8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 3\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+schema-blank-line-splits-block
+  args   []
+  files  n=3 sha256=f5c4ba417ef128a5
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+schema-escaped-pipe-is-one-cell
+  args   []
+  files  n=3 sha256=b88514b0b14bc1ae
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+schema-double-backslash-pipe
+  args   []
+  files  n=3 sha256=f7299ea75a01395b
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+schema-separator-first-in-block
+  args   []
+  files  n=3 sha256=a7ce505ead6958ad
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+schema-no-closing-pipe
+  args   []
+  files  n=3 sha256=7d9e4a70e02527f0
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 5 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+schema-sha256-in-data-row
+  args   []
+  files  n=3 sha256=0002653b6be0add6
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+schema-data-row-with-extra-cell
+  args   []
+  files  n=3 sha256=3575479643ef9743
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 1 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 3 — malformed row (got 7 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+ondisk-pdf-html-htm-unregistered
+  args   []
+  files  n=3 sha256=73dde68dc39971b4
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   unregistered on disk: sources/a.pdf (not named in SOURCES.md)\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+ondisk-html
+  args   []
+  files  n=3 sha256=8a8e5344afea2696
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   unregistered on disk: sources/d/p.html (not named in SOURCES.md)\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+ondisk-htm
+  args   []
+  files  n=3 sha256=5e4dad394e748473
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   unregistered on disk: sources/p.htm (not named in SOURCES.md)\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+ondisk-other-extensions-and-case-ignored
+  args   []
+  files  n=4 sha256=eca5657d9c338399
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+ondisk-registered-by-name-anywhere
+  args   []
+  files  n=3 sha256=db449c3d9b5672c5
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+ondisk-spaced-name
+  args   []
+  files  n=3 sha256=de7d5c0a016d3ba3
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   unregistered on disk: sources/My File.pdf (not named in SOURCES.md)\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+ondisk-unicode-name
+  args   []
+  files  n=3 sha256=b286397d35536907
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+ondisk-reg-unreadable
+  args   []
+  files  n=3 sha256=83fbf728c660ed47
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   unregistered on disk: sources/a.pdf (not named in SOURCES.md)\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   ERROR: empty-digest scan DEGRADED (awk exit 2, no scan trailer) — SOURCES.md NOT checked for empty-input digests\n== exit 1 ==\n"
+  stderr ""
+cited-missing
+  args   []
+  files  n=3 sha256=e9e9479a448344a4
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n   cited-but-missing: sources/ghost.pdf\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 1 ==\n"
+  stderr ""
+cited-every-extension
+  args   []
+  files  n=1 sha256=0106e6273f793579
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n   cited-but-missing: sources/a.jsonl\n   cited-but-missing: sources/b.ndjson\n   cited-but-missing: sources/c.gz\n   cited-but-missing: sources/d.pdf\n   cited-but-missing: sources/e.md\n   cited-but-missing: sources/f.html\n   cited-but-missing: sources/g.htm\n   cited-but-missing: sources/h.txt\n   cited-but-missing: sources/i.json\n== exit 1 ==\n"
+  stderr ""
+cited-longest-extension-wins
+  args   []
+  files  n=2 sha256=b0fa8fcd939d65a4
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n   cited-but-missing: sources/y.json\n== exit 1 ==\n"
+  stderr ""
+cited-elided-and-registry-excluded
+  args   []
+  files  n=1 sha256=4b9deef1f3765592
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cited-twice-and-sorted
+  args   []
+  files  n=2 sha256=b638bbae8f3d96aa
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n   cited-but-missing: sources/a.pdf\n   cited-but-missing: sources/m.pdf\n   cited-but-missing: sources/z.pdf\n== exit 1 ==\n"
+  stderr ""
+cited-inside-word
+  args   []
+  files  n=1 sha256=b9c627453c0ebd6b
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n   cited-but-missing: sources/x.pdf\n== exit 1 ==\n"
+  stderr ""
+cited-path-with-dotdot
+  args   []
+  files  n=2 sha256=203a5dc1e56085bf
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cited-is-a-directory
+  args   []
+  files  n=2 sha256=576a3886ac050ed2
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n   cited-but-missing: sources/dir.md\n== exit 1 ==\n"
+  stderr ""
+cited-from-block-with-leading-nul-ignored
+  args   []
+  files  n=1 sha256=54982c748c9ea9e8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cited-from-binary-block-ignored
+  args   []
+  files  n=1 sha256=e9247ac6066df21f
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cited-from-dir-named-md
+  args   []
+  files  n=3 sha256=d183aadb37d4a9be
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n   cited-but-missing: sources/deep.pdf\n   cited-but-missing: sources/deeper.pdf\n== exit 1 ==\n"
+  stderr ""
+cited-dir-md-symlink-inside-skipped
+  args   []
+  files  n=4 sha256=50f902fc2c5372e6
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cited-invalid-utf8-line
+  args   []
+  files  n=1 sha256=0157674712feabfb
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n   cited-but-missing: sources/a.pdf\n== exit 1 ==\n"
+  stderr ""
+cited-no-block-files
+  args   []
+  files  n=1 sha256=b4a7f8fc06113229
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cite-ok
+  args   []
+  files  n=3 sha256=ceb3ceaaf69b573c
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-fabricated
+  args   []
+  files  n=3 sha256=bca93c24d52c6bd5
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   FABRICATED-CITE: SOURCES.md claims B2 cites 'ds.pdf', but none of 1 *block2.md file(s) reference it.\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 1 ==\n"
+  stderr ""
+cite-unresolved-block
+  args   []
+  files  n=3 sha256=9b5503529393b0e3
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md names B9 for 'ds.pdf', but no *block9.md/*bloque9.md resolves (naming mismatch — not checked).\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-forms
+  args   []
+  files  n=3 sha256=3ca82bc3b1005e07
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md names B2 for 'ds.pdf', but no *block2.md/*bloque2.md resolves (naming mismatch — not checked).\n   WARN: SOURCES.md names B3 for 'ds.pdf', but no *block3.md/*bloque3.md resolves (naming mismatch — not checked).\n   WARN: SOURCES.md names B4 for 'ds.pdf', but no *block4.md/*bloque4.md resolves (naming mismatch — not checked).\n   WARN: SOURCES.md names B5 for 'ds.pdf', but no *block5.md/*bloque5.md resolves (naming mismatch — not checked).\n   WARN: SOURCES.md names B6 for 'ds.pdf', but no *block6.md/*bloque6.md resolves (naming mismatch — not checked).\n-- cross-checked 6 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-form-b-space-digits
+  args   []
+  files  n=3 sha256=4206be74770b1f80
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-not-after-word-char
+  args   []
+  files  n=3 sha256=8e27df133bc3afb0
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-after-punctuation
+  args   []
+  files  n=3 sha256=2edd8367180765bd
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md names B2 for 'ds.pdf', but no *block2.md/*bloque2.md resolves (naming mismatch — not checked).\n   WARN: SOURCES.md names B3 for 'ds.pdf', but no *block3.md/*bloque3.md resolves (naming mismatch — not checked).\n-- cross-checked 3 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-after-combining-mark
+  args   []
+  files  n=3 sha256=b533ad48fcbc3ff3
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-greedy-digits
+  args   []
+  files  n=3 sha256=8372fcde4e467fc0
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-parenthetical-notes-skipped
+  args   []
+  files  n=3 sha256=9bc942430ebfce74
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md names B13 for 'ds.pdf', but no *block13.md/*bloque13.md resolves (naming mismatch — not checked).\n-- cross-checked 2 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-unbalanced-paren-kept
+  args   []
+  files  n=3 sha256=61a8e8916e31f982
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-empty-and-dash-cells
+  args   []
+  files  n=3 sha256=28ab1318fa2960d1
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-duplicates-and-order
+  args   []
+  files  n=5 sha256=85dbd72192d312a2
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 2 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-leading-zero-first-spelling
+  args   []
+  files  n=4 sha256=b7b636e4a3ab7ba9
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   FABRICATED-CITE: SOURCES.md claims B007 cites 'ds.pdf', but none of 1 *block007.md file(s) reference it.\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 1 ==\n"
+  stderr ""
+cite-leading-zero-second-spelling
+  args   []
+  files  n=4 sha256=9fc70abe80a65fab
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   FABRICATED-CITE: SOURCES.md claims B7 cites 'ds.pdf', but none of 1 *block7.md file(s) reference it.\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 1 ==\n"
+  stderr ""
+cite-numeric-order
+  args   []
+  files  n=5 sha256=e8db7d7686edd0f5
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   FABRICATED-CITE: SOURCES.md claims B2 cites 'ds.pdf', but none of 1 *block2.md file(s) reference it.\n   FABRICATED-CITE: SOURCES.md claims B9 cites 'ds.pdf', but none of 1 *block9.md file(s) reference it.\n   FABRICATED-CITE: SOURCES.md claims B10 cites 'ds.pdf', but none of 1 *block10.md file(s) reference it.\n-- cross-checked 3 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 1 ==\n"
+  stderr ""
+cite-huge-number
+  args   []
+  files  n=2 sha256=e8f800e458d15f5b
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md names B99999999999999999999999 for 'ds.pdf', but no *block99999999999999999999999.md/*bloque99999999999999999999999.md resolves (naming mismatch — not checked).\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-multi-focus-any-matches
+  args   []
+  files  n=5 sha256=f3227d15b5c8a78a
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-multi-focus-none-matches
+  args   []
+  files  n=5 sha256=a2e7030cb95132d7
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   FABRICATED-CITE: SOURCES.md claims B1 cites 'ds.pdf', but none of 3 *block1.md file(s) reference it.\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 1 ==\n"
+  stderr ""
+cite-block-name-must-end-in-number
+  args   []
+  files  n=4 sha256=50832283c6ba2f5c
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md names B1 for 'ds.pdf', but no *block1.md/*bloque1.md resolves (naming mismatch — not checked).\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-block-name-folds-case
+  args   []
+  files  n=3 sha256=a3154df7db95a7bc
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-bare-block-name
+  args   []
+  files  n=3 sha256=5619b403ace52bfa
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-hidden-block-name
+  args   []
+  files  n=3 sha256=d29f92e224498457
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-block-symlink-not-a-file
+  args   []
+  files  n=4 sha256=0befd2548848846c
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md names B1 for 'ds.pdf', but no *block1.md/*bloque1.md resolves (naming mismatch — not checked).\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-fcell-backticks
+  args   []
+  files  n=3 sha256=64889584b9e31a22
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-fcell-path-uses-basename
+  args   []
+  files  n=3 sha256=2bec772ab50f9161
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-fcell-trailing-slash
+  args   []
+  files  n=2 sha256=89f6d5704a54a212
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cite-fcell-tab-padded
+  args   []
+  files  n=3 sha256=24266e46d4cc2f47
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-fcell-spaced-name
+  args   []
+  files  n=3 sha256=70466049fa36f973
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cite-fcell-collapsed-blank-fails
+  args   []
+  files  n=2 sha256=65ca8a380f7314f4
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   FABRICATED-CITE: SOURCES.md claims B1 cites 'My File.pdf', but none of 1 *block1.md file(s) reference it.\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+cite-fcell-unicode-blank-padded
+  args   []
+  files  n=2 sha256=1818d5186d415685
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cite-fcell-nbsp-is-not-blank
+  args   []
+  files  n=2 sha256=0830e3cf647f6101
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   FABRICATED-CITE: SOURCES.md claims B1 cites '\u00a0ds.pdf', but none of 1 *block1.md file(s) reference it.\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+cite-fcell-header-and-dashes-skipped
+  args   []
+  files  n=2 sha256=5a26142717ea963e
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cite-fcell-newline-impossible-but-glob-chars
+  args   []
+  files  n=2 sha256=6ddcfdc77515087e
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cite-escaped-pipe-in-file-cell
+  args   []
+  files  n=2 sha256=5cacc5358b5c259a
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cite-escaped-pipe-in-blocks-cell
+  args   []
+  files  n=4 sha256=4b5972937a4359f0
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 2 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+cite-short-row
+  args   []
+  files  n=2 sha256=b5fbf9deac5e1b8d
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 3 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cite-last-row-unterminated-is-unread
+  args   []
+  files  n=2 sha256=9c386c09e89539bc
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cite-first-middle-last-row
+  args   []
+  files  n=4 sha256=09b891c31411ea57
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 3\n   FABRICATED-CITE: SOURCES.md claims B2 cites 'ds.pdf', but none of 1 *block2.md file(s) reference it.\n-- cross-checked 3 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+cite-nonverbatim-leading-paren
+  args   []
+  files  n=2 sha256=4a402cc382cc3db4
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md File cell [(not committed) ds.pdf] is not a verbatim in-block token (leading \"(\" / \"(not committed)\" / parenthetical annotation) — the registry→block cross-check cannot match it; put annotations in column 2\n   FABRICATED-CITE: SOURCES.md claims B1 cites '(not committed) ds.pdf', but none of 1 *block1.md file(s) reference it.\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+cite-nonverbatim-parenthetical
+  args   []
+  files  n=2 sha256=3ef17d72c73fb820
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md File cell [ds.pdf (from the vendor)] is not a verbatim in-block token (leading \"(\" / \"(not committed)\" / parenthetical annotation) — the registry→block cross-check cannot match it; put annotations in column 2\n   FABRICATED-CITE: SOURCES.md claims B1 cites 'ds.pdf (from the vendor)', but none of 1 *block1.md file(s) reference it.\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+cite-nonverbatim-unicode-blank-paren
+  args   []
+  files  n=2 sha256=2e78776a1354a046
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md File cell [ds.pdf\u2003(old)] is not a verbatim in-block token (leading \"(\" / \"(not committed)\" / parenthetical annotation) — the registry→block cross-check cannot match it; put annotations in column 2\n   FABRICATED-CITE: SOURCES.md claims B1 cites 'ds.pdf\u2003(old)', but none of 1 *block1.md file(s) reference it.\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+cite-nonverbatim-nbsp-paren-is-verbatim
+  args   []
+  files  n=2 sha256=011589f52171f3b3
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   FABRICATED-CITE: SOURCES.md claims B1 cites 'ds.pdf\u00a0(old)', but none of 1 *block1.md file(s) reference it.\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 1 ==\n"
+  stderr ""
+cite-nonverbatim-no-block-named
+  args   []
+  files  n=2 sha256=c801758494118d2b
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+cite-nonverbatim-block-only-in-note
+  args   []
+  files  n=2 sha256=1702c1683199c4b8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+zero-unparseable-cell-warns
+  args   []
+  files  n=3 sha256=2bd84bd902967a95
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+zero-nothing-cited-no-warn
+  args   []
+  files  n=3 sha256=63f31b9852b5592a
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+zero-any-extension-counts
+  args   []
+  files  n=3 sha256=2f90d6b15e9f806b
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+zero-registry-itself-excluded
+  args   []
+  files  n=2 sha256=ec7c14bcb267138f
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+zero-nested-source-named-anywhere
+  args   []
+  files  n=3 sha256=916574fffba1ebc8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+zero-no-data-rows-no-warn
+  args   []
+  files  n=3 sha256=96ff0b4f497aa5a4
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   unregistered on disk: sources/ds.pdf (not named in SOURCES.md)\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+zero-symlinked-block-counts
+  args   []
+  files  n=4 sha256=2f1bb1c6a6314eeb
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+snap-registered-and-cited
+  args   []
+  files  n=3 sha256=a772383b7d7f8d1a
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-orphan
+  args   []
+  files  n=3 sha256=2b3c55983871938c
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   orphan-snapshot: sources/web-snapshots/x.md (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n== exit 1 ==\n"
+  stderr ""
+snap-orphan-no-registry
+  args   []
+  files  n=2 sha256=4c5a608ea7f7030e
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   orphan-snapshot: sources/web-snapshots/x.md (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n== exit 1 ==\n"
+  stderr ""
+snap-registered-uncited
+  args   []
+  files  n=3 sha256=d3d31ae65d5d4f69
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/x.md (registered but no block references it — dead weight?)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-substring-is-not-registration
+  args   []
+  files  n=4 sha256=2545f332bcd5d507
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   orphan-snapshot: sources/web-snapshots/report.md (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 1 ==\n"
+  stderr ""
+snap-root-form-registration
+  args   []
+  files  n=3 sha256=9a6d5e2282fe23ab
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-root-form-only-one-prefix
+  args   []
+  files  n=3 sha256=3e6010175ed5a947
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   orphan-snapshot: sources/web-snapshots/x.md (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n== exit 1 ==\n"
+  stderr ""
+snap-backticked-and-padded-key
+  args   []
+  files  n=3 sha256=0101ee86573b5086
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-key-with-spaces-inside-is-collapsed
+  args   []
+  files  n=4 sha256=168b76fd1a485286
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   orphan-snapshot: sources/web-snapshots/a b.md (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 1 ==\n"
+  stderr ""
+snap-blank-inside-name-is-an-orphan
+  args   []
+  files  n=4 sha256=de0ede8704af8e72
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   orphan-snapshot: sources/web-snapshots/ y.md (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 1 ==\n"
+  stderr ""
+snap-unicode-name
+  args   []
+  files  n=4 sha256=30b81506f54e253b
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/ñandú/página.md (registered but no block references it — dead weight?)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-nested-cited-relpath
+  args   []
+  files  n=5 sha256=3182a04f3985bb4d
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 2 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-cited-by-basename-is-not-cited
+  args   []
+  files  n=5 sha256=d5cd2c49467c0b22
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/d/p.md (registered but no block references it — dead weight?)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-elided-citation
+  args   []
+  files  n=5 sha256=067b1a4be9301f44
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-elided-cited-nothing-matches
+  args   []
+  files  n=5 sha256=8aea12fca3a32867
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/example.com/page.md (registered but no block references it — dead weight?)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-elided-degenerate-tail
+  args   []
+  files  n=5 sha256=b9fdb9872fd3348b
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/z.md (registered but no block references it — dead weight?)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-elided-tail-stops-at-paren-and-tick
+  args   []
+  files  n=5 sha256=9442dc8592ab8844
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-elided-name-with-leading-dot-ext
+  args   []
+  files  n=5 sha256=5c910a7d0deeec64
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/n.md (registered but no block references it — dead weight?)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-elided-from-binary-block-ignored
+  args   []
+  files  n=5 sha256=58a8ed2157d07ec0
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/n.md (registered but no block references it — dead weight?)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-cited-in-block-with-newline-name
+  args   []
+  files  n=5 sha256=5e0111757109da8e
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-cited-in-dir-named-md
+  args   []
+  files  n=5 sha256=a9b579809452b5a6
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-unreadable-block-makes-grep-fail
+  args   []
+  files  n=4 sha256=b69fa287d112857b
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/x.md (registered but no block references it — dead weight?)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-dangling-md-link-makes-grep-fail
+  args   []
+  files  n=4 sha256=65e1e66536808da8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/x.md (registered but no block references it — dead weight?)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-no-md-files-at-all
+  args   []
+  files  n=2 sha256=5f113e19ae1ee7c5
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md names B1 for 'x.md', but no *block1.md/*bloque1.md resolves (naming mismatch — not checked).\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/x.md (registered but no block references it — dead weight?)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-symlinked-snapshot
+  args   []
+  files  n=4 sha256=79193d95f7d75ce3
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-dir-is-a-regular-file
+  args   []
+  files  n=3 sha256=9696b3cf94040862
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n   cited-but-missing: sources/web-snapshots/x.md\n   orphan-snapshot: sources/web-snapshots (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n== exit 1 ==\n"
+  stderr ""
+snap-first-middle-last-orphan
+  args   []
+  files  n=4 sha256=7ac0becbb2abe972
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   orphan-snapshot: sources/web-snapshots/m.md (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 1 ==\n"
+  stderr ""
+snap-registered-key-escaped-pipe
+  args   []
+  files  n=4 sha256=16719e7f7cc6008e
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   uncited-snapshot: sources/web-snapshots/p|q.md (registered but no block references it — dead weight?)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 2 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+snap-registry-header-key-ignored
+  args   []
+  files  n=4 sha256=715bfd450d38916f
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   orphan-snapshot: sources/web-snapshots/File (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 1 ==\n"
+  stderr ""
+snap-registry-unreadable
+  args   []
+  files  n=3 sha256=3b92af9903de4ea0
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   orphan-snapshot: sources/web-snapshots/x.md (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   ERROR: empty-digest scan DEGRADED (awk exit 2, no scan trailer) — SOURCES.md NOT checked for empty-input digests\n== exit 1 ==\n"
+  stderr ""
+snap-registered-key-is-case-sensitive
+  args   []
+  files  n=4 sha256=f12fc77faf39bffd
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   orphan-snapshot: sources/web-snapshots/Up.md (in web-snapshots/ but not registered in SOURCES.md — provenance lost)\n-- web-snapshots: 2 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 1 ==\n"
+  stderr ""
+hash-full-ok
+  args   []
+  files  n=3 sha256=a772383b7d7f8d1a
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-full-mismatch
+  args   []
+  files  n=3 sha256=1a78bd44104175eb
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   hash-mismatch: sources/web-snapshots/x.md — registered d9298a10d1b07358… but file hashes 3660315a9af3df25… (tampered/corrupted or stale registration)\n== exit 1 ==\n"
+  stderr ""
+hash-full-uppercase-ok
+  args   []
+  files  n=3 sha256=5edff6ca4fd28ac2
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-full-in-backticks-and-blanks
+  args   []
+  files  n=3 sha256=b030a35e63ee955e
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-ok
+  args   []
+  files  n=3 sha256=366da18c8e38b6cc
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-ascii-ellipsis-ok
+  args   []
+  files  n=3 sha256=d7870f7755342511
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-uppercase-ok
+  args   []
+  files  n=3 sha256=ea636ca02cdc36b7
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-bare-ok
+  args   []
+  files  n=3 sha256=b0bdc58a6ffa8f75
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-mismatch
+  args   []
+  files  n=3 sha256=3dded79ae0e4f0bb
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   prefix-mismatch: sources/web-snapshots/x.md — registered prefix deadbeefdead… but file hashes 3660315a9af3… (tampered or stale registration)\n== exit 1 ==\n"
+  stderr ""
+hash-prefix-too-long-for-the-hash
+  args   []
+  files  n=3 sha256=e41cc9d762048e09
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   prefix-mismatch: sources/web-snapshots/x.md — registered prefix 3660315a9af3df255d8f19ab077e4797822b41488a0e2a04bc6af71213c23274366031… but file hashes 3660315a9af3df255d8f19ab077e4797822b41488a0e2a04bc6af71213c23274… (tampered or stale registration)\n== exit 1 ==\n"
+  stderr ""
+hash-prefix-64-with-ellipsis-ok
+  args   []
+  files  n=3 sha256=8b4151feaa68426f
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-short
+  args   []
+  files  n=3 sha256=87419799a11526e5
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   unverifiable-hash: sources/web-snapshots/x.md — registered hash is truncated (prefix 7 chars < 8; too short to verify)\n-- web-snapshot hashes: 0 verified · 1 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-seven-is-below-the-minimum-eight-is-not
+  args   []
+  files  n=3 sha256=b4339d4cbd86c7aa
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-not-hex
+  args   []
+  files  n=3 sha256=2f850fcda997f976
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   unverifiable-hash: sources/web-snapshots/x.md — registered hash is truncated (prefix 10 chars < 8; too short to verify)\n-- web-snapshot hashes: 0 verified · 1 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-mixed-text
+  args   []
+  files  n=3 sha256=ba5ba656fdfcf521
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   unverifiable-hash: sources/web-snapshots/x.md — registered hash is truncated (prefix 8 chars < 8; too short to verify)\n-- web-snapshot hashes: 0 verified · 1 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-unicode-text-counts-characters
+  args   []
+  files  n=3 sha256=09679d8f9d789e2e
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   unverifiable-hash: sources/web-snapshots/x.md — registered hash is truncated (prefix 5 chars < 8; too short to verify)\n-- web-snapshot hashes: 0 verified · 1 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-ellipsis-first
+  args   []
+  files  n=3 sha256=a3fb98cedcf5447f
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   unverifiable-hash: sources/web-snapshots/x.md — registered hash is truncated (prefix 0 chars < 8; too short to verify)\n-- web-snapshot hashes: 0 verified · 1 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-ascii-ellipsis-first
+  args   []
+  files  n=3 sha256=e9830dab7aba48b3
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   unverifiable-hash: sources/web-snapshots/x.md — registered hash is truncated (prefix 0 chars < 8; too short to verify)\n-- web-snapshot hashes: 0 verified · 1 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-with-form-feed
+  args   []
+  files  n=3 sha256=32796e2fd0963ff7
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-with-vertical-tab
+  args   []
+  files  n=3 sha256=d1576895d4949e91
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-with-carriage-return
+  args   []
+  files  n=3 sha256=abdf2b7f91e17d10
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-prefix-with-newline-impossible-but-tab-inside
+  args   []
+  files  n=3 sha256=c6a469c5ce9f28f7
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-missing
+  args   []
+  files  n=3 sha256=7ab7552a2acf60c3
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   unverifiable-hash: sources/web-snapshots/x.md — registered hash is missing; integrity not checkable\n-- web-snapshot hashes: 0 verified · 1 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-placeholder
+  args   []
+  files  n=3 sha256=575d42269d7f49ec
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   unverifiable-hash: sources/web-snapshots/x.md — registered hash is missing; integrity not checkable\n-- web-snapshot hashes: 0 verified · 1 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-63-hex
+  args   []
+  files  n=3 sha256=191eeed6fe930e21
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-65-hex
+  args   []
+  files  n=3 sha256=3564b030f4d13f6a
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   prefix-mismatch: sources/web-snapshots/x.md — registered prefix 3660315a9af3df255d8f19ab077e4797822b41488a0e2a04bc6af71213c23274a… but file hashes 3660315a9af3df255d8f19ab077e4797822b41488a0e2a04bc6af71213c23274… (tampered or stale registration)\n== exit 1 ==\n"
+  stderr ""
+hash-snapshot-empty-file
+  args   []
+  files  n=3 sha256=780355aae4ad1324
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+hash-root-form-row
+  args   []
+  files  n=3 sha256=862d9d85f74b945f
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   hash-mismatch: sources/web-snapshots/x.md — registered 4a60bf7d4bc1e485… but file hashes 3660315a9af3df25… (tampered/corrupted or stale registration)\n== exit 1 ==\n"
+  stderr ""
+hash-registered-but-absent
+  args   []
+  files  n=2 sha256=e240c27770c8f98d
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+hash-unreadable-snapshot
+  args   []
+  files  n=3 sha256=f8c55007098bd029
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   unreadable-snapshot: sources/web-snapshots/x.md — registered file exists but cannot be read; hash integrity not checkable (FAIL)\n== exit 1 ==\n"
+  stderr ""
+hash-snapshot-is-symlink
+  args   []
+  files  n=4 sha256=79193d95f7d75ce3
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-snapshot-name-with-backslash
+  args   []
+  files  n=3 sha256=3e6408c1e6c81a83
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   cited-but-missing: sources/web-snapshots/x.md\n   uncited-snapshot: sources/web-snapshots/a\\b.md (registered but no block references it — dead weight?)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 1 ==\n"
+  stderr ""
+hash-snapshot-name-with-backslash-tampered
+  args   []
+  files  n=3 sha256=eebca9faee700ffa
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   cited-but-missing: sources/web-snapshots/x.md\n   uncited-snapshot: sources/web-snapshots/a\\b.md (registered but no block references it — dead weight?)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   hash-mismatch: sources/web-snapshots/a\\b.md — registered 9390298f3fb0c5b1… but file hashes 3660315a9af3df25… (tampered/corrupted or stale registration)\n== exit 1 ==\n"
+  stderr ""
+hash-extra-pipes-late-still-verified
+  args   []
+  files  n=3 sha256=b21c34193eb47f39
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 8 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-extra-pipes-early-unverifiable
+  args   []
+  files  n=3 sha256=f6378645354c033c
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 7 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   unverifiable-hash: sources/web-snapshots/x.md — registered hash is truncated (prefix 1 chars < 8; too short to verify)\n-- web-snapshot hashes: 0 verified · 1 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-fewer-pipes-skipped
+  args   []
+  files  n=3 sha256=74af29e4b78bd95f
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 5 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-seven-pipes-no-closing
+  args   []
+  files  n=3 sha256=f409a4479b72b6d5
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-six-pipes-is-skipped
+  args   []
+  files  n=3 sha256=a4330aa50fd649e7
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 5 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-row-after-prose
+  args   []
+  files  n=3 sha256=e9beab5c0edffa7b
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   hash-mismatch: sources/web-snapshots/x.md — registered 9390298f3fb0c5b1… but file hashes 3660315a9af3df25… (tampered/corrupted or stale registration)\n== exit 1 ==\n"
+  stderr ""
+hash-appended-rows-after-heading
+  args   []
+  files  n=3 sha256=81e9fd561ee88daf
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n   hash-mismatch: sources/web-snapshots/x.md — registered 9390298f3fb0c5b1… but file hashes 3660315a9af3df25… (tampered/corrupted or stale registration)\n== exit 1 ==\n"
+  stderr ""
+hash-last-row-unterminated-unread
+  args   []
+  files  n=3 sha256=acd2f662123bef60
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: LEVEL-4 fabricated-citation cross-check ran on 0 declared block citations — no parseable B<n> reference in any \"Blocks that cite it\" cell — but blocks cite preserved sources on disk, so fabrication is UNCHECKED for this corpus.\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-escaped-pipe-in-earlier-cell
+  args   []
+  files  n=3 sha256=fd1a9e7ab1b0b2cb
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-d2-counted
+  args   []
+  files  n=4 sha256=b73d93b337b7c47a
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 2\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 2 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+hash-d2-skips
+  args   []
+  files  n=3 sha256=66681d66967a3e1c
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 5\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+hash-d2-hex-first-char-only
+  args   []
+  files  n=3 sha256=f475bfbd05b12752
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+hash-d2-uppercase-hex-char
+  args   []
+  files  n=3 sha256=92cc359b085661db
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+hash-d2-root-form-key
+  args   []
+  files  n=3 sha256=76786219cafa4f65
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+hash-d2-escaped-pipe-in-origin-cell
+  args   []
+  files  n=3 sha256=416631bd08412fb6
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- non-web-snapshot rows with on-disk files and hashes: 1 not hash-verified (LEVEL 6 covers web-snapshots/ only)\n== exit 0 ==\n"
+  stderr ""
+hash-d2-web-snapshot-rows-excluded
+  args   []
+  files  n=3 sha256=a772383b7d7f8d1a
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- cross-checked 1 registry→block citation claim(s) against block content\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n-- web-snapshots: 1 file(s) checked (registration = FAIL if orphaned, citation = WARN)\n-- web-snapshot hashes: 1 verified · 0 unverifiable (missing/short-prefix = WARN)\n== exit 0 ==\n"
+  stderr ""
+hash-d2-needs-seven-pipes
+  args   []
+  files  n=3 sha256=37662177de99eb86
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 5 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+digest-sha256
+  args   []
+  files  n=2 sha256=8702cec48e681832
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-sha1
+  args   []
+  files  n=2 sha256=abaa190f3e03a8f8
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha1 digest of EMPTY input (da39a3ee5e6b4b0d…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-md5
+  args   []
+  files  n=2 sha256=5d3cf630ac07f918
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the md5 digest of EMPTY input (d41d8cd98f00b204…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-uppercase
+  args   []
+  files  n=2 sha256=0b30b7842c9652df
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-backticks-and-blanks
+  args   []
+  files  n=2 sha256=d2b627f4b00449da
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the md5 digest of EMPTY input (d41d8cd98f00b204…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-elided-prefix-unicode
+  args   []
+  files  n=2 sha256=ae3a46961e23cc1e
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-elided-prefix-ascii
+  args   []
+  files  n=2 sha256=dd7b60bd9f3e63d9
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha1 digest of EMPTY input (da39a3ee5e) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-elided-prefix-eight
+  args   []
+  files  n=2 sha256=af1ff240d8d5914c
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the md5 digest of EMPTY input (d41d8cd9) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-elided-prefix-sixteen
+  args   []
+  files  n=2 sha256=30cd558c5ea74a26
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-elided-prefix-seventeen
+  args   []
+  files  n=2 sha256=7dd4d30ff4dd3160
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-elided-prefix-seven-is-no-claim
+  args   []
+  files  n=2 sha256=f3262b847d359292
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+digest-bare-prefix-is-no-claim
+  args   []
+  files  n=2 sha256=1eeb2e8224560857
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+digest-substring-of-longer-hex
+  args   []
+  files  n=2 sha256=de8484692e3c5894
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+digest-inside-a-url
+  args   []
+  files  n=2 sha256=fe48bb204dd91550
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+digest-in-any-column
+  args   []
+  files  n=2 sha256=6d9f201bf603577a
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the md5 digest of EMPTY input (d41d8cd98f00b204…) — proves nothing (file missing/empty when hashed); re-hash the real file\n   empty-digest: SOURCES.md line 5 — a cell holds the sha1 digest of EMPTY input (da39a3ee5e6b4b0d…) — proves nothing (file missing/empty when hashed); re-hash the real file\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 3 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-shifted-cells
+  args   []
+  files  n=2 sha256=fb1fff2920fb23f8
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 3 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-row-without-closing-pipe
+  args   []
+  files  n=2 sha256=27485e74d2d0f232
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 4 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-row-in-last-unterminated-line
+  args   []
+  files  n=2 sha256=df5cc0359d201307
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 5 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-first-middle-last-row
+  args   []
+  files  n=2 sha256=f1a6cfeffd57d98a
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 5\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the md5 digest of EMPTY input (d41d8cd98f00b204…) — proves nothing (file missing/empty when hashed); re-hash the real file\n   empty-digest: SOURCES.md line 7 — a cell holds the sha1 digest of EMPTY input (da39a3ee5e6b4b0d…) — proves nothing (file missing/empty when hashed); re-hash the real file\n   empty-digest: SOURCES.md line 9 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 3 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-escaped-pipe-masks-the-cell
+  args   []
+  files  n=2 sha256=ab6276e6f3bafeb8
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+digest-escaped-pipe-leaves-a-clean-cell
+  args   []
+  files  n=2 sha256=2c950c0f49fea033
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-in-prose-line-is-not-scanned
+  args   []
+  files  n=2 sha256=20fe6022153795a5
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+digest-in-indented-row-is-not-scanned
+  args   []
+  files  n=2 sha256=2e5941adf22b3727
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+digest-crlf-row
+  args   []
+  files  n=2 sha256=201ebb4c71805a34
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n   WARN: SOURCES.md line 5 — malformed row (got 2 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-clean-registry
+  args   []
+  files  n=2 sha256=d5521f9c0929ddc6
+  exit   0
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n== exit 0 ==\n"
+  stderr ""
+digest-full-md5-with-ellipsis
+  args   []
+  files  n=2 sha256=4ad33883da52f535
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 1\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the md5 digest of EMPTY input (d41d8cd98f00b204…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-nul-in-row
+  args   []
+  files  n=2 sha256=bfc7860d413fc8d5
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
+digest-invalid-utf8-row
+  args   []
+  files  n=2 sha256=a4e1e987b01493fc
+  exit   1
+  stdout "== verify-sources: c ==\n-- blocks citing preserved-source markers: [CERT-doc] 0 · [CERT-a] 0 · [CERT-web] 0\n-- SOURCES.md present · registered data rows: 0\n   WARN: SOURCES.md line 5 — malformed row (got 2 columns, expected 6); sha256/Blocks cells untrustworthy — fix the registry\n-- all sources/ paths cited in blocks exist on disk (or none cited)\n   empty-digest: SOURCES.md line 5 — a cell holds the sha256 digest of EMPTY input (e3b0c44298fc1c14…) — proves nothing (file missing/empty when hashed); re-hash the real file\n-- empty-input digests in SOURCES.md: 1 (FAIL)\n== exit 1 ==\n"
+  stderr ""
