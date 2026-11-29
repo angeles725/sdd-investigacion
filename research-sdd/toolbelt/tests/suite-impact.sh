@@ -25,7 +25,8 @@
 #                    `DEPS-SUMMARY <suites> <dep-lines>`. --deps <suite> prints one suite (repo-relative path). It does not
 #                    change how a change is mapped to suites.
 #
-# Exit: 0 ok (selection printed, or FULL escalation printed) · 1 audit/manifest finding · 2 degraded or usage.
+# Exit: 0 ok (selection printed, possibly the typed empty one of a Go test-only diff, or FULL escalation printed)
+#       · 1 audit/manifest finding · 2 degraded or usage.
 # Typed degraded line on stderr: `degraded: suite-impact: <reason>`.
 #
 # HOW THE MAP WORKS (a token graph, deliberately dumb):
@@ -39,8 +40,9 @@
 #
 # IT ESCALATES TO FULL (prints `Escalated to FULL: <reason>` and every suite) on:
 #   tests/lib/**, tests/run-all.sh, tests/shard-join.sh, tests/teeth-helper-waivers.txt, tests/suite-tiers.txt,
-#   tests/impact-*.txt, tests/suite-impact.sh · research-sdd/install/** · research-sdd/templates/** · .github/**
-#   · a .shellcheckrc · any ADDED / DELETED / RENAMED production file (toolbelt/**, non-markdown, outside tests/)
+#   tests/impact-*.txt, tests/suite-impact.sh · research-sdd/install/** · research-sdd/templates/**
+#   · CI configuration: .github/workflows/**, .github/actions/**, .github/scripts/** (any other .github file is repository
+#   metadata, see below) · a .shellcheckrc · any ADDED / DELETED / RENAMED production file (toolbelt/**, non-markdown, outside tests/)
 #   · a changed production/test-infra/kit-content file no suite reaches · a widely used file: the named libs
 #   below, or a reverse closure of more than SUITE_IMPACT_WIDE_THRESHOLD (default 12) non-suite nodes
 #   · any path this classifier cannot place (the root `.gitignore`, `.claude/**`, a non-markdown file with no
@@ -57,6 +59,32 @@
 # Docs-only changes (markdown outside templates/install, openspec/**, odd/**) select the always-run set plus
 # whatever suite names the document's basename. No-change (empty diff) also selects the always-run set: the
 # list is never silently empty; the report says `no-change`.
+#
+# REPOSITORY METADATA (kit issue #2918): a .github file outside workflows/, actions/ and scripts/ (issue and PR
+# templates, labels.yml) is read by GitHub, not by a CI job. It selects the always-run set plus every suite whose text
+# names its basename; a non-suite code file naming it escalates to FULL (that file's reach is not derived).
+#
+# GO TEST-ONLY PATHS (kit issue #2918, tests/impact-gotest.txt): a path under research-sdd/rsdd/ that the rsdd source
+# hash EXCLUDES by one of its two exclusion clauses (a `testdata` segment; `*_test.go` outside the root vendor/ and any
+# embed/ directory: see go_test_shaped, pinned to lib/rsdd-exec.sh and to cmd/rsdd-srchash by suite-impact.test.sh) and
+# that no non-test Go file embeds (`//go:embed`, read from the analysed tree) is not compiled into the rsdd binary. It is
+# placed by who READS it, never escalated for having no reader and never a "production code change" (no blind-spot set):
+#   - a suite listed in impact-gotest.txt: unscoped = every Go test path, `reach=<globs>` = the matching paths,
+#     `reach=none` = audited, reads none. A listed suite is judged by its line ONLY;
+#   - any other suite whose non-comment text carries a path token `rsdd/<path>` equal to the changed path or naming a
+#     directory above it (`$HERE/../../rsdd/internal/x/testdata/fix`; a `*` in the token is a glob);
+#   - a non-suite code file (production script, tests/lib, install) with such a token escalates to FULL.
+# The word graph is NOT used for these paths: it keys on basenames, and goldens are called `stdout` or `exit` (named by
+# hundreds of files) while a frozen script carries the name of its live shim. Added, deleted and renamed test-only
+# paths follow the same rule as modified ones (the rule reads the path, not the head tree).
+# When EVERY changed path is Go test-only the always-run set is not added (`Reach: go-test-only`): no whole-tree reader
+# reads those paths (the ones that do are listed in impact-gotest.txt). The selection may then be EMPTY, and says so:
+# the report prints `Impacted: 0 of M suites` and that Reach line, exit 0; `--format list` prints nothing on stdout and
+# `suite-impact: no toolbelt suite reached: ...` on stderr. Without impact-gotest.txt in the manifest directory the
+# rule is OFF: the paths are placed as kit content, as before (`Go test-only rule: off`). An INCOMPLETE reader list
+# never narrows either: a Go test-only diff escalates to FULL when an unlisted suite names `testdata` or `_test.go`
+# without a `rsdd/` path on the line (a path built at run time, invisible to the token scan) or when a reach glob of
+# impact-gotest.txt matches no file (`--tolerate-stale-manifest` exempts the glob check); `--audit` names both.
 #
 # Known limits: a script name assembled at run time (${x}.sh) is invisible to the map (hence the blind-spot
 # manifest and --audit); the closure is over file names, not call sites, so it over-selects. Pure comment lines
@@ -161,6 +189,55 @@ kind_of() {
   echo X
 }
 
+# ---- Go test-only paths (kit issue #2918) -------------------------------------------------------------------
+RSDD_REL="research-sdd/rsdd"
+# go_test_shaped PATH -> 0 when the rsdd source hash EXCLUDES the path by one of its two exclusion clauses, with the
+# hash's own precedence on the path relative to research-sdd/rsdd/ (rsdd/internal/commands/sourcehash.go `selected`,
+# the shell twin lib/rsdd-exec.sh `_rsdd_exec_select`):
+#   1. a segment named `testdata` (the file's own name included)        -> excluded
+#   2. under the root vendor/, or under a directory named embed/       -> HASHED, *_test.go included: never test-only
+#   3. otherwise *_test.go                                             -> excluded
+# Any other path returns 1 (a README or a help.txt is not hashed either, but it can be embedded: it stays kit content).
+go_test_shaped() {   # SENTINEL-GOTEST-SHAPE
+  local rel dir
+  case "$1" in "$RSDD_REL"/*) rel="${1#"$RSDD_REL"/}" ;; *) return 1 ;; esac
+  case "/$rel/" in */testdata/*) return 0 ;; esac
+  case "$rel" in vendor/*) return 1 ;; esac
+  case "$rel" in */*) dir="${rel%/*}" ;; *) dir="" ;; esac
+  case "/$dir/" in */embed/*) return 1 ;; esac
+  case "$rel" in *_test.go) return 0 ;; esac
+  return 1
+}
+# A path a NON-test Go file embeds is compiled into the binary whatever it is called, and the source hash has no rule
+# for it (rsdd/internal/gate/mergetrain.go embeds testdata/mergetrain/help.txt). load_go_embeds reads every
+# `//go:embed` line of the non-test Go files of the analysed tree into $TMP/go_embeds, one bash `case` glob per line:
+# <package dir>/<pattern> and <package dir>/<pattern>/* (a directory pattern embeds what is under it). A quoted
+# pattern is not parsed: the whole package directory counts as embedded.
+load_go_embeds() {
+  local line f dir pats w g=0
+  local -a pw
+  [ ! -f "$TMP/go_embeds" ] || return 0
+  : > "$TMP/go_embeds"; : > "$TMP/go_embed_lines"
+  [ -d "$RSDD_REL" ] || return 0
+  grep -rHE '^//go:embed[[:space:]]' --include='*.go' --exclude='*_test.go' -- "$RSDD_REL" > "$TMP/go_embed_lines" 2>/dev/null || g=$?
+  [ "$g" -le 1 ] || degraded "grep failed reading the go:embed directives under $RSDD_REL"
+  while IFS= read -r line; do
+    f="${line%%://go:embed*}"; dir="${f%/*}"; pats="${line#*://go:embed}"
+    case "$pats" in *\"*|*\`*) printf '%s/*\n' "$dir" >> "$TMP/go_embeds"; continue ;; esac
+    pw=(); read -ra pw <<<"$pats"
+    for w in "${pw[@]}"; do w="${w#all:}"; printf '%s/%s\n%s/%s/*\n' "$dir" "$w" "$dir" "$w" >> "$TMP/go_embeds"; done
+  done < "$TMP/go_embed_lines"
+}
+go_embedded() {   # go_embedded PATH -> 0 when a non-test Go file embeds PATH
+  local g
+  load_go_embeds
+  while IFS= read -r g; do
+    # shellcheck disable=SC2254 # an embed pattern is a glob by design
+    case "$1" in $g) return 0 ;; esac
+  done < "$TMP/go_embeds"
+  return 1
+}
+
 # ---- manifests -------------------------------------------------------------------------------------------
 # suite_paths_for NAME -> every suite path whose basename minus .test.sh/.test.mjs is NAME
 suite_paths_for() { awk -v n="$1" -F'\t' '$1=="S"{b=$2; sub(/^.*\//,"",b); sub(/\.test\.(sh|mjs)$/,"",b); if (b==n) print $2}' "$TMP/nodes"; }
@@ -176,10 +253,11 @@ NSUITES="$(grep -c . "$TMP/suites")"
 [ "$NSUITES" -gt 0 ] || degraded "no test suites found under $TESTS_REL (could not look)"
 
 MANIFEST_BAD=0
-# load_manifest FILE OUT [REACH_OUT]: validates (one `<suite> [reach=<globs>] <reason>` per line, suite exists, no
+# load_manifest FILE OUT [REACH_OUT [none-ok]]: validates (one `<suite> [reach=<globs>] <reason>` per line, suite exists, no
 # duplicates) and writes the resolved suite paths to OUT. With REACH_OUT, `reach=` is accepted and every scoped
 # suite is also written there as `<suite name>\t<suite path>\t<comma-separated globs>`; without it a `reach=` token
-# is invalid. Invalid lines are reported on stderr and counted.
+# is invalid. With a 4th argument the literal `reach=none` is also accepted (impact-gotest.txt: audited, reads none); it is
+# written to REACH_OUT as the glob `none`, which matches no path. Invalid lines are reported on stderr and counted.
 valid_reach() {   # valid_reach GLOBS -> 0, or prints the reason on stdout and returns 1
   local globs="$1" g
   case "$globs" in '') echo "reach= has no globs"; return 1 ;; ,*|*,|*,,*) echo "empty reach glob in: $globs"; return 1 ;; esac
@@ -191,7 +269,7 @@ valid_reach() {   # valid_reach GLOBS -> 0, or prints the reason on stdout and r
   return 0
 }
 load_manifest() {
-  local file="$1" out="$2" reach_out="${3:-}" ln=0 line name reason seen=" " paths globs tok why pp
+  local file="$1" out="$2" reach_out="${3:-}" none_ok="${4:-}" ln=0 line name reason seen=" " paths globs tok why pp
   : > "$out"; [ -z "$reach_out" ] || : > "$reach_out"
   [ -f "$file" ] || degraded "manifest absent: $file"
   while IFS= read -r line || [ -n "$line" ]; do
@@ -202,7 +280,8 @@ load_manifest() {
     case "$reason" in reach=*)
       if [ -z "$reach_out" ]; then echo "INVALID $(basename "$file"):$ln: reach= is only valid in impact-blindspot.txt: $name" >&2; MANIFEST_BAD=$((MANIFEST_BAD+1)); continue; fi
       tok="${reason%%[[:space:]]*}"; globs="${tok#reach=}"; reason="${reason#"$tok"}"; reason="${reason#"${reason%%[![:space:]]*}"}"
-      if ! why="$(valid_reach "$globs")"; then echo "INVALID $(basename "$file"):$ln: $why ($name)" >&2; MANIFEST_BAD=$((MANIFEST_BAD+1)); continue; fi ;;
+      if [ "$globs" = none ] && [ -n "$none_ok" ]; then :
+      elif ! why="$(valid_reach "$globs")"; then echo "INVALID $(basename "$file"):$ln: $why ($name)" >&2; MANIFEST_BAD=$((MANIFEST_BAD+1)); continue; fi ;;
     esac
     if [ -z "$reason" ]; then echo "INVALID $(basename "$file"):$ln: no reason: $name" >&2; MANIFEST_BAD=$((MANIFEST_BAD+1)); continue; fi
     case "$seen" in *" $name "*) echo "INVALID $(basename "$file"):$ln: duplicate suite: $name" >&2; MANIFEST_BAD=$((MANIFEST_BAD+1)); continue ;; esac
@@ -219,6 +298,42 @@ load_manifest() {
 }
 load_manifest "$MANIFEST_DIR/impact-always.txt" "$TMP/always"
 load_manifest "$MANIFEST_DIR/impact-blindspot.txt" "$TMP/blind" "$TMP/blind_reach"
+# impact-gotest.txt switches the Go test-only rule ON: without it the paths are placed as kit content, as before, so a
+# tree or a manifest directory that does not carry the reader list never loses a reader in silence.
+GOTEST_ON=0; : > "$TMP/gotest_listed"; : > "$TMP/gotest_reach"
+if [ -f "$MANIFEST_DIR/impact-gotest.txt" ]; then
+  GOTEST_ON=1; load_manifest "$MANIFEST_DIR/impact-gotest.txt" "$TMP/gotest_listed" "$TMP/gotest_reach" none-ok
+fi
+# The reader list must be COMPLETE before the rule may narrow a selection. Two gaps would lose a reader in silence, so a
+# Go test-only diff escalates on either and --audit names both:
+# gotest_unlisted -> the suites, not listed in impact-gotest.txt, that name `testdata` or `_test.go` on a non-comment
+#   line WITHOUT a `rsdd/<path>` token: the path is built at run time, which the reader scan cannot resolve.
+# Both write their answer to a file and return non-zero when they could not look (the caller degrades).
+gotest_unlisted() {   # -> $TMP/gotest_unl
+  # shellcheck disable=SC2046 # newline-separated paths without spaces (kit invariant)
+  awk '/^[ \t]*(#|\/\/)/ { next }
+       /(^|[^A-Za-z0-9_])(testdata|[A-Za-z0-9_*]*_test[.]go)([^A-Za-z0-9_]|$)/ && !/(^|[^A-Za-z0-9_.-])rsdd\/[A-Za-z0-9_.*-]/ && !(FILENAME in f) { f[FILENAME] = 1; print FILENAME }' \
+    $(cat "$TMP/suites") > "$TMP/gotest_named" || return 1
+  LC_ALL=C sort -o "$TMP/gotest_named" "$TMP/gotest_named" || return 1
+  LC_ALL=C comm -23 "$TMP/gotest_named" "$TMP/gotest_listed" > "$TMP/gotest_unl"
+}
+# gotest_dead_globs -> $TMP/gotest_dead: `<glob>\t<suite name>` for every reach glob of impact-gotest.txt matching no file.
+gotest_dead_globs() {
+  local name pp globs g f ghit
+  local -a gl
+  : > "$TMP/gotest_dead"
+  while IFS=$'\t' read -r name pp globs; do printf '%s\t%s\n' "$name" "$globs"; done < "$TMP/gotest_reach" | LC_ALL=C sort -u > "$TMP/goreach_names"
+  while IFS=$'\t' read -r name globs; do
+    [ "$globs" != none ] || continue
+    gl=(); IFS=, read -ra gl <<<"$globs"
+    for g in "${gl[@]}"; do
+      ghit=0
+      # shellcheck disable=SC2254 # the reach glob is a pattern by design
+      while IFS= read -r f; do case "$f" in $g) ghit=1; break ;; esac; done < "$TMP/files"
+      [ "$ghit" = 1 ] || printf '%s\t%s\n' "$g" "$name" >> "$TMP/gotest_dead"
+    done
+  done < "$TMP/goreach_names"
+}
 
 # ---- blind-spot detector (shared by --audit and the manifest's reasons) ---------------------------------
 # detect_blind PATH -> prints the first matching class, or nothing. Comment lines are ignored.
@@ -361,14 +476,25 @@ if [ "$AUDIT" = 1 ]; then
       done
     done < "$TMP/reach_names"
   fi
+  # impact-gotest.txt (kit issue #2918): the two gaps a Go test-only diff escalates on (gotest_dead_globs, gotest_unlisted)
+  gomiss=0
+  if [ "$GOTEST_ON" = 1 ]; then
+    gotest_dead_globs; gotest_unlisted || degraded "could not scan the suites for Go test paths built at run time"
+    while IFS=$'\t' read -r g name; do echo "AUDIT dead reach glob in impact-gotest.txt: $g ($name)"; dead=$((dead+1)); done < "$TMP/gotest_dead"
+    while IFS= read -r s; do
+      echo "AUDIT missing from impact-gotest.txt: $s (names testdata or _test.go without a rsdd/ path)"; gomiss=$((gomiss+1))
+    done < "$TMP/gotest_unl"
+  fi
   # orphans: production CODE files no suite reaches (a change to one escalates to FULL by design)
   awk -F'\t' '$1=="P" && $2 ~ /\.(sh|py|mjs|js)$/ && $2 !~ /\/tests\//{print "P:" $2}' "$TMP/nodes" > "$TMP/allp"
   run_graph "$TMP/allp"
   orphans="$(awk -F'\t' '$1=="CLOSURE" && $4==0{n++} END{print n+0}' "$TMP/gout")"
   echo "Audit: $NSUITES suites; detected blind-spot $(grep -c . "$TMP/detected"); manifest blind-spot $(grep -c . "$TMP/blind"); always-run $(grep -c . "$TMP/always")"
   echo "Audit: missing from impact-blindspot.txt: $missing; invalid manifest lines: $MANIFEST_BAD; dead reach globs: $dead"
+  if [ "$GOTEST_ON" = 1 ]; then echo "Audit: missing from impact-gotest.txt: $gomiss; listed there: $(grep -c . "$TMP/gotest_listed")"
+  else echo "Audit: impact-gotest.txt absent from $MANIFEST_DIR: the Go test-only rule is off"; fi
   echo "Audit: production code files no suite reaches (change escalates to FULL): $orphans"
-  [ "$missing" -eq 0 ] && [ "$MANIFEST_BAD" -eq 0 ] && [ "$dead" -eq 0 ] && exit 0
+  [ "$missing" -eq 0 ] && [ "$MANIFEST_BAD" -eq 0 ] && [ "$dead" -eq 0 ] && [ "$gomiss" -eq 0 ] && exit 0
   exit 1
 fi
 # ---- forward dependency sets (kit issue #2201 part 2: the key of run-all.sh --cache) -------------------------------------
@@ -458,11 +584,20 @@ cd "$ROOT" || degraded "cannot enter $ROOT"
 FULL_REASON=""
 full() { [ -n "$FULL_REASON" ] || FULL_REASON="$1"; }
 : > "$TMP/changed_nodes"; : > "$TMP/selected_direct"; : > "$TMP/maplines"; : > "$TMP/code_changed"
-CODE_CHANGED=0; DOCS_ONLY=1; NCHANGED=0
+: > "$TMP/gotest"; : > "$TMP/ghmeta"
+CODE_CHANGED=0; DOCS_ONLY=1; NCHANGED=0; GOTEST_N=0; GO_EMBEDDED=0; GOTEST_OFF_N=0
 while IFS=$'\t' read -r st p; do
   [ -n "$p" ] || continue
   NCHANGED=$((NCHANGED+1))
   base="${p##*/}"
+  # A Go test-only path is placed by who reads it (after this loop), whatever its status: added, modified, deleted.
+  # A `.shellcheckrc` keeps its own rule below; an embedded path is production and falls through to kit content.
+  if [ "$base" != .shellcheckrc ] && go_test_shaped "$p"; then
+    if [ "$GOTEST_ON" != 1 ]; then GOTEST_OFF_N=$((GOTEST_OFF_N+1))
+    elif go_embedded "$p"; then GO_EMBEDDED=$((GO_EMBEDDED+1))
+    else DOCS_ONLY=0; GOTEST_N=$((GOTEST_N+1)); printf '%s\n' "$p" >> "$TMP/gotest"; continue   # SENTINEL-GOTEST-PLACE
+    fi
+  fi
   # A deleted (or renamed-away) document has no node in the head tree, so the graph cannot map it. The suites that
   # still NAME its old basename are the ones that would now fail: select them by a plain substring read.
   if [ "$st" = D ]; then
@@ -479,7 +614,8 @@ while IFS=$'\t' read -r st p; do
       DOCS_ONLY=0; full "harness file changed: $p" ;;
     research-sdd/install/*) DOCS_ONLY=0; full "install tree changed: $p" ;;
     research-sdd/templates/*) DOCS_ONLY=0; full "templates changed: $p" ;;
-    .github/*) DOCS_ONLY=0; full "CI configuration changed: $p" ;;
+    .github/workflows/*|.github/actions/*|.github/scripts/*) DOCS_ONLY=0; full "CI configuration changed: $p" ;;
+    .github/*) case "$p" in *.md) ;; *) DOCS_ONLY=0 ;; esac; printf '%s\n' "$p" >> "$TMP/ghmeta" ;;   # repository metadata
     .shellcheckrc|*/.shellcheckrc) DOCS_ONLY=0; full "shellcheck configuration changed: $p" ;;
     "$TESTS_REL"/*.test.sh|"$TESTS_REL"/*.test.mjs)
       DOCS_ONLY=0
@@ -518,6 +654,78 @@ while IFS=$'\t' read -r st p; do
   esac
 done < "$TMP/changes"
 
+# ---- who reads the changed Go test-only paths (kit issue #2918) -----------------------------------------------
+# READ <changed path> <reader file>: the first changed path each code file outside the Go module and the fixtures names
+# by a `rsdd/<path>` token on a non-comment line. The token is the path itself, a directory above it, or a glob (`*`).
+AWK_GOREAD='
+BEGIN { while ((getline p < CH) > 0) ch[++n] = p }
+FNR == 1 { cm = (FILENAME ~ /\.(sh|bash|py)$/) ? "#" : "//" }
+(cm == "#" && /^[ \t]*#/) || (cm == "//" && /^[ \t]*\/\//) { next }
+(FILENAME in done) { next }
+{
+  rest = $0
+  while (match(rest, /(^|[^A-Za-z0-9_.-])rsdd\/[A-Za-z0-9_.*\/-]+/)) {
+    t = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
+    t = substr(t, index(t, "rsdd/"))
+    gsub(/\*\*+/, "*", t)
+    while (t ~ /(\/\*|\/|\.)$/) sub(/(\/\*|\/|\.)$/, "", t)
+    if (t !~ /^rsdd\/[^\/]/ || ((FILENAME, t) in seen)) continue
+    seen[FILENAME, t] = 1
+    full = "research-sdd/" t
+    if (index(t, "*")) { re = full; gsub(/[.]/, "[.]", re); gsub(/[*]/, ".*", re); re = "^" re "(/.*)?$" }
+    for (i = 1; i <= n; i++) {
+      hit = index(t, "*") ? (ch[i] ~ re) : (ch[i] == full || index(ch[i], full "/") == 1)
+      if (hit) { print "READ\t" ch[i] "\t" FILENAME; done[FILENAME] = 1; next }
+    }
+  }
+}
+'
+if [ -s "$TMP/gotest" ]; then
+  awk -v r="^($RSDD_REL|$TESTS_REL/fixtures)/" '/\.(sh|bash|py|mjs|js|cjs)$/ && $0 !~ r' "$TMP/files" > "$TMP/gotest_src"
+  [ -s "$TMP/gotest_src" ] || degraded "no code file to scan for readers of the Go test-only paths (could not look)"
+  # shellcheck disable=SC2046 # newline-separated paths without spaces (kit invariant)
+  awk -v CH="$TMP/gotest" "$AWK_GOREAD" $(cat "$TMP/gotest_src") > "$TMP/gotest_reads" || degraded "awk reader pass failed"
+  while IFS=$'\t' read -r tag gp rd; do
+    [ "$tag" = READ ] || continue
+    if ! grep -qxF -- "$rd" "$TMP/suites"; then full "a non-suite file reads the changed Go test-only path $gp: $rd"
+    elif ! grep -qxF -- "$rd" "$TMP/gotest_listed"; then printf '%s\t%s\n' "$gp" "$rd" >> "$TMP/maplines"; fi   # SENTINEL-GOTEST-TOKEN
+  done < "$TMP/gotest_reads"
+  # an incomplete reader list never narrows: escalate (a stale manifest replayed over an older tree is exempt from the
+  # dead-glob check only, as it is from the unknown-suite check)
+  gotest_unlisted || degraded "could not scan the suites for Go test paths built at run time"
+  while IFS= read -r rd; do full "impact-gotest.txt is incomplete: $rd names testdata or _test.go without a rsdd/ path (list it)"; done < "$TMP/gotest_unl"   # SENTINEL-GOTEST-UNLISTED
+  if [ "$TOLERATE" != 1 ]; then   # SENTINEL-GOTEST-DEAD
+    gotest_dead_globs
+    while IFS=$'\t' read -r g name; do full "impact-gotest.txt has a dead reach glob: $g ($name)"; done < "$TMP/gotest_dead"
+  fi
+  # impact-gotest.txt: an unscoped suite reads every Go test path, a scoped one the paths matching its globs
+  cut -f2 "$TMP/gotest_reach" | LC_ALL=C sort -u > "$TMP/gotest_scoped"
+  gp="$(head -n 1 "$TMP/gotest")"
+  LC_ALL=C comm -23 "$TMP/gotest_listed" "$TMP/gotest_scoped" | while IFS= read -r pp; do printf '%s\t%s\n' "$gp" "$pp"; done >> "$TMP/maplines"
+  while IFS=$'\t' read -r name pp globs; do
+    gl=(); IFS=, read -ra gl <<<"$globs"
+    while IFS= read -r cf; do
+      # shellcheck disable=SC2254 # the reach glob is a pattern by design
+      for g in "${gl[@]}"; do case "$cf" in $g) printf '%s\t%s\n' "$cf" "$pp" >> "$TMP/maplines"; break 2 ;; esac; done   # SENTINEL-GOTEST-REACH
+    done < "$TMP/gotest"
+  done < "$TMP/gotest_reach"
+fi
+# ---- who names the changed repository metadata (.github outside workflows/, actions/, scripts/) ---------------------
+if [ -s "$TMP/ghmeta" ]; then
+  awk -v r="^$TESTS_REL/fixtures/|/testdata/|_test[.]go$" '/\.(sh|bash|py|mjs|js|cjs|go)$/ && $0 !~ r' "$TMP/files" > "$TMP/gh_src"
+  [ -s "$TMP/gh_src" ] || degraded "no code file to scan for readers of the repository metadata (could not look)"
+  while IFS= read -r p; do
+    gh=0
+    # shellcheck disable=SC2046 # newline-separated paths without spaces (kit invariant)
+    grep -lF -- "${p##*/}" $(cat "$TMP/gh_src") > "$TMP/gh_hits" 2>/dev/null || gh=$?
+    [ "$gh" -le 1 ] || degraded "grep failed looking for the readers of $p"
+    while IFS= read -r rd; do
+      if grep -qxF -- "$rd" "$TMP/suites"; then printf '%s\t%s\n' "$p" "$rd" >> "$TMP/maplines"   # SENTINEL-GHMETA-NAMED
+      else full "a non-suite file names the changed repository metadata file $p: $rd"; fi
+    done < "$TMP/gh_hits"
+  done < "$TMP/ghmeta"
+fi
+
 # Nodes that do not exist in the head tree (a deleted doc) cannot map; nodes that exist are analysed.
 if [ -s "$TMP/changed_nodes" ]; then
   LC_ALL=C sort -u -o "$TMP/changed_nodes" "$TMP/changed_nodes"
@@ -549,6 +757,10 @@ if [ -s "$TMP/changed_nodes" ]; then
 fi
 
 # ---- selection ---------------------------------------------------------------------------------------------
+# Every changed path is a Go test-only path: no whole-tree reader reads them (impact-gotest.txt lists the suites that
+# do), so the always-run set is not added and the selection is only the readers found above. It may be empty.
+GOTEST_ONLY=0; NALWAYS="$(grep -c . "$TMP/always")"
+if [ "$NCHANGED" -gt 0 ] && [ "$GOTEST_N" -eq "$NCHANGED" ]; then GOTEST_ONLY=1; : > "$TMP/always"; fi   # SENTINEL-GOTEST-ONLY
 { cut -f2 "$TMP/maplines"; cat "$TMP/selected_direct" "$TMP/always"; } | LC_ALL=C sort -u > "$TMP/sel"
 BLIND_ADDED=0; BLIND_SKIPPED=0
 if [ "$CODE_CHANGED" = 1 ]; then
@@ -574,14 +786,26 @@ if [ "$CODE_CHANGED" = 1 ]; then
 fi
 if [ -n "$FULL_REASON" ]; then cp "$TMP/suites" "$TMP/sel"; fi
 NSEL="$(grep -c . "$TMP/sel")"
-[ "$NSEL" -gt 0 ] || degraded "empty selection (the always-run manifest selected nothing; could not look)"
+REACH=""
+if [ "$GOTEST_ONLY" = 1 ] && [ -z "$FULL_REASON" ]; then
+  REACH="go-test-only — every changed path ($GOTEST_N) is a Go test-only path of $RSDD_REL (not in the rsdd source hash, not embedded): the always-run set ($NALWAYS) is not added"
+fi
+# An empty selection is a typed answer ONLY for a Go test-only diff; anything else could not look.
+[ "$NSEL" -gt 0 ] || [ -n "$REACH" ] || degraded "empty selection (the always-run manifest selected nothing; could not look)"
 
-if [ "$FORMAT" = list ]; then cat "$TMP/sel"; exit 0; fi
+if [ "$FORMAT" = list ]; then
+  [ "$NSEL" -gt 0 ] || echo "$SELF_NAME: no toolbelt suite reached: $REACH" >&2
+  cat "$TMP/sel"; exit 0
+fi
 
 echo "Impacted: $NSEL of $NSUITES suites"
 LC_ALL=C sort -u "$TMP/maplines" | while IFS=$'\t' read -r c s; do printf '%s → %s\n' "$c" "$s"; done
 if [ "$NCHANGED" -eq 0 ]; then echo "no-change: empty diff, always-run set only"
 elif [ "$DOCS_ONLY" = 1 ]; then echo "docs-only: always-run set plus suites naming the document"; fi
+[ "$GOTEST_N" -eq 0 ] || echo "Go test-only: $GOTEST_N changed path(s) placed by the suites that read them"
+[ "$GO_EMBEDDED" -eq 0 ] || echo "Go embedded: $GO_EMBEDDED changed path(s) look test-only but a non-test Go file embeds them (//go:embed): placed as kit content"
+[ "$GOTEST_OFF_N" -eq 0 ] || echo "Go test-only rule: off (no impact-gotest.txt in $MANIFEST_DIR): $GOTEST_OFF_N path(s) placed as kit content"
+[ -z "$REACH" ] || echo "Reach: $REACH"
 echo "Always-run: $(grep -c . "$TMP/always")"
 if [ "$CODE_CHANGED" = 1 ]; then
   echo "Blind-spot: $BLIND_ADDED added (production code changed)"
