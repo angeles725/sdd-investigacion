@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/kitroot"
 )
 
 // Test harness. The differential tests run the FROZEN script (testdata/legacy) and the Go command from the same
@@ -19,7 +20,13 @@ import (
 // line, and FAIL under RSDD_REQUIRE_BWRAP=1 (CI). The pi cases need node with TypeScript type stripping
 // (RSDD_REQUIRE_NODE_TS=1 turns the skip into a failure). A missing bash fails: a skipped oracle proves nothing.
 
-const fixturesRel = "../../../toolbelt/tests/fixtures/verify-session-budget"
+// fixturesDir is the kit's budget fixtures. Every kit path outside the Go module is reached through kitroot, which
+// honours RSDD_TEST_RESEARCH_SDD: `make teeth` tests a module-only copy, where a ../../.. path does not exist (kit
+// issue #2592).
+func fixturesDir(tb testing.TB) string {
+	tb.Helper()
+	return kitroot.Path(tb, "toolbelt", "tests", "fixtures", "verify-session-budget")
+}
 
 type observed struct {
 	stdout, stderr string
@@ -87,12 +94,18 @@ type sbx struct {
 	cwd      string
 }
 
-func newSbx(t *testing.T) *sbx {
+func newSbx(t *testing.T) *sbx { t.Helper(); return newSbxAt(t, t.TempDir()) }
+
+// newSbxAt builds the sandbox in dir (created when missing), which the caller places below a test temp dir.
+func newSbxAt(t *testing.T, dir string) *sbx {
 	t.Helper()
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Fatal("bash is required: the frozen script is the oracle")
 	}
-	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	root, err := filepath.EvalSymlinks(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,18 +127,10 @@ func newSbx(t *testing.T) *sbx {
 	if err := os.WriteFile(sb.script, legacy, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	reallib, err := filepath.Abs("../../../toolbelt/lib")
-	if err != nil {
+	if err := os.Symlink(kitroot.Path(t, "toolbelt", "lib"), filepath.Join(sb.toolbelt, "lib")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(reallib, filepath.Join(sb.toolbelt, "lib")); err != nil {
-		t.Fatal(err)
-	}
-	fixSrc, err := filepath.Abs(fixturesRel)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sb.cp(fixSrc+"/.", sb.fix)
+	sb.cp(fixturesDir(t)+"/.", sb.fix)
 	return sb
 }
 
@@ -201,8 +206,9 @@ func (sb *sbx) legacy(env []string, args ...string) observed {
 	return observed{out.String(), errb.String(), rc}
 }
 
-// golang runs the Go command the way the shim does: through the command table, with --toolbelt.
-func (sb *sbx) golang(env []string, args ...string) observed {
+// golangRaw runs the Go command the way the shim does: through the command table, with --toolbelt. Its output
+// carries the mixed lines of kit issue #2756.
+func (sb *sbx) golangRaw(env []string, args ...string) observed {
 	sb.t.Helper()
 	var out, errb bytes.Buffer
 	full := append([]string{"budget", "session", "--toolbelt", sb.toolbelt}, args...)
@@ -210,7 +216,31 @@ func (sb *sbx) golang(env []string, args ...string) observed {
 	return observed{out.String(), errb.String(), rc}
 }
 
-var workDir = regexp.MustCompile(`tmp\.[A-Za-z0-9]+`)
+// golang is golangRaw without the mixed lines. The frozen script prints none: they are the intended divergence of
+// kit issue #2756, removed by this helper only, before any comparison with the oracle. What they say is pinned by
+// mixed_test.go, mixed_run_test.go and the goldens, which read the raw output.
+func (sb *sbx) golang(env []string, args ...string) observed {
+	sb.t.Helper()
+	o := sb.golangRaw(env, args...)
+	var keep []string
+	for _, l := range strings.SplitAfter(o.stdout, "\n") {
+		if !strings.HasPrefix(l, "mixed: ") && !strings.HasPrefix(l, "mixed[") {
+			keep = append(keep, l)
+		}
+	}
+	o.stdout = strings.Join(keep, "")
+	return o
+}
+
+// normWork writes the random name of a run's work directory as tmp.X. It matches that directory only: the one
+// `mktemp -d` (the script) or os.MkdirTemp (the port) creates directly below the TMPDIR every run of this sandbox
+// gets. A looser pattern (any `tmp.<alnum>`) also rewrote a component of the test's own root whenever TMPDIR or
+// GOTMPDIR had been made with mktemp's default template, and the rewritten argv no longer held the target path it
+// was compared with (kit issue #2647).
+func (sb *sbx) normWork(s string) string {
+	pre := filepath.Join(sb.root, "tmp") + "/tmp."
+	return regexp.MustCompile(regexp.QuoteMeta(pre)+`[A-Za-z0-9]+`).ReplaceAllLiteralString(s, pre+"X")
+}
 
 // same runs both on the same arguments and environment and requires identical stdout, stderr and exit code.
 func (sb *sbx) same(what string, env []string, args ...string) observed {
@@ -292,6 +322,16 @@ func runCLI(args []string, out, errb *bytes.Buffer) int {
 
 func lines(s string) []string { return strings.Split(strings.TrimRight(s, "\n"), "\n") }
 
+// readFile is the content of p; a file that cannot be read fails the test.
+func readFile(t *testing.T, p string) string {
+	t.Helper()
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 // has reports whether any line of s matches re.
 func has(s, re string) bool { return regexp.MustCompile("(?m)" + re).MatchString(s) }
 
@@ -305,10 +345,7 @@ func (sb *sbx) piEnv(extra ...string) []string {
 		sb.shim(filepath.Join(kit, "toolbelt"), h+".sh",
 			"#!/usr/bin/env bash\nprintf '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"%s\"}}' \"$(sleep \"${RSDD_STUB_SLEEP:-0}\"; head -c \"${RSDD_STUB_N:-100}\" /dev/zero | tr \"\\0\" k)\"\n")
 	}
-	real, err := filepath.Abs("../../../install/pi/research-sdd-hooks.ts")
-	if err != nil {
-		sb.t.Fatal(err)
-	}
+	real := kitroot.Path(sb.t, "install", "pi", "research-sdd-hooks.ts")
 	if _, err := os.Stat(real); err != nil {
 		sb.t.Fatalf("the real kit extension is required: %v", err)
 	}

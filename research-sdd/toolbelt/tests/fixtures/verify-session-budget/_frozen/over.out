@@ -4,9 +4,11 @@ hook[1] chars=3000 status=ok cmd=$CLAUDE_PROJECT_DIR/.claude/hooks/a3000.sh
 hook[2] chars=3000 status=ok cmd=$CLAUDE_PROJECT_DIR/.claude/hooks/b3000.sh
 hook[3] chars=3000 status=ok cmd=$CLAUDE_PROJECT_DIR/.claude/hooks/c3000.sh
 aggregate[startup]: 9000 chars (budget < 8000) OVER BUDGET
+mixed[startup]: 9000 chars (budget < 8000) mixed-verdict=OVER (normal total 9000, all-fail 3 x 800 = 2400, one-fail worst 6800 with a3000 failing) — normal: a3000 3000, b3000 3000, c3000 3000; cap 800: none
 source resume: (no matching SessionStart hooks)
 source clear: (no matching SessionStart hooks)
 source compact: (no matching SessionStart hooks)
 source fork: (no matching SessionStart hooks)
 aggregate: 9000 chars (budget < 8000) OVER BUDGET worst-source=startup
+mixed: 9000 chars (budget < 8000) mixed-verdict=OVER worst-source=startup; one-fail worst 6800 chars one-fail-verdict=OK worst-source=startup — mixed counts every hook at max(measured normal, 800-char could-not-run cap), any subset failing; one-fail has one hook at the cap and the others normal; readings of measured normal contexts, not bounds
 state: ok (3 hook runs, 0 truncated, 0 timed-out)

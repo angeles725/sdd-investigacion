@@ -100,7 +100,7 @@ func TestDifferentialPiContainmentArgv(t *testing.T) {
 		_ = os.WriteFile(logPath, nil, 0o644)
 		got := sb.golang(env, "--harness", "pi", d)
 		gotLog, _ := os.ReadFile(logPath)
-		w, g := workDir.ReplaceAllString(string(wantLog), "tmp.X"), workDir.ReplaceAllString(string(gotLog), "tmp.X")
+		w, g := sb.normWork(string(wantLog)), sb.normWork(string(gotLog))
 		if w != g || strings.Count(g, "--END--") != 1 {
 			t.Errorf("%s: the pi run must be ONE bwrap invocation with the same argv:\n--- legacy\n%s\n--- go\n%s", name, w, g)
 		}
@@ -108,7 +108,7 @@ func TestDifferentialPiContainmentArgv(t *testing.T) {
 			t.Errorf("%s: output differs: %+v vs %+v", name, want, got)
 		}
 	}
-	argv := strings.Split(strings.TrimSpace(workDir.ReplaceAllString(readFile(t, logPath), "tmp.X")), "\n")
+	argv := strings.Split(strings.TrimSpace(sb.normWork(readFile(t, logPath))), "\n")
 	for _, w := range []string{"--unshare-pid", "--unshare-net", "--unshare-ipc", "--new-session", "--die-with-parent"} {
 		if !contains(argv, w) {
 			t.Errorf("pi run lacks %s", w)
@@ -119,15 +119,6 @@ func TestDifferentialPiContainmentArgv(t *testing.T) {
 			t.Errorf("pi run does not unset %s", v)
 		}
 	}
-}
-
-func readFile(t *testing.T, p string) string {
-	t.Helper()
-	b, err := os.ReadFile(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
 }
 
 func TestDifferentialPiMeasurements(t *testing.T) {
@@ -226,7 +217,7 @@ func TestDifferentialPiMeasurements(t *testing.T) {
 		canary2 := filepath.Join(sb.root, "canary-forge")
 		node, _ := exec.LookPath("node")
 		shimDir := filepath.Join(sb.root, "shim-forge-node")
-		src := readFile(t, filepath.Join(fixturesRel, "_shims", "forge-node.sh"))
+		src := readFile(t, filepath.Join(fixturesDir(t), "_shims", "forge-node.sh"))
 		sb.shim(shimDir, "node", src)
 		o = pi("forged node", []string{"RSDD_TEST_CANARY=" + canary2, "RSDD_TEST_REALNODE=" + node, "PATH=" + shimDir + ":" + os.Getenv("PATH")}, sb.target("pi-none"))
 		if _, err := os.Stat(canary2); err == nil {

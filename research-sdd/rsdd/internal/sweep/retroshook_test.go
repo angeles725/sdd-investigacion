@@ -20,6 +20,8 @@ import (
 //	WARN / MISSING-RETRO / waived dropped in summary mode only     TestSummaryFilterDropsFindings
 //	a hook never fails the session (exit 0 on a failed sweep)      TestHookCommandAlwaysExitsZero
 //	the decoded additionalContext stays under 8,000 characters     TestHookBudget
+//	summary mode prints the advice block as one line (#2756)       TestSummaryFilterCompactsGuidance, TestHookEnvelopeBytes
+//	the block here is the sweep's own text, line for line          TestGuidanceBlockIsTheSweepsText
 
 // sweepOut is what the old suite's stub printed: absent targets, n PENDING blocks, the Summary and the aggregate.
 func sweepOut(n int) string {
@@ -162,9 +164,8 @@ func TestHookEnvelopeBytes(t *testing.T) {
 	want := "{\n  \"hookSpecificOutput\": {\n    \"hookEventName\": \"SessionStart\",\n    \"additionalContext\": \"Research-SDD retro sweep (supervisor project):\\n" +
 		"PENDING  " + a + "/retros/r1.md\\n         target: " + a + "  ·  ~2 proposed deltas  ·  status: pending  ·  age: 0d\\n\\n" +
 		"Summary: 1 pending / 1 retros across targets.\\n" +
-		"For each PENDING retro: review it, apply or dismiss its deltas in the kit,\\nthen set the top marker to '<!-- review-status: applied <date> · kit <sha> -->'.\\n" +
-		"Note: the count above tracks the review-status MARKER, not whether each delta is open work.\\n" +
-		"A kit commit may have applied a delta without flipping the marker — an ESCALATED retro is worth\\nverifying against the kit before treating its full delta count as unresolved.\\n" +
+		"Per PENDING: apply or dismiss its deltas, then set the top marker '<!-- review-status: applied <date> · kit <sha> -->'. " +
+		"Counts track markers, not open work: check ESCALATED ones in the kit (--full).\\n" +
 		"Wiring: 1 wired / 0 wired-off-root / 0 unwired / 0 absent-settings / 0 unreadable — 1 targets checked.\"\n  }\n}\n"
 	if r.out != want || r.rc != 0 {
 		t.Errorf("rc=%d\n got %q\nwant %q", r.rc, r.out, want)
@@ -199,4 +200,81 @@ func TestHookBudget(t *testing.T) {
 		t.Errorf("--full (%d) should not be shorter than the summary (%d)", full, n)
 	}
 	t.Logf("decoded additionalContext: summary %d characters, --full %d characters (68 pending retros, 22 targets)", n, full)
+}
+
+// The sweep ends a PENDING list with five lines of advice. In summary mode the hook prints them as ONE line that
+// keeps what the operator acts on (what to do with a PENDING retro, the exact marker, that counts follow markers,
+// to check ESCALATED ones, and where the whole note is); --full keeps the five lines (kit issue #2756).
+func TestSummaryFilterCompactsGuidance(t *testing.T) {
+	const short = "Per PENDING: apply or dismiss its deltas, then set the top marker '<!-- review-status: applied <date> · kit <sha> -->'. " +
+		"Counts track markers, not open work: check ESCALATED ones in the kit (--full)."
+	if guidanceShort != short {
+		t.Fatalf("the compact line changed:\n got %q\nwant %q", guidanceShort, short)
+	}
+	if saved := utf8.RuneCountInString(guidanceBlock) - utf8.RuneCountInString(guidanceShort); saved < 217 || strings.Contains(guidanceShort, "\n") {
+		t.Errorf("the compact line is one line and saves %d characters of the block's %d; the session budget needs at least 217", saved, utf8.RuneCountInString(guidanceBlock))
+	}
+	wiring := "Wiring: 1 wired / 0 wired-off-root / 0 unwired / 0 absent-settings / 0 unreadable — 1 targets checked."
+	// the block first, in the middle, last, and alone
+	for what, c := range map[string]struct{ in, want string }{
+		"first":  {guidanceBlock + "\n" + wiring, short + "\n" + wiring + "\n"},
+		"middle": {"Summary: 1 pending / 1 retros across targets.\n" + guidanceBlock + "\n" + wiring, "Summary: 1 pending / 1 retros across targets.\n" + short + "\n" + wiring + "\n"},
+		"last":   {"Summary: 1 pending / 1 retros across targets.\n" + guidanceBlock, "Summary: 1 pending / 1 retros across targets.\n" + short + "\n"},
+		"alone":  {guidanceBlock, short + "\n"},
+	} {
+		if got := summaryFilter(c.in); got != c.want {
+			t.Errorf("block %s:\n got %q\nwant %q", what, got, c.want)
+		}
+	}
+	// Only the whole block, line for line, is replaced: a block that lost or changed a line is printed as it came,
+	// so advice is never dropped on a guess.
+	lines := strings.Split(guidanceBlock, "\n")
+	for i := range lines {
+		part := strings.Join(append(append([]string{}, lines[:i]...), lines[i+1:]...), "\n")
+		if got := summaryFilter(part); got != part+"\n" {
+			t.Errorf("a block without its line %d must pass through unchanged:\n got %q", i+1, got)
+		}
+		changed := strings.Join(append(append(append([]string{}, lines[:i]...), lines[i]+"."), lines[i+1:]...), "\n")
+		if got := summaryFilter(changed); got != changed+"\n" {
+			t.Errorf("a block whose line %d changed must pass through unchanged:\n got %q", i+1, got)
+		}
+	}
+	if got := summaryFilter(guidanceBlock + "\n" + guidanceBlock); got != short+"\n"+short+"\n" {
+		t.Errorf("every whole block is compacted: %q", got)
+	}
+	// The block ends a PENDING entry, as the lines it replaces did: an indented line after it is no continuation.
+	if got := summaryFilter("PENDING  /t/retros/a.md\n" + guidanceBlock + "\n         stray"); got != "PENDING  /t/retros/a.md\n"+short+"\n" {
+		t.Errorf("an indented line after the block was kept as a continuation: %q", got)
+	}
+	if got := summaryFilter(sweepOut(2)); strings.Contains(got, "Per PENDING:") {
+		t.Errorf("no block in, no compact line out: %q", got)
+	}
+	// --full passes the sweep output through unchanged, the block included.
+	if got := hookContext("x\n"+guidanceBlock, 0, true); got != hookHeader+"\nx\n"+guidanceBlock {
+		t.Errorf("--full must keep the block: %q", got)
+	}
+	// a failed sweep is reported unfiltered
+	if got := hookContext(guidanceBlock, 1, false); !strings.HasSuffix(got, "\n"+guidanceBlock) {
+		t.Errorf("a failed sweep keeps its lines: %q", got)
+	}
+}
+
+// guidanceBlock is a copy of what the sweep prints (retros.go): the real report of a world with one PENDING retro
+// carries it line for line, so a reworded sweep cannot silently stop the hook from compacting it.
+func TestGuidanceBlockIsTheSweepsText(t *testing.T) {
+	w := newWorld(t)
+	a := w.tgt("targetA")
+	w.retro(a, "r1.md", pendingMarker, 2)
+	w.wire(a)
+	w.targets(a)
+	if out := w.run().out; !strings.Contains(out, "\n"+guidanceBlock+"\n") {
+		t.Errorf("the sweep's report does not carry the advice block the hook compacts:\n%s", out)
+	}
+	full, summ := decodeContext(t, w.runHook("--full").out), decodeContext(t, w.runHook().out)
+	if !strings.Contains(full, guidanceBlock) || strings.Contains(full, guidanceShort) || strings.Contains(summ, "Note: the count above") || strings.Count(summ, guidanceShort) != 1 {
+		t.Errorf("--full keeps the block, the summary prints the one line:\n--full:\n%s\nsummary:\n%s", full, summ)
+	}
+	if d := utf8.RuneCountInString(full) - utf8.RuneCountInString(summ); d != utf8.RuneCountInString(guidanceBlock)-utf8.RuneCountInString(guidanceShort) {
+		t.Errorf("with nothing else to filter, the summary is shorter than --full by the block's saving, got %d", d)
+	}
 }

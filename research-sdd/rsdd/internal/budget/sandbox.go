@@ -87,12 +87,7 @@ func firstLine(b []byte) string {
 	return string(b)
 }
 
-func cut120(s string) string {
-	if len(s) > 120 {
-		return s[:120]
-	}
-	return s
-}
+func cut120(s string) string { return s[:min(len(s), 120)] }
 
 // probeBwrap is `bwrap --ro-bind / / true`: the empty string when bwrap can start, else the first line of what
 // it said, cut to 120 bytes.
