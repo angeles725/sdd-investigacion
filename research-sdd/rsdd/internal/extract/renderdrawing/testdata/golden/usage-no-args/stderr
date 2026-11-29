@@ -1,0 +1,5 @@
+usage: render-drawing.sh <file.dxf|.dwg> <out.png|.svg> [opts]
+       render-drawing.sh <file.dxf|.dwg> --list-layers
+       opts: --dpi N  --style dark|light|white
+             --region xmin,xmax,ymin,ymax
+             --only LAYER [LAYER...]  --hide LAYER [LAYER...]
