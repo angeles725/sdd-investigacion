@@ -174,8 +174,10 @@ LOOP_SIT_END='2. $KIT/TARGETS.md'
 # FAILS this budget: with the 5% margin the ratchet would not bite on a 2% slice.
 # Slice 3 (rationale and instrument notes of §8b): measured 817 lines / 82759 bytes; budgets
 # 825 lines and 83500 bytes (about 1%; slice 2 had 835 / 86000, and its text fails this budget).
-HOTCORE_BUDGET_LINES=825
-HOTCORE_BUDGET_BYTES=83500
+# Slice 4 (rationale and worked cases of §3): measured 811 lines / 81441 bytes; budgets 818 lines
+# and 82200 bytes (about 1%; slice 3 had 825 / 83500, and its text fails the byte budget).
+HOTCORE_BUDGET_LINES=818
+HOTCORE_BUDGET_BYTES=82200
 
 # =============================================================================
 # Parsers (shared by both the real checks and their teeth)

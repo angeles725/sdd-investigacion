@@ -149,7 +149,7 @@ measured result is cited. A ladder is a plan, not evidence.
   response you provoked) — a cached or replayed response is `[CERT-doc]` at best.
 - **When `[CERT-live]` and `[CERT-doc]` disagree, the live response wins** — then fix the doc citation and
   record the disagreement (§14). A runtime behaviour derived from code (`[CERT]`) wants a `[CERT-live]`
-  cross-check whenever a live oracle exists; the two ranks answer different questions.
+  cross-check whenever a live oracle exists [why:s3-live-vs-doc].
 - **Numeric constants are `[CERT]` only with a fresh `file:line` grep in the same session** — a number copied
   from a prior block inherits that block's citation, not a new `[CERT]`.
 - **No git, no problem — but say so:** when the subject has no version control, the file `mtime` (or the
@@ -157,7 +157,7 @@ measured result is cited. A ladder is a plan, not evidence.
 
 **Usage rules:**
 - Never raise a marker without the citation that backs it. No citation ⇒ `[INFER]`.
-- **Negative-existence claims carry the same open-it obligation as positive ones.** A negative existence claim about a named artifact ("no `com.tridium.niagarad.license.*` exists in `niagarad.jar`") is `[CERT]` ONLY if that EXACT named artifact was opened/decompiled. An agent asserting absence about an artifact it did NOT open is `[INFER]`, never `[CERT]` — the same discipline that requires a positive claim to cite the opened source applies symmetrically to absence.
+- **Negative-existence claims carry the same open-it obligation as positive ones.** A negative existence claim about a named artifact is `[CERT]` ONLY if that EXACT named artifact was opened/decompiled. An agent asserting absence about an artifact it did NOT open is `[INFER]`, never `[CERT]` [why:s3-negative-existence].
 - A field/semantic assignment derived ONLY from statistical distribution (byte-frequency analysis, uniform-distribution heuristics, correlation sweeps) is `[INFER]`, never `[CERT]` — regardless of how strong the correlation looks. It is promoted to `[CERT]` only by a symbol, a spec, or a documented anchor.
 - A security finding or a critical claim sitting at `[CERT-a]` (forum) must
   try to escalate to `[CERT]`/`[CERT-doc]` before being accepted.
@@ -169,8 +169,8 @@ measured result is cited. A ladder is a plan, not evidence.
   as `[INFER]`, and open a named requires-execution child gap (§8) to reproduce it. Do NOT assert the
   vulnerability as real, and do NOT dismiss it as benign; state the bounded blast radius from what IS
   known statically. [why:s3-static-defect-sibling]
-- **Engram `#id` is NOT a valid `[CERT]` citation.** Engram is a MIRROR, not a primary source (§7). If the underlying fact came from live hardware or probe work, cite `[CERT-hw]` with the preserved probe output; if it is a researcher deduction stored in memory, cite `[INFER]`. A block that cites `engram #N` as `[CERT]` is not reproducible — a reviewer cannot follow that citation to the source.
-- **Physical-inspection evidence** — device photos, indicator-lamp readings, display-state images — is `[CERT-hw]` when the image file is archived under `sources/probes/` and cited by filename (`sources/probes/<photo>.jpg`). This extends the probe-output citation format to visual captures; a photo cited without archiving it first is `[INFER]`.
+- **Engram `#id` is NOT a valid `[CERT]` citation.** Engram is a MIRROR, not a primary source (§7). If the underlying fact came from live hardware or probe work, cite `[CERT-hw]` with the preserved probe output; if it is a researcher deduction stored in memory, cite `[INFER]`. [why:s3-engram-mirror]
+- **Physical-inspection evidence** — device photos, indicator-lamp readings, display-state images — is `[CERT-hw]` when the image file is archived under `sources/probes/` and cited by filename (`sources/probes/<photo>.jpg`). [why:s3-physical-inspection] a photo cited without archiving it first is `[INFER]`.
 - **The live system wins.** `[CERT-hw]`/`[CERT-live]` outranks `[CERT]`: if the live device OR remote
   service contradicts what the decompiled code implied, the observed live behavior is right — refute/correct
   the code-based claim and cite the probe/response output [why:s3-live-wins]. Certainty order, high→low:
@@ -185,26 +185,23 @@ measured result is cited. A ladder is a plan, not evidence.
 - **Tracker-close is not a fix in your build.** A tracker item marked closed/resolved is `[CERT-web]`
   evidence about the TRACKER STATE, not `[CERT-hw]`/`[CERT]` evidence about the version you have installed.
   Before treating a "closed" CVE or issue as resolved, verify the fix is present in the installed build —
-  code-check or live probe. The installed/live evidence outranks the tracker exactly as live outranks doc.
+  code-check or live probe. [why:s3-tracker-close]
 - **Name the gate condition for a gated defect.** When a defect is GATED — code present but unreachable
   until a specific action enables it (enabling a provider, deploying a handler, granting a flag) — the gate
   condition is a FIRST-CLASS component of the exploitability verdict alongside the static defect claim. Extend
   the static-defect / runtime-exploitability split above: record "what flips this live" in the same block as
   the defect. A verdict of "present" or "benign" without the gate is incomplete.
 - **In-code maintainer comments are primary-source evidence.** An inline comment stating a safety invariant
-  or contract (e.g. `"never call X from here — not thread-safe, silently lost"`) is a legitimate `[CERT]`
+  or contract is a legitimate `[CERT]`
   citation for the INTENT of that code, distinct from the behaviour the code implements. Cite it by `file:line`
-  like any other source — it is first-party, versioned, and co-located with the implementation. Do not
+  like any other source [why:s3-in-code-comments]. Do not
   downgrade it to `[CERT-a]` merely because it is prose.
 - **CAPABILITY ≠ ENABLED.** For a pluggable integration (asset providers, optional backends, feature flags),
   documentation saying the system SUPPORTS X is `[CERT-web]` evidence about capability — not evidence X is
-  currently ON. Query the live status endpoint and record supported-vs-enabled separately. A `[CERT-web]`
-  "supports" claim and a `[CERT-hw]` "enabled right now" claim answer different questions; conflating them
-  inflates the attack surface assessment (cf. §12 GATED-BY-DEPLOYMENT).
+  currently ON. Query the live status endpoint and record supported-vs-enabled separately. [why:s3-capability-enabled]
 - **Per-record certainty for heuristic datasets.** When a block emits a DATASET produced by a heuristic
   algorithm (not a set of individual prose claims), certainty markers must travel per record — each record
-  carrying its own evidence class, match evidence, and issues list. A single block-level confidence annotation
-  is unusable downstream; a record the heuristic could not match is either `[INFER]` or an explicit
+  carrying its own evidence class, match evidence, and issues list. [why:s3-per-record] a record the heuristic could not match is either `[INFER]` or an explicit
   `unmatched` entry, never a silent drop.
 - **Verify the DATA against the declared contract.** When a protocol or API is documented (OBIX, BACnet,
   Modbus, etc.), verify that what the system ACTUALLY returns matches the declared schema/contract before
@@ -216,19 +213,16 @@ specifies a value by named ROLE only (not a concrete value), and the researcher 
 is a `[INFER]` — **never a `[CERT]`** (no source states the literal value) — permitted ONLY when the assigned
 value is TOOL-VERIFIED (e.g. a target-local `contrast.py` (not shipped by the kit)/WCAG certifies a colour satisfies the role) AND explicitly flagged
 "corpus-assigned" at the claim. It does not weaken the marker rules; it NAMES an existing honest technique [why:s3-infer-examples]: the source names the role, the tool certifies the concrete value FITS it, and
-the flag makes the assignment auditable. It stays `[INFER]` because the tool verifies FITNESS, not provenance —
-the literal value is still the researcher's, not the source's.
+the flag makes the assignment auditable. [why:s3-corpus-assigned-why]
 
 **`[INFER]` sub-convention — a "computed-value" (`[INFER]`).** A sibling of the corpus-assigned case, for a
 value COMPUTED from a cited public FORMULA rather than role-assigned: `value = formula(cited inputs)`, where the
 formula and its inputs are themselves cited (`[CERT-doc]`/`[CERT-web]`). It is a `[INFER]` — **never a `[CERT]`**
 (no source states the literal result) — permitted ONLY when the result is CROSS-CHECKED against an INDEPENDENT
 PUBLISHED anchor (a table/figure from another source or block that reports the same quantity), and explicitly
-flagged e.g. `[INFER — computed via <formula ref>]`. It differs from the corpus-assigned case in BOTH halves:
-the value comes from a formula (not a named role), and the verification is a cross-check against a published
-anchor (not a tool certifying fitness, as WCAG contrast does). [why:s3-infer-examples]
+flagged e.g. `[INFER — computed via <formula ref>]`. [why:s3-computed-vs-assigned] [why:s3-infer-examples]
 
-**Sealing `[CERT]` adversarially.** The **adversarial-verify** workflow is required for conclusion-bearing `[CERT]` claims (those a conclusion rests on). N=3 skeptics try to REFUTE the claim; it stays sealed only if it SURVIVES ≥2 of 3 — otherwise it is downgraded or dropped. KILL on majority-refute of VALID votes (`>= ceil(valid/2)`); `INSUFFICIENT` below a quorum of 2 or when surviving skeptics carry a mean `confidence` below 0.7 (backward-compatible: confidence-less votes keep plain SURVIVES). LOCAL `file:line` claims are cheap (skeptics read the cited source, no web); web-verifiable claims are expensive. `[INFER]` and trivia are excluded. Verdict logic is unit-tested in [`toolbelt/adversarial-verdict.mjs`](toolbelt/adversarial-verdict.mjs); operational details and cost discipline in PROMPT-LOOP step 5; workflow at [`toolbelt/adversarial-verify.js`](toolbelt/adversarial-verify.js). NOT a blanket per-block gate (§11: a per-block re-verify caught nothing; §14 cross-block is the real error capture). HONESTY (§18): seal only when a wrong seal would genuinely mislead a downstream decision — never to pad a count.
+**Sealing `[CERT]` adversarially.** The **adversarial-verify** workflow is required for conclusion-bearing `[CERT]` claims (those a conclusion rests on). N=3 skeptics try to REFUTE the claim; it stays sealed only if it SURVIVES ≥2 of 3 — otherwise it is downgraded or dropped. [why:s3-seal-verdict] `[INFER]` and trivia are excluded. Verdict logic is unit-tested in [`toolbelt/adversarial-verdict.mjs`](toolbelt/adversarial-verdict.mjs); operational details and cost discipline in PROMPT-LOOP step 5; workflow at [`toolbelt/adversarial-verify.js`](toolbelt/adversarial-verify.js). NOT a blanket per-block gate (§11: a per-block re-verify caught nothing; §14 cross-block is the real error capture). HONESTY (§18): seal only when a wrong seal would genuinely mislead a downstream decision — never to pad a count.
 
 ## 3b. Anatomy of a corpus (directory layout)
 

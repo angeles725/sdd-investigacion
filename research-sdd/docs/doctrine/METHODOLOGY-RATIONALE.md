@@ -55,6 +55,90 @@ From §3, [INFER] sub-convention — a "computed-value":
 Example: an airtime table computed via the
 `[INFER — computed via Semtech AN1200.13]` formula, cross-checked against an earlier block's published anchors.
 
+### s3-engram-mirror
+
+From §3, Engram `#id` is NOT a valid `[CERT]` citation:
+
+A block that cites `engram #N` as `[CERT]` is not reproducible — a reviewer cannot follow that citation to the source.
+
+### s3-physical-inspection
+
+From §3, Physical-inspection evidence:
+
+This extends the probe-output citation format to visual captures;
+
+### s3-tracker-close
+
+From §3, Tracker-close is not a fix in your build:
+
+The installed/live evidence outranks the tracker exactly as live outranks doc.
+
+### s3-in-code-comments
+
+From §3, In-code maintainer comments are primary-source evidence (example):
+
+(e.g. `"never call X from here — not thread-safe, silently lost"`)
+
+From §3, In-code maintainer comments are primary-source evidence (why first-party):
+
+— it is first-party, versioned, and co-located with the implementation
+
+### s3-capability-enabled
+
+From §3, CAPABILITY ≠ ENABLED:
+
+A `[CERT-web]`
+  "supports" claim and a `[CERT-hw]` "enabled right now" claim answer different questions; conflating them
+  inflates the attack surface assessment (cf. §12 GATED-BY-DEPLOYMENT).
+
+### s3-per-record
+
+From §3, Per-record certainty for heuristic datasets:
+
+A single block-level confidence annotation
+  is unusable downstream;
+
+### s3-negative-existence
+
+From §3, Negative-existence claims carry the same open-it obligation (example):
+
+("no `com.tridium.niagarad.license.*` exists in `niagarad.jar`")
+
+From §3, Negative-existence claims carry the same open-it obligation (symmetry):
+
+— the same discipline that requires a positive claim to cite the opened source applies symmetrically to absence
+
+### s3-corpus-assigned-why
+
+From §3, `[INFER]` sub-convention — a "corpus-assigned" value:
+
+It stays `[INFER]` because the tool verifies FITNESS, not provenance —
+the literal value is still the researcher's, not the source's.
+
+### s3-computed-vs-assigned
+
+From §3, `[INFER]` sub-convention — a "computed-value" (contrast with corpus-assigned):
+
+It differs from the corpus-assigned case in BOTH halves:
+the value comes from a formula (not a named role), and the verification is a cross-check against a published
+anchor (not a tool certifying fitness, as WCAG contrast does).
+
+### s3-live-vs-doc
+
+From §3, When `[CERT-live]` and `[CERT-doc]` disagree:
+
+; the two ranks answer different questions
+
+### s3-seal-verdict
+
+From §3, Sealing `[CERT]` adversarially (verdict logic):
+
+KILL on majority-refute of VALID votes (`>= ceil(valid/2)`); `INSUFFICIENT` below a quorum of 2 or when surviving skeptics carry a mean `confidence` below 0.7 (backward-compatible: confidence-less votes keep plain SURVIVES).
+
+From §3, Sealing `[CERT]` adversarially (cost):
+
+LOCAL `file:line` claims are cheap (skeptics read the cited source, no web); web-verifiable claims are expensive.
+
 ## §8
 
 ### s8-backlog-rarely-empties
