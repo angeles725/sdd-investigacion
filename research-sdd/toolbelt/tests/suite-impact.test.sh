@@ -313,6 +313,10 @@ wl .github/scripts/s.cjs '// s'
 wl $TS/ghreader.test.sh 'grep -q x "$REPO/.github/PULL_REQUEST_TEMPLATE.md"'
 wl $T/ghuser.sh 'cat "$REPO/.github/labels.yml"'
 wl $TS/ghuser.test.sh '"$TB/ghuser.sh"'
+# a comment naming a metadata file is not a read: a non-suite script and a suite (#), a non-test Go file (//)
+printf '%s\n' '# .github/ISSUE_TEMPLATE/bug.yml is the bug template: named in a comment, never read' >> "$P/$T/ghuser.sh"
+printf '%s\n' '# bug.yml is described here, not read' >> "$P/$TS/gocomment.test.sh"
+printf '%s\n' '// bug.yml is named in a Go comment' >> "$P/$G/internal/pk/pk.go"
 ( cd "$P" && git init -q -b main . && git add -A && git commit -q -m base && git tag base ) || { echo "FATAL: fixture repo" >&2; exit 2; }
 NSUITES_FIX="$(cd "$P" && git ls-files | grep -cE '/tests/[^/]*\.test\.(sh|mjs)$')"
 
@@ -768,8 +772,9 @@ run --repo "$D_doc" --base base --format list; L_doc="$OUT"
 D_gh="$(kase gh_tpl .github/PULL_REQUEST_TEMPLATE.md)"; run --repo "$D_gh" --base base
 { [ "$RC" = 0 ] && has "Escalated: no" && sel_has ghreader.test.sh && sel_has lint-always.test.sh && has ".github/PULL_REQUEST_TEMPLATE.md → ${PFX}ghreader.test.sh"; } \
   && ok ".github/PULL_REQUEST_TEMPLATE.md: no escalation; the always-run set plus the suite naming it" || no "gh template" "(rc=$RC $OUT)"
-D="$(kase gh_issue .github/ISSUE_TEMPLATE/bug.yml)"; run --repo "$D" --base base --format list
-[ "$OUT" = "$L_doc" ] && ok ".github/ISSUE_TEMPLATE/bug.yml, named by nobody: the always-run set only" || no "gh issue template" "($OUT)"
+D_ghi="$(kase gh_issue .github/ISSUE_TEMPLATE/bug.yml)"; run --repo "$D_ghi" --base base; R_ghi="$OUT"; run --repo "$D_ghi" --base base --format list
+{ [ "$OUT" = "$L_doc" ] && grep -qx 'Escalated: no' <<<"$R_ghi"; } \
+  && ok ".github/ISSUE_TEMPLATE/bug.yml, named only in comment lines (a script, a suite, a Go file): no escalation, the always-run set only" || no "gh issue template" "($OUT | $R_ghi)"
 D_ghl="$(kase gh_labels .github/labels.yml)"; escalated ".github file named by a non-suite file" "$D_ghl" "a non-suite file names the changed repository metadata file .github/labels.yml: $T/ghuser.sh"
 D_gha="$(kase gh_action .github/actions/a/action.yml)"; escalated ".github/actions/**" "$D_gha" 'CI configuration changed'
 D_ghs="$(kase gh_script .github/scripts/s.cjs)";       escalated ".github/scripts/**" "$D_ghs" 'CI configuration changed'
@@ -1008,6 +1013,10 @@ if [ "${1:-}" = "--prove-teeth" ]; then
     --good-has 'tests/ghreader.test.sh' --bad-lacks 'tests/ghreader.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_gh" "${BASE[@]}" --format list
   mt "a non-suite file naming a .github metadata file no longer escalates" 0 0 's/else full "a non-suite file names the changed repository metadata file \$p: \$rd"; fi/else :; fi/' \
     --good-has 'Escalated to FULL: a non-suite file names' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_ghl" "${BASE[@]}"
+  mt "a # comment naming a .github metadata file counts as a read" 0 0 '/SENTINEL-GHMETA-COMMENT/s/(cm == "#" \&\& /(0 \&\& /' \
+    --good-has '^Escalated: no' --bad-has "Escalated to FULL: a non-suite file names the changed repository metadata file .github/ISSUE_TEMPLATE/bug.yml: $T/ghuser.sh" -- "$BASH_BIN" @SUT@ --repo "$D_ghi" "${BASE[@]}"
+  mt "a // comment naming a .github metadata file counts as a read" 0 0 '/SENTINEL-GHMETA-COMMENT/s/(cm == "\/\/" \&\& /(0 \&\& /' \
+    --good-has '^Escalated: no' --bad-has "Escalated to FULL: a non-suite file names the changed repository metadata file .github/ISSUE_TEMPLATE/bug.yml: $G/internal/pk/pk.go" -- "$BASH_BIN" @SUT@ --repo "$D_ghi" "${BASE[@]}"
   # ---- kit issue #2918: --audit and the manifest -------------------------------------------------------------------------
   mt "a suite naming testdata without a rsdd/ path is not found" 1 0 's/ && !(FILENAME in f) { f\[FILENAME\] = 1; print FILENAME }/ \&\& 0 { print FILENAME }/' \
     --good-has 'AUDIT missing from impact-gotest.txt' -- "$BASH_BIN" @SUT@ --repo "$D_gau" --audit

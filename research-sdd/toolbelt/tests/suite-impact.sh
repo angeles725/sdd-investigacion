@@ -62,8 +62,9 @@
 #
 # REPOSITORY METADATA (kit issue #2918): a .github file outside workflows/, actions/ and scripts/ (issue and PR
 # templates, the label list) is read by GitHub, not by a CI job. It selects the always-run set plus every suite whose
-# text names its basename; a non-suite code file naming it escalates to FULL (that file's reach is not derived). This
-# header names no such file on purpose: it is a non-suite code file itself, and comments are scanned too.
+# text names its basename; a non-suite code file naming it escalates to FULL (that file's reach is not derived). Pure
+# comment lines (`#` in .sh/.bash/.py, `//` elsewhere) do not count, as in the Go test path scan below: a comment that
+# mentions `.github/labels.yml` reads nothing. A mention in code, a string or a trailing comment still counts.
 #
 # GO TEST-ONLY PATHS (kit issue #2918, tests/impact-gotest.txt): a path under research-sdd/rsdd/ that the rsdd source
 # hash EXCLUDES by one of its two exclusion clauses (a `testdata` segment; `*_test.go` outside the root vendor/ and any
@@ -81,7 +82,13 @@
 # When EVERY changed path is Go test-only the always-run set is not added (`Reach: go-test-only`): no whole-tree reader
 # reads those paths (the ones that do are listed in impact-gotest.txt). The selection may then be EMPTY, and says so:
 # the report prints `Impacted: 0 of M suites` and that Reach line, exit 0; `--format list` prints nothing on stdout and
-# `suite-impact: no toolbelt suite reached: ...` on stderr. Without impact-gotest.txt in the manifest directory the
+# `suite-impact: no toolbelt suite reached: ...` on stderr. Its consumer `run-all.sh --impacted <ref>` turns that, or a
+# selection with no suite inside its tier, into `Impacted: NONE — ...; 0 suites ran: nothing passed and nothing failed`
+# on stderr and EXIT 3 before any suite runs: a caller of --impacted that reads only the exit code sees a non-zero
+# exit for "nothing to run". The kit gate (`rsdd maint gate`, `rsdd maint pr-pipeline --gate-cmd`, the merge train;
+# rsdd/internal/core/kitgate) counts exactly that answer as a pass of the local toolbelt gate, exit 3 with that line as
+# the last line of the gate command's output, and says so (`kit-gate: impacted-none: ...`); any other exit 3 fails the
+# gate. See reason-codes.d/run-all-impacted.md. Without impact-gotest.txt in the manifest directory the
 # rule is OFF: the paths are placed as kit content, as before (`Go test-only rule: off`). An INCOMPLETE reader list
 # never narrows either: a Go test-only diff escalates to FULL when an unlisted suite names `testdata` or `_test.go`
 # without a `rsdd/` path on the line (a path built at run time, invisible to the token scan) or when a reach glob of
@@ -712,14 +719,18 @@ if [ -s "$TMP/gotest" ]; then
   done < "$TMP/gotest_reach"
 fi
 # ---- who names the changed repository metadata (.github outside workflows/, actions/, scripts/) ---------------------
+# AWK_GHNAME: the files (one line each) with a non-comment line that contains the basename `name`.
+AWK_GHNAME='
+FNR == 1 { cm = (FILENAME ~ /\.(sh|bash|py)$/) ? "#" : "//" }
+(cm == "#" && /^[ \t]*#/) || (cm == "//" && /^[ \t]*\/\//) { next }   # SENTINEL-GHMETA-COMMENT
+index($0, name) && !(FILENAME in hit) { hit[FILENAME] = 1; print FILENAME }
+'
 if [ -s "$TMP/ghmeta" ]; then
   awk -v r="^$TESTS_REL/fixtures/|/testdata/|_test[.]go$" '/\.(sh|bash|py|mjs|js|cjs|go)$/ && $0 !~ r' "$TMP/files" > "$TMP/gh_src"
   [ -s "$TMP/gh_src" ] || degraded "no code file to scan for readers of the repository metadata (could not look)"
   while IFS= read -r p; do
-    gh=0
     # shellcheck disable=SC2046 # newline-separated paths without spaces (kit invariant)
-    grep -lF -- "${p##*/}" $(cat "$TMP/gh_src") > "$TMP/gh_hits" 2>/dev/null || gh=$?
-    [ "$gh" -le 1 ] || degraded "grep failed looking for the readers of $p"
+    awk -v name="${p##*/}" "$AWK_GHNAME" $(cat "$TMP/gh_src") > "$TMP/gh_hits" || degraded "awk failed looking for the readers of $p"
     while IFS= read -r rd; do
       if grep -qxF -- "$rd" "$TMP/suites"; then printf '%s\t%s\n' "$p" "$rd" >> "$TMP/maplines"   # SENTINEL-GHMETA-NAMED
       else full "a non-suite file names the changed repository metadata file $p: $rd"; fi
