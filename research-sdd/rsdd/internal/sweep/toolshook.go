@@ -78,7 +78,7 @@ func toolsHookContext(out string, rc int) (ctx string, emit bool) {
 		if warn != "" {
 			detail += "\n" + warn
 		}
-		return toolsHookAbsentHdr + "\n" + detail + "\n" + toolsHookBreakdown, true
+		return toolsCap().Context(toolsHookAbsentHdr, detail+"\n"+toolsHookBreakdown), true
 	}
 	detail := summary
 	if warn != "" {
@@ -87,5 +87,10 @@ func toolsHookContext(out string, rc int) (ctx string, emit bool) {
 	if absent != "" {
 		detail += "\n" + absent
 	}
-	return toolsHookUnrecorded + "\n" + detail + "\n" + toolsHookBreakdown, true
+	return toolsCap().Context(toolsHookUnrecorded, detail+"\n"+toolsHookBreakdown), true
+}
+
+// toolsCap holds the census report to the hook's share of the session budget (kit issue #2944).
+func toolsCap() hookenv.Cap {
+	return hookenv.Cap{Limit: hookenv.Share(hookenv.HookTools), Pin: toolsPinned, Rerun: toolsRerun}
 }

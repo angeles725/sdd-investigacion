@@ -49,10 +49,11 @@ func breakthroughsHookContext(out string, rc int, full bool) string {
 	if rc != 0 {
 		return hookenv.FailureContext(fmt.Sprintf(btHookFailedFmt, rc), out, btRerun)
 	}
-	if !full {
-		out = strings.TrimRight(breakthroughsSummaryFilter(out), "\n")
+	if full { // the whole report, on request: it is what a capped context points at, so it is never cut
+		return btHookHeader + "\n" + out
 	}
-	return btHookHeader + "\n" + out
+	return hookenv.Cap{Limit: hookenv.Share(hookenv.HookBreakthroughs), Pin: btPinned, Rerun: btRerun}.
+		Context(btHookHeader, strings.TrimRight(breakthroughsSummaryFilter(out), "\n"))
 }
 
 // breakthroughsSummaryFilter is the awk of the hook. The per-target absent-input lines are dropped and the

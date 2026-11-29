@@ -67,7 +67,7 @@ func (w *world) sameBT(what string, goRes, bashRes result) {
 func (w *world) compareBT(args ...string) {
 	w.t.Helper()
 	w.sameBT("report", w.runBT(args...), w.bashBT("sweep-breakthroughs.sh", args...))
-	w.sameBT("hook", w.runBTHook(), w.bashBT("sweep-breakthroughs-hook.sh"))
+	w.sameBT("hook", w.runBTHook(), cappedBT(w.t, w.bashBT("sweep-breakthroughs-hook.sh")))
 	w.sameBT("hook --full", w.runBTHook("--full"), w.bashBT("sweep-breakthroughs-hook.sh", "--full"))
 }
 

@@ -37,10 +37,11 @@ func auditsHookContext(out string, rc int, full bool) string {
 	if rc != 0 {
 		return hookenv.FailureContext(fmt.Sprintf(auditsHookFailedFmt, rc), out, auditsRerun)
 	}
-	if !full {
-		out = strings.TrimRight(auditsSummaryFilter(out), "\n")
+	if full { // the whole report, on request: it is what a capped context points at, so it is never cut
+		return auditsHookHeader + "\n" + out
 	}
-	return auditsHookHeader + "\n" + out
+	return hookenv.Cap{Limit: hookenv.Share(hookenv.HookAudits), Pin: auditsPinned, Rerun: auditsRerun}.
+		Context(auditsHookHeader, strings.TrimRight(auditsSummaryFilter(out), "\n"))
 }
 
 // auditsSummaryFilter is the awk of the hook: the per-target absent-input lines are dropped, the aggregate

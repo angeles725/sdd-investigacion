@@ -82,7 +82,7 @@ func TestAuditsDifferential(t *testing.T) {
 			w := newWorld(t)
 			sc.setup(w)
 			w.sameAudits("report", w.runAudits(sc.args...), w.bashAudits("sweep-audits.sh", sc.args...))
-			w.sameAudits("hook", w.runAuditsHook(), w.bashAudits("sweep-audits-hook.sh"))
+			w.sameAudits("hook", w.runAuditsHook(), cappedAudits(t, w.bashAudits("sweep-audits-hook.sh")))
 			w.sameAudits("hook --full", w.runAuditsHook("--full"), w.bashAudits("sweep-audits-hook.sh", "--full"))
 		})
 	}

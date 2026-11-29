@@ -126,7 +126,7 @@ func TestRetrosDifferential(t *testing.T) {
 			sc.setup(w)
 			w.same("report", w.run(sc.args...), w.bash("sweep-retros.sh", sc.args...))
 			if len(sc.args) == 0 {
-				w.same("hook", w.runHook(), w.bash("sweep-retros-hook.sh"))
+				w.same("hook", w.runHook(), cappedRetros(t, w.bash("sweep-retros-hook.sh")))
 				w.same("hook --full", w.runHook("--full"), w.bash("sweep-retros-hook.sh", "--full"))
 			}
 		})
@@ -236,7 +236,7 @@ func TestRetrosDifferentialUnusual(t *testing.T) {
 			setup(w)
 			w.same("report", w.run(), w.bash("sweep-retros.sh"))
 			w.same("json", w.run("--json"), w.bash("sweep-retros.sh", "--json"))
-			w.same("hook", w.runHook(), w.bash("sweep-retros-hook.sh"))
+			w.same("hook", w.runHook(), cappedRetros(t, w.bash("sweep-retros-hook.sh")))
 		})
 	}
 }

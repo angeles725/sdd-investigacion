@@ -49,10 +49,11 @@ func hookContext(out string, rc int, full bool) string {
 	if rc != 0 {
 		return hookenv.FailureContext(fmt.Sprintf(hookFailedFmt, rc), out, retrosRerun)
 	}
-	if !full {
-		out = strings.TrimRight(summaryFilter(out), "\n")
+	if full { // the whole report, on request: it is what a capped context points at, so it is never cut
+		return hookHeader + "\n" + out
 	}
-	return hookHeader + "\n" + out
+	return hookenv.Cap{Limit: hookenv.Share(hookenv.HookRetros), Pin: retrosPinned, Rerun: retrosRerun}.
+		Context(hookHeader, strings.TrimRight(summaryFilter(out), "\n"))
 }
 
 // summaryFilter is the awk of the hook: WARN, MISSING-RETRO and waived lines and the per-target absent-input

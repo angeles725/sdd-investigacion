@@ -186,8 +186,12 @@ func TestAuditsGoldenReplay(t *testing.T) {
 				args       []string
 			}{{"hook", c.hook, nil}, {"hook --full", c.hookFull, []string{"--full"}}} {
 				r := w.runAuditsHook(h.args...)
-				if r.rc != 0 || r.err != "" || r.out != c.want(w, h.want) {
-					t.Errorf("%s: rc=%d stderr=%q\ngot:\n%s\nwant:\n%s", h.what, r.rc, r.err, r.out, c.want(w, h.want))
+				want := result{out: c.want(w, h.want)}
+				if h.args == nil { // the golden is the frozen hook's whole context: the port holds it to the share
+					want = cappedAudits(t, want)
+				}
+				if r.rc != 0 || r.err != "" || r.out != want.out {
+					t.Errorf("%s: rc=%d stderr=%q\ngot:\n%s\nwant:\n%s", h.what, r.rc, r.err, r.out, want.out)
 				}
 			}
 		})
