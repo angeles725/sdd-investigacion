@@ -1,6 +1,7 @@
 # retired-phrases.txt -- wording that doctrine has retired and must not reappear in LIVE doctrine.
 # Read by doctrine-absence.test.sh (kit issue #1703). Scope of the walk: CLAUDE.md, research-sdd/*.md,
-# research-sdd/templates, research-sdd/skills, research-sdd/profiles (recursive) and research-sdd/toolbelt/*.md.
+# research-sdd/templates, research-sdd/skills, research-sdd/profiles (recursive), research-sdd/toolbelt/*.md and
+# research-sdd/docs/howto/*.md.
 # Historical records (CHANGELOG, retros, corpus blocks, tests) are out of scope on purpose.
 #
 # Format, one entry per line, TAB-separated (a comment line starts with '#'; blank lines are ignored):

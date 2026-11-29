@@ -43,7 +43,13 @@ func hookContext(out string, rc int, full bool) (ctx string, emit bool) {
 	if warns == "" {
 		detail = summary + "\n" + hookFullList
 	}
-	return hookDriftHeader + "\n" + detail, true
+	if full { // the whole report, on request: it is what a capped context points at, so it is never cut
+		return hookDriftHeader + "\n" + detail, true
+	}
+	// ANTI-SILENT-ZERO: the compact report holds to the hook's share of the session budget (kit issue #2773), and a
+	// cut one still states the total twice: the collapsed line keeps its count and both its ends, and the Summary line
+	// and the pointer are shown whole.
+	return hookenv.Cap{Limit: hookenv.FailureCap, Pin: driftPinned, Rerun: hookRerun}.Context(hookDriftHeader, detail), true
 }
 
 // linesWith is the lines of out that satisfy keep, joined by newlines (what `grep` printed).

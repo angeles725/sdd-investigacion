@@ -584,7 +584,7 @@ rule here verbatim from PROMPT-LOOP.md HARD RULES; SECRETS DISCIPLINE (live-inst
 
   - LIVE-SESSION ACCESS RECIPE (live-install / Niagara targets; kit #1931) — at run START, before the first live
     probe, capture and record the access recipe for each live channel in use (workbench launch, station fox
-    URI, platform daemon port) per toolbelt/NIAGARA-N4-FRAMEWORK.md §9, as a block or `sources/probes/` note
+    URI, platform daemon port) per docs/howto/NIAGARA-N4-FRAMEWORK.md §9, as a block or `sources/probes/` note
     (host/port/URI STRUCTURE only; never credentials, SECRETS DISCIPLINE above). A run that closes without it
     makes the next session re-derive ports and URIs from scratch (a ~40 min loss recurred on 2026-10-07).
     REDACTED-FILE GENERATION WORKFLOW. When preserving a REDACTED copy in `sources/probes/`: (1) generate
@@ -1009,7 +1009,7 @@ Trigger: the run was invoked as `document` (CAPTURE mode). Kit issue #1003 (slic
          so it is recall-findable immediately. The supervisor writes it to `$KIT/toolbelt/` and registers it
          in `$KIT/toolbelt/tool-registry.md` after the run — kit changes are never applied from inside a run
          (§18 propose-never-apply). (The browser-appliance and serial bring-up how-tos in
-         `$KIT/toolbelt/DYNAMIC-SETUP.md` are the kind of toolchain how-tos this routing eventually produces.)
+         `$KIT/docs/howto/DYNAMIC-SETUP.md` are the kind of toolchain how-tos this routing eventually produces.)
   4. SELF-VERIFY: run `$KIT/toolbelt/verify-block.sh <block>` and the load-bearing token-check — the SAME
      gate as NORMAL CYCLE step 5. Procedure blocks preserve their probe evidence under `sources/probes/`
      (`[CERT-hw]` / `[CERT-live]`), same as §12.
@@ -1032,7 +1032,7 @@ Trigger: the run was invoked as `document` (CAPTURE mode). Kit issue #1003 (slic
   5. MANDATORY ENGRAM MIRROR (non-negotiable — this is the whole point of the mode). Mirror EVERYTHING
      documented to Engram as topic pointers so the doc is always recall-findable: subject knowledge under
      `research/<target>/<topic>`, toolchain knowledge under a kit-level pointer. This exists because a real
-     session re-discovered Ghidra setup from scratch when `toolbelt/GHIDRA-MCP.md` already documented it but
+     session re-discovered Ghidra setup from scratch when `docs/howto/GHIDRA-MCP.md` already documented it but
      Engram carried no pointer — the mirror is what prevents that. A documented item with NO Engram pointer
      is NOT done.
      SUCCESS-CAPTURE RECIPE (mirror gate): an operator-confirmed success ("it works now", a fix the
