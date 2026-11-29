@@ -83,14 +83,14 @@ const (
 
 // holder says who holds the lock in state, from its owner record: ok is false when there is no record at all. A record
 // is believed only while its process is alive and still the one that wrote it (pid alive and start time equal);
-// anything else (a dead pid, a reused pid, a record that does not parse) reads "holder unknown (stale record)".
+// anything else (a dead pid, no pid, a reused pid, a record that does not parse) reads "holder unknown (stale record)".
 func holder(state string, now time.Time) (desc string, ok bool) {
 	data, err := os.ReadFile(OwnerFile(state))
 	if err != nil {
 		return holderNone, false
 	}
 	var rec Owner
-	if json.Unmarshal(data, &rec) != nil || rec.Pid <= 0 {
+	if json.Unmarshal(data, &rec) != nil {
 		return holderStale, true
 	}
 	start, alive := proc.Identity(rec.Pid)

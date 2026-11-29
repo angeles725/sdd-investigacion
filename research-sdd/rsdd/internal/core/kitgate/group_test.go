@@ -26,7 +26,7 @@ type who struct {
 
 // readPid waits for a stub child to write its pid (one line) to path; 0 when it never does.
 func readPid(path string) int {
-	for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
 		if b, err := os.ReadFile(path); err == nil && strings.HasSuffix(string(b), "\n") {
 			pid, _ := strconv.Atoi(strings.TrimSpace(string(b)))
 			return pid

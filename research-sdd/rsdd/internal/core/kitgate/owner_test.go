@@ -213,3 +213,36 @@ func itoa(n int) string {
 	b, _ := json.Marshal(n)
 	return string(b)
 }
+
+// PutOwner reports a record it could not put in place and leaves nothing behind.
+func TestPutOwnerReportsAFailedRename(t *testing.T) {
+	state := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(state, ownerName, "occupied"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := PutOwner(state, selfRecord(time.Now())); err == nil {
+		t.Error("a record that cannot replace the directory in its place must be an error")
+	}
+	left, _ := filepath.Glob(filepath.Join(state, "*.tmp"))
+	if len(left) != 0 {
+		t.Errorf("the temporary file stays behind: %v", left)
+	}
+}
+
+// The first note is at the first sleep, the next only once a whole noteEvery has been waited, however large the steps.
+func TestNotesComeAtTheFirstSleepAndEveryWholeMinute(t *testing.T) {
+	var live bytes.Buffer
+	e := newEnv(t)
+	var slept time.Duration
+	e.runner.Sleep = func(d time.Duration) { slept += d }
+	o := e.opts("true")
+	o.Live = &live
+	wait := o.waitNotes(e.state, "999")
+	for range 5 {
+		wait(30 * time.Second) // waited: 0, 30s, 60s, 90s, 120s
+	}
+	got := strings.Count(live.String(), "\n")
+	if got != 3 || !strings.Contains(live.String(), "(waited 1m0s of 999s)") || strings.Contains(live.String(), "(waited 30s of") || slept != 150*time.Second {
+		t.Errorf("notes = %q (want one at 0s, 1m0s, 2m0s), slept %s", live.String(), slept)
+	}
+}

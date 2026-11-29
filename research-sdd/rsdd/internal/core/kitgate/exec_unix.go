@@ -35,14 +35,10 @@ func (x *gateGroup) signal(kill bool) {
 	if kill {
 		sig = syscall.SIGKILL
 	}
-	if x.pid > 0 {
-		_ = x.g.Signal(x.pid, sig)
-	}
+	_ = x.g.Signal(x.pid, sig) // the guard refuses a pid that never started (<= 1), so nothing else is signalled
 }
 
 // stop is TERM, grace, KILL, grace on whatever is left of the group; it costs nothing when the group is already gone.
 func (x *gateGroup) stop(grace time.Duration) {
-	if x.pid > 0 {
-		_ = proc.StopGroup(&x.g, x.pid, grace)
-	}
+	_ = proc.StopGroup(&x.g, x.pid, grace)
 }

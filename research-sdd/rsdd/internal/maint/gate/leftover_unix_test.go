@@ -25,12 +25,9 @@ func TestGateLeavesNothingRunningAfterItEnds(t *testing.T) {
 		if (tail == "") != (r.rc == 0) {
 			t.Errorf("tail %q: %+v", tail, r)
 		}
-		var pid int
-		for end := time.Now().Add(10 * time.Second); pid == 0 && time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
-			if b, err := os.ReadFile(pidFile); err == nil && strings.HasSuffix(string(b), "\n") {
-				pid, _ = strconv.Atoi(strings.TrimSpace(string(b)))
-			}
-		}
+		// the command wrote its member's pid before it ended, and the run only returns after that
+		b, _ := os.ReadFile(pidFile)
+		pid, _ := strconv.Atoi(strings.TrimSpace(string(b)))
 		if pid <= 1 {
 			t.Fatalf("tail %q: the member never recorded its pid", tail)
 		}

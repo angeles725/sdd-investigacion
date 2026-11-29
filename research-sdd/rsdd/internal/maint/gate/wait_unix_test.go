@@ -40,7 +40,7 @@ func TestWaitingGateNamesTheHolderOnStderrAndInTheTimeout(t *testing.T) {
 		holderOut <- result{o.String(), e.String(), rc}
 	}()
 	var member int
-	for end := time.Now().Add(10 * time.Second); member == 0 && time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+	for end := time.Now().Add(3 * time.Second); member == 0 && time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
 		if b, err := os.ReadFile(pidFile); err == nil && strings.HasSuffix(string(b), "\n") {
 			member, _ = strconv.Atoi(strings.TrimSpace(string(b)))
 		}
