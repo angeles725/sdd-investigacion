@@ -61,8 +61,9 @@
 # list is never silently empty; the report says `no-change`.
 #
 # REPOSITORY METADATA (kit issue #2918): a .github file outside workflows/, actions/ and scripts/ (issue and PR
-# templates, labels.yml) is read by GitHub, not by a CI job. It selects the always-run set plus every suite whose text
-# names its basename; a non-suite code file naming it escalates to FULL (that file's reach is not derived).
+# templates, the label list) is read by GitHub, not by a CI job. It selects the always-run set plus every suite whose
+# text names its basename; a non-suite code file naming it escalates to FULL (that file's reach is not derived). This
+# header names no such file on purpose: it is a non-suite code file itself, and comments are scanned too.
 #
 # GO TEST-ONLY PATHS (kit issue #2918, tests/impact-gotest.txt): a path under research-sdd/rsdd/ that the rsdd source
 # hash EXCLUDES by one of its two exclusion clauses (a `testdata` segment; `*_test.go` outside the root vendor/ and any
