@@ -321,8 +321,18 @@ func TestDifferentialDeclaredTimeouts(t *testing.T) {
 
 // Containment is asserted in every environment through a recording bwrap: both implementations hand the same
 // argument vector to every run.
-func TestDifferentialContainmentArgv(t *testing.T) {
-	sb := newSbx(t)
+func TestDifferentialContainmentArgv(t *testing.T) { containmentArgv(t, newSbx(t)) }
+
+// The same assertions with the test's root below a directory named the way `mktemp -d` names one. That is where the
+// root lands when TMPDIR or GOTMPDIR was made with mktemp's default template, as the kit's local rules produce under
+// the home tree (kit issue #2647): the root then holds a `tmp.XXXXXXXXXX` component of its own, which the argv
+// normaliser must leave alone.
+func TestDifferentialContainmentArgvUnderMktempRoot(t *testing.T) {
+	containmentArgv(t, newSbxAt(t, filepath.Join(t.TempDir(), "nested", "deeper", "tmp.Ab12Cd34Ef")))
+}
+
+func containmentArgv(t *testing.T, sb *sbx) {
+	t.Helper()
 	logPath := filepath.Join(sb.root, "shim.log")
 	bin := sb.mkbin("bin-shim", "bwrap")
 	sb.shim(bin, "bwrap", "#!/bin/sh\nif [ \"$*\" = \"--ro-bind / / true\" ]; then exit 0; fi\ncat >/dev/null\n{ for a in \"$@\"; do printf \"%s\\n\" \"$a\"; done; echo \"--END--\"; } >> \"$RSDD_SHIM_LOG\"\nexit 0\n")
@@ -330,7 +340,7 @@ func TestDifferentialContainmentArgv(t *testing.T) {
 		_ = os.WriteFile(logPath, nil, 0o644)
 		o := run()
 		b, _ := os.ReadFile(logPath)
-		return workDir.ReplaceAllString(string(b), "tmp.X"), o
+		return sb.normWork(string(b)), o
 	}
 	env := sb.environ("PATH="+bin, "RSDD_SHIM_LOG="+logPath)
 	for _, name := range []string{"mixed", "sources"} {

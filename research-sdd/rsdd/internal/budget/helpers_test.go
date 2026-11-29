@@ -87,12 +87,18 @@ type sbx struct {
 	cwd      string
 }
 
-func newSbx(t *testing.T) *sbx {
+func newSbx(t *testing.T) *sbx { t.Helper(); return newSbxAt(t, t.TempDir()) }
+
+// newSbxAt builds the sandbox in dir (created when missing), which the caller places below a test temp dir.
+func newSbxAt(t *testing.T, dir string) *sbx {
 	t.Helper()
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Fatal("bash is required: the frozen script is the oracle")
 	}
-	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	root, err := filepath.EvalSymlinks(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +216,15 @@ func (sb *sbx) golang(env []string, args ...string) observed {
 	return observed{out.String(), errb.String(), rc}
 }
 
-var workDir = regexp.MustCompile(`tmp\.[A-Za-z0-9]+`)
+// normWork writes the random name of a run's work directory as tmp.X. It matches that directory only: the one
+// `mktemp -d` (the script) or os.MkdirTemp (the port) creates directly below the TMPDIR every run of this sandbox
+// gets. A looser pattern (any `tmp.<alnum>`) also rewrote a component of the test's own root whenever TMPDIR or
+// GOTMPDIR had been made with mktemp's default template, and the rewritten argv no longer held the target path it
+// was compared with (kit issue #2647).
+func (sb *sbx) normWork(s string) string {
+	pre := filepath.Join(sb.root, "tmp") + "/tmp."
+	return regexp.MustCompile(regexp.QuoteMeta(pre)+`[A-Za-z0-9]+`).ReplaceAllLiteralString(s, pre+"X")
+}
 
 // same runs both on the same arguments and environment and requires identical stdout, stderr and exit code.
 func (sb *sbx) same(what string, env []string, args ...string) observed {
