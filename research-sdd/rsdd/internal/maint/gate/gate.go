@@ -6,6 +6,9 @@
 //   - the lock is taken in process (syscall flock), not by the flock binary; flock stays a probed dependency;
 //   - a degraded exit 3 also writes `DEGRADED: <why>` to stderr (the rsdd process contract);
 //   - a signal is forwarded to the gate's process group and ends the run with `kit-gate: interrupted` and exit 16;
+//   - the gate command never outlives the command (kit issue #2869): it leads its own process group, which is stopped
+//     (TERM, then KILL) whenever the command ends, and on Linux the kernel KILLs it if `rsdd` itself is SIGKILLed
+//     (core/kitgate documents what still escapes);
 //   - `--lock-timeout` of a number too large for an int waits as long as it can, not not at all;
 //   - a gate command that exits 3 with run-all's `Impacted: NONE` line as its last line passed (`kit-gate:
 //     impacted-none`, kit issue #2918); the bash failed every non-zero exit;

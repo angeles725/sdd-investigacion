@@ -12,6 +12,8 @@
 //   - the gate's lock is taken in process, so no `flock` child runs (flock is still a probed dependency);
 //   - rsdd buffers stdout until the command returns;
 //   - a signal during the gate is forwarded to the gate's process group and ends the run with `interrupted`, exit 16;
+//   - the gate command never outlives the pipeline (kit issue #2869): its process group is stopped whenever the gate ends,
+//     and on Linux the kernel KILLs the direct child if the pipeline itself is SIGKILLed (core/kitgate has the limits);
 //   - a non-numeric KIT_POLL_MAX, KIT_POLL_SLEEP, KIT_MERGE_TRIES, KIT_MERGE_SLEEP or KIT_RETRY_SLEEP is a usage error
 //     before anything runs (the bash read it as 0 and skipped the CI wait);
 //   - the review output lines are cut at 300 characters, never inside a character (the bash `cut -c` counted bytes);
