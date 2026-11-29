@@ -305,6 +305,16 @@ func runCLI(args []string, out, errb *bytes.Buffer) int {
 
 func lines(s string) []string { return strings.Split(strings.TrimRight(s, "\n"), "\n") }
 
+// readFile is the content of p; a file that cannot be read fails the test.
+func readFile(t *testing.T, p string) string {
+	t.Helper()
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 // has reports whether any line of s matches re.
 func has(s, re string) bool { return regexp.MustCompile("(?m)" + re).MatchString(s) }
 
