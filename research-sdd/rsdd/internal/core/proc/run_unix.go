@@ -54,7 +54,7 @@ func Run(spec Spec) (Result, error) {
 	go func() { _ = cmd.Wait(); close(exited) }()
 
 	res.Reason = watch(exited, c.hit, spec.Timeout)
-	stopErr := stopGroup(&g, cmd.Process.Pid, spec.grace())
+	stopErr := StopGroup(&g, cmd.Process.Pid, spec.grace())
 	// The leader only, through its pidfd-backed handle: after a refused stop it
 	// would keep Run waiting; after a clean stop it is gone and Kill is a no-op.
 	_ = cmd.Process.Kill()
@@ -188,10 +188,9 @@ func watch(exited, hit <-chan struct{}, timeout time.Duration) string {
 	}
 }
 
-// stopGroup is run_bounded's stop_group through the guard: TERM the group,
-// wait up to grace for it to empty, then KILL and wait again. A group that
-// is already gone ends the stop.
-func stopGroup(g *Group, pid int, grace time.Duration) error {
+// StopGroup is run_bounded's stop_group through the guard: TERM the group, wait up to grace for it to empty, then
+// KILL and wait again. A group already gone ends it at once (g holds the group recorded at Start, pid is its leader).
+func StopGroup(g *Group, pid int, grace time.Duration) error {
 	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGKILL} {
 		err := g.Signal(pid, sig)
 		if errors.Is(err, ErrGroupGone) {
