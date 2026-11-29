@@ -30,36 +30,52 @@ var driveNoise = regexp.MustCompile(`^(RUN|LAUNCH)`)
 func (p *pipeline) rdd() (int, bool) {
 	o := p.o
 	doc := p.state + "/rdd-" + o.pr + ".json"
-	args := []string{"--base-ref", o.base}
-	if o.consent == "granted" {
-		args = append(args, "--consent", "granted")
-	}
+	log := p.state + "/rdd-drive-" + o.pr + ".log"
+	what := "#" + o.pr
 	s := p.s
 	s.Cwd = p.wt
-	switch rc := p.start(append(args, p.wt, doc), s); rc {
+	switch rc := p.start(append(p.startArgs(o.base), p.wt, doc), s); rc {
 	case 0:
-		return p.drive(doc, s)
+		return p.drive(doc, log, what, s)
 	case rddNotDue:
 		p.say("rdd-not-due: #%s needs no native review; continuing", o.pr)
 		return 0, false
+	default:
+		return p.startFailed(rc, what, sizeWhole)
+	}
+}
+
+// startArgs are the options of rdd-start for the candidate base..HEAD.
+func (p *pipeline) startArgs(base string) []string {
+	args := []string{"--base-ref", base}
+	if p.o.consent == "granted" {
+		args = append(args, "--consent", "granted")
+	}
+	return args
+}
+
+// sizeWhole is the remedy of a whole range the provider refused for its size.
+const sizeWhole = "the native review refused the candidate for its size (kit-rdd-start.sh exited %d); " +
+	"deliver it as smaller slices, a retry of the same candidate cannot succeed"
+
+// startFailed is the typed state of an rdd-start exit that started nothing and is not "not due". what names the
+// candidate (`#<pr>`, or the commit of a per-commit walk) and size is the line of a size refusal.
+func (p *pipeline) startFailed(rc int, what, size string) (int, bool) {
+	switch rc {
 	case rddConsent:
-		return p.fail(exitConsent, "consent-required", "#%s: re-run with --consent granted to record the maintainer's standing grant", o.pr), true
+		return p.fail(exitConsent, "consent-required", "%s: re-run with --consent granted to record the maintainer's standing grant", what), true
 	case cli.ExitDegraded:
 		return p.fail(cli.ExitDegraded, "degraded", "kit-rdd-start.sh reported a missing dependency"), true
 	case rddTooLarge:
 		// rdd-start printed the provider's code and message above; this line carries the state and the remedy
-		return p.fail(exitRDDTooLarge, "rdd-too-large", "#%s: the native review refused the candidate for its size (kit-rdd-start.sh exited %d); "+
-			"deliver it as smaller slices, a retry of the same candidate cannot succeed", o.pr, rc), true
-	default:
-		return p.fail(exitRDDStartErr, "rdd-start-error", "#%s: kit-rdd-start.sh exited %d", o.pr, rc), true
+		return p.fail(exitRDDTooLarge, "rdd-too-large", "%s: "+size, what, rc), true
 	}
+	return p.fail(exitRDDStartErr, "rdd-start-error", "%s: kit-rdd-start.sh exited %d", what, rc), true
 }
 
-// drive runs rdd-drive with its output in <state>/rdd-drive-<pr>.log and prints the summary the bash printed: the
-// whole log for a consent envelope, else its last lines without the progress noise.
-func (p *pipeline) drive(doc string, s cli.Stdio) (int, bool) {
-	o := p.o
-	log := p.state + "/rdd-drive-" + o.pr + ".log"
+// drive runs rdd-drive with its output in log and prints the summary the bash printed: the whole log for a consent
+// envelope, else its last lines without the progress noise. what names the candidate as startFailed does.
+func (p *pipeline) drive(doc, log, what string, s cli.Stdio) (int, bool) {
 	var buf bytes.Buffer
 	s.Out, s.Err = &buf, &buf
 	drc := p.driveRDD([]string{p.wt, doc}, s)
@@ -77,9 +93,9 @@ func (p *pipeline) drive(doc string, s cli.Stdio) (int, bool) {
 	case cli.ExitDegraded:
 		return p.fail(cli.ExitDegraded, "degraded", "kit-rdd-drive.sh reported a missing dependency"), true
 	case rddConsent:
-		return p.fail(exitConsent, "consent-required", "the review document is a consent envelope (#%s)", o.pr), true
+		return p.fail(exitConsent, "consent-required", "the review document is a consent envelope (%s)", what), true
 	default:
-		return p.fail(exitRDDNotApprov, "rdd-not-approved", "#%s: the review did not reach acknowledgement (rc=%d, log %s)", o.pr, drc, log), true
+		return p.fail(exitRDDNotApprov, "rdd-not-approved", "%s: the review did not reach acknowledgement (rc=%d, log %s)", what, drc, log), true
 	}
 }
 
