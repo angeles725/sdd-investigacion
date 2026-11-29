@@ -68,7 +68,7 @@ signal; it MUST be reserved for a crash or operational failure.
 ### Requirement: D2 — DYNAMIC-SETUP and DEPLOY-WINDOWS-MINIPC.md
 
 DYNAMIC-SETUP.md §1 MUST include a subsection covering how to raw-image a physical or removable
-disk when `wsl --mount` fails. A new file `toolbelt/DEPLOY-WINDOWS-MINIPC.md` MUST be created
+disk when `wsl --mount` fails. A new file `docs/howto/DEPLOY-WINDOWS-MINIPC.md` MUST be created
 with Windows miniPC deployment content. `tool-registry.md` MUST include rows for the 15 currently
 unregistered operator tools.
 
@@ -80,7 +80,7 @@ unregistered operator tools.
 
 #### Scenario: DEPLOY-WINDOWS-MINIPC.md exists and is registered
 
-- GIVEN toolbelt/DEPLOY-WINDOWS-MINIPC.md after the update
+- GIVEN docs/howto/DEPLOY-WINDOWS-MINIPC.md after the update
 - WHEN tool-registry.md is read
 - THEN it contains a row for DEPLOY-WINDOWS-MINIPC.md
 
