@@ -2883,6 +2883,12 @@ if [ "$rc" -eq 3 ] && [ -z "$(ran_of "$out")" ] && grep -qF "$NONE_LINE$sha): go
    && ! grep -qF AGGREGATE <<<"$out" && ! grep -qF 'Impacted: EMPTY' <<<"$out" && ! grep -qF 'Impacted: DEGRADED' <<<"$out" && [ "$lrc" -eq 3 ] && [ -z "$l" ]; then
   ok "impacted: a Go test-only diff nobody reads is Impacted: NONE, exit 3, nothing runs (--list-suites: empty list, exit 3)"
 else no "impacted none wrong: rc=$rc ran=$(ran_of "$out") lrc=$lrc l=[$l] out=[$(grep -E 'Impacted' <<<"$out" | tr '\n' '|')]"; fi
+# The kit gate (rsdd/internal/core/kitgate) counts this answer as a pass only when the line is the LAST thing the gate
+# command wrote and ends with these words: with the flags the pipeline's callers pass, nothing follows it and stdout is empty.
+so="$(bash "$w/run-all.sh" --impacted HEAD --prove-teeth -j 6 2>"$TMP/c40none.err")"; rc=$?; last="$(tail -n 1 "$TMP/c40none.err")"   # stderr outside the fixture tree: a new file there is a changed path
+if [ "$rc" -eq 3 ] && [ -z "$so" ] && [[ "$last" == "$NONE_LINE$sha): go-test-only — "*"; 0 suites ran: nothing passed and nothing failed" ]] && [ "$(tail -n 1 <<<"$out")" = "$last" ]; then
+  ok "impacted: the NONE line is the last line written (stdout empty), also under --prove-teeth -j 6: the form the kit gate reads"
+else no "impacted none last-line wrong: rc=$rc stdout=[$so] last=[$last]"; fi
 w="$(imp_tree c40noneout)"; imp_go "$w" 'b fixture extras reader of every Go test path'; imp_goedit "$w"
 out="$(bash "$w/run-all.sh" --impacted HEAD 2>&1)"; rc=$?; oall="$(bash "$w/run-all.sh" --impacted HEAD --tier all 2>&1)"; rcall=$?
 if [ "$rc" -eq 3 ] && [ -z "$(ran_of "$out")" ] && grep -qF "selected outside the tier: $IMPT/b.test.sh; 0 suites ran" <<<"$out" \
@@ -3231,7 +3237,8 @@ if [ "${1:-}" = "--prove-teeth" ]; then
       keep)    imp_edit "$t" alpha.sh; out="$(bash "$t/run-all.sh" --impacted HEAD --keep-tmp 2>&1)"; local kept; kept="$(sed -n 's/^TMPDIR kept: //p' <<<"$out")"
                if [ -n "$kept" ] && [ -f "$kept/impacted.txt" ]; then echo held; else echo "broken kept=[$kept]"; fi; [ -z "$kept" ] || rm -rf "$kept" ;;
       none)    imp_go "$t" && imp_goedit "$t"; out="$(bash "$t/run-all.sh" --impacted HEAD 2>&1)"; rc=$?
-               [ "$rc" -eq 3 ] && [ -z "$(ran_of "$out")" ] && grep -qF "$NONE_LINE" <<<"$out" && ! grep -qF AGGREGATE <<<"$out" && echo held || echo "broken rc=$rc ran=$(ran_of "$out")" ;;
+               [ "$rc" -eq 3 ] && [ -z "$(ran_of "$out")" ] && grep -qF "$NONE_LINE" <<<"$out" && ! grep -qF AGGREGATE <<<"$out" \
+                 && [[ "$(tail -n 1 <<<"$out")" == "$NONE_LINE"*"; 0 suites ran: nothing passed and nothing failed" ]] && echo held || echo "broken rc=$rc ran=$(ran_of "$out") last=$(tail -n 1 <<<"$out" | cut -c1-60)" ;;
       noneesc) stub "$t" 'Impacted: 0 of 4 suites' 'Reach: go-test-only — stub' 'Escalated to FULL: stub' 'Selected:'
                out="$(bash "$t/run-all.sh" --impacted HEAD 2>&1)"; rc=$?; ran="$(ran_of "$out")"
                [ "$rc" -eq 2 ] && [ -z "$ran" ] && grep -qF 'Impacted: DEGRADED' <<<"$out" && echo held || echo "broken rc=$rc ran=$ran" ;;
@@ -3264,6 +3271,8 @@ if [ "${1:-}" = "--prove-teeth" ]; then
   imp_tooth zero-check zero 's/( "\$_imp_n" -gt 0 || -n "\$_imp_reach" ) \]\] ||/( "$_imp_n" -ge 0 ) ]] ||/'
   imp_tooth none-state none 's/^      if \[\[ -n "\$_imp_reach" \]\]; then$/      if false; then/'
   imp_tooth none-exit none 's/^        exit 3$/        exit 0/'
+  imp_tooth none-last none '/SENTINEL-IMPACTED-NONE/,/^      fi$/s/^        exit 3$/        echo "run-all.sh: one more line" >\&2; exit 3/'
+  imp_tooth none-closing-words none 's/; 0 suites ran: nothing passed and nothing failed" >&2$/; 0 suites ran" >\&2/'
   imp_tooth none-reach-parse none 's/_imp_reach="\${_imp_l#Reach: }"/_imp_reach=""/'
   imp_tooth none-not-escalated noneesc 's/^  \[\[ "\$_imp_verdict" == "no" \]\] || _imp_reach=""$/  :/'
   imp_tooth unknown-suite unknown 's/^  \[\[ \${#_imp_unknown\[@\]} -eq 0 \]\] ||/  true ||/'
