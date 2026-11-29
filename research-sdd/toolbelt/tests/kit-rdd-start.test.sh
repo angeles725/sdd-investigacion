@@ -81,6 +81,10 @@ run_case() {
     refused) due_rules; kh_rule gentle-ai 'review start --cwd /x --contract*' 0 start-refused.json ;;
     refused-granted) due_rules; kh_rule gentle-ai 'review start --cwd /x --contract*' 0 consent.json
                      kh_rule gentle-ai 'review start --cwd /x --consent granted*' 0 start-refused.json ;;
+    toolarge) due_rules; kh_rule gentle-ai 'review start --cwd /x --contract*' 1 start-failure-budget.json ;;
+    toolarge-granted) due_rules; kh_rule gentle-ai 'review start --cwd /x --contract*' 0 consent.json
+                      kh_rule gentle-ai 'review start --cwd /x --consent granted*' 1 start-failure-budget.json ;;
+    failure-other) due_rules; kh_rule gentle-ai 'review start --cwd /x --contract*' 1 start-failure-other.json ;;
     notstart) kh_rule gentle-ai 'review assess*' 0 assess-due.json
               kh_rule gentle-ai 'review status*' 0 status-not-start.json ;;
     nogentle) kh_drop gentle-ai ;;
@@ -199,6 +203,35 @@ else no "refused START reported: rc=$RC out=[$OUT]"; fi
 run_case refused-granted "$SUT" --consent granted
 if [ "$RC" = 14 ] && [[ "$OUT" != *'kit-rdd-start: started'* ]]; then ok "a refused granted START -> rc 14, never reported as started"
 else no "refused granted START reported: rc=$RC out=[$OUT]"; fi
+
+# ---- kit issue #2870: a START the provider refused names the provider's own answer ----
+# The fixtures follow the published failure envelope (gentle-ai.review-integration.failure/v2: code, message).
+BUDGET="kit-rdd-start: rdd-too-large: lens_context_budget_exceeded: The candidate's complete reviewer evidence exceeds the native context budget, so no review authority was created; review this change as smaller candidates that each fit under it."
+HINT='kit-rdd-start: hint: deliver this change as smaller slices and review each one; a retry of the same candidate cannot succeed'
+run_case toolarge "$SUT"
+if [ "$RC" = 16 ] && grep -qxF -- "$BUDGET" <<<"$OUT" && grep -qxF -- "$HINT" <<<"$OUT" && [[ "$OUT" != *rdd-start-error* ]] \
+   && [[ "$OUT" != *'=None'* ]] && [ ! -e "$OUTF" ]; then
+  ok "a START refused for its size -> rc 16 rdd-too-large: the provider's code and message, the remedy hint, no output file"
+else no "size refusal: rc=$RC out=[$OUT]"; fi
+run_case toolarge-granted "$SUT" --consent granted
+if [ "$RC" = 16 ] && grep -qxF -- "$BUDGET" <<<"$OUT" && [ "$(grep -c -- '--consent granted' <<<"$CALLS")" = 1 ] && [ ! -e "$OUTF" ]; then
+  ok "a granted START refused for its size -> rc 16 rdd-too-large (the granted invocation ran once)"
+else no "granted size refusal: rc=$RC out=[$OUT] calls=[$CALLS]"; fi
+run_case failure-other "$SUT"
+if [ "$RC" = 14 ] && grep -qxF 'kit-rdd-start: rdd-start-error: START did not start a review (reason=gate_scope_changed): The review delivery gate denied the current target.' <<<"$OUT" \
+   && [[ "$OUT" != *rdd-too-large* ]]; then
+  ok "any other failure envelope -> rc 14 rdd-start-error naming the provider's code and message (never 'None')"
+else no "other failure envelope: rc=$RC out=[$OUT]"; fi
+run_case refused "$SUT"
+if [ "$RC" = 14 ] && grep -qxF 'kit-rdd-start: rdd-start-error: START did not start a review (action=refused reason=managed_assets_outdated)' <<<"$OUT"; then
+  ok "the older refused answer (action, reason_code) keeps its line and rc 14"
+else no "older refused answer: rc=$RC out=[$OUT]"; fi
+GOFIX="$TB/../rsdd/internal/maint/testdata/rdd-start"
+if [ ! -d "$GOFIX" ]; then no "the Go tests' refusal fixtures are absent: $GOFIX"
+elif cmp -s "$HERE/fixtures/kit-pr-pipeline/start-failure-budget.json" "$GOFIX/start-failure-budget.json" \
+     && cmp -s "$HERE/fixtures/kit-pr-pipeline/start-failure-other.json" "$GOFIX/start-failure-other.json"; then
+  ok "the refusal fixtures of this suite and of the Go tests are the same bytes"
+else no "refusal fixtures drifted between fixtures/kit-pr-pipeline and $GOFIX"; fi
 
 # The shim's own failure (lib/rsdd-exec.sh missing) is the kit's degraded state, rc 3, never 2 (the usage code).
 mkdir -p "$TMP/orphan/maint" && cp "$SUT" "$TMP/orphan/maint/kit-rdd-start.sh"

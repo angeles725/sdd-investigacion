@@ -16,3 +16,19 @@
   selection is printed. `--audit` also exits 1 on `AUDIT dead reach glob in impact-blindspot.txt: <glob> (<suite>)`, a reach
   glob that matches no file (it would silently never select its suite). Continuation: install the missing
   tool, fix the ref or the manifest, then re-run; never read an empty selection as "nothing is impacted".
+- `Reach: go-test-only — every changed path (N) is a Go test-only path of research-sdd/rsdd (not in the rsdd source
+  hash, not embedded): the always-run set (K) is not added` (`tests/suite-impact.sh`, kit issue #2918; a report line,
+  exit 0): the ONE case where the selection may be empty and is still an answer. The report then prints `Impacted: 0 of
+  M suites` and an empty `Selected:` list; `--format list` prints nothing on stdout and
+  `suite-impact: no toolbelt suite reached: go-test-only — ...` on stderr. Related report lines, none degraded:
+  `Go test-only: N changed path(s) placed by the suites that read them`; `Go embedded: N changed path(s) look test-only
+  but a non-test Go file embeds them (//go:embed): placed as kit content`; `Go test-only rule: off (no impact-gotest.txt
+  in <dir>): N path(s) placed as kit content` (the manifest directory does not carry the reader list, so the paths
+  escalate as before). Escalations of the same rule: `a non-suite file reads the changed Go test-only path <path>:
+  <file>`; `impact-gotest.txt is incomplete: <suite> names testdata or _test.go without a rsdd/ path (list it)` and
+  `impact-gotest.txt has a dead reach glob: <glob> (<suite>)` (an incomplete reader list never narrows a selection); and,
+  for a `.github` file outside `workflows/`, `actions/` and `scripts/`, `a non-suite file names the changed repository
+  metadata file <path>: <file>`. `--audit` also exits 1 on `AUDIT dead reach glob in impact-gotest.txt:
+  <glob> (<suite>)` and on `AUDIT missing from impact-gotest.txt: <suite> (names testdata or _test.go without a rsdd/
+  path)`; `reach=none` outside `impact-gotest.txt` is an INVALID manifest line. Any other empty selection is still
+  `degraded: suite-impact: empty selection`.

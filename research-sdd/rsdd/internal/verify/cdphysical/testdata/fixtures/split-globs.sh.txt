@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# a semicolon-separated line whose second statement's comment-adjacent text holds glob chars
+here="$(cd "$(dirname "$0")" && pwd)"; KIT="$(cd "$here/.." && pwd)" # matches *.txt or [ab]*

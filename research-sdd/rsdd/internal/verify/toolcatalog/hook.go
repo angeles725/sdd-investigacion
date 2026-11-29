@@ -17,7 +17,8 @@ import (
 // It runs the check in process and prints the SessionStart envelope: a declared-clean sentinel when every logged
 // tool is cataloged, nothing on an empty log, a COMPACT drift report otherwise (kit issue #1816; --full keeps the
 // per-tool WARN lines). Like the script it always exits 0: a hook never fails the session. Every could-not-run
-// context goes through hookenv.FailureContext (kit issue #2631).
+// context goes through hookenv.FailureContext (kit issue #2631) and the compact drift report through the same
+// hookenv.Cap (kit issue #2773), so the hook never prints more than hookenv.FailureCap unless --full asks for it.
 
 // hookCheck is the check the hook runs: the real one, or a stand-in in a test.
 type hookCheck func(dir string, l locale, out, errw io.Writer) int

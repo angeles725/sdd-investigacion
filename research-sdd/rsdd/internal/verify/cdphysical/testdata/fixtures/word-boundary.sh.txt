@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+K="$(cd "$(dirname "$0")" && pwd)"
+KX="/unrelated/path"
+OTHER="$(cd "$KX/.." && pwd)"

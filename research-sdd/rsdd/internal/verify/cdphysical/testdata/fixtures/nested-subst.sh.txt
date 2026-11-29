@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+KIT="$(cd "$(cd -P "$(dirname "$0")"; pwd)/.."; pwd)"
+KIT2="$(cd -P "$(cd "$(dirname "$0")"; pwd)/.."; pwd)"

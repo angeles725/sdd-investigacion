@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+KIT="$(cd "$(dirname "$0")/.."; pwd)"; echo first
+A=1; KIT2="$(cd "$(dirname "$0")/.."; pwd)"; B=2
+A=1; KIT3="$(cd "$(dirname "$0")/.."; pwd)"

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+K="$(cd "$(echo "$(dirname "$0")/..")" && pwd)"
+K2="$(cd -P "$(echo "$(dirname "$0")/..")" && pwd)"
