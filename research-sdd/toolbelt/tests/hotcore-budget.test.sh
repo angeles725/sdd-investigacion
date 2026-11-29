@@ -159,8 +159,17 @@ LOOP_SIT_END='2. $KIT/TARGETS.md'
 # headroom over the 85929-byte measurement, and — mirroring the line budget's
 # reasoning — below the ~101 KB (~103400 bytes) the same 2026-09-23 audit
 # measured for the same historical HOT-CORE.
-HOTCORE_BUDGET_LINES=920
-HOTCORE_BUDGET_BYTES=100000
+#
+# Doctrine diet (kit issue #2204, decision D7: shrink the always-read core toward
+# 40000 characters; the budget only ever goes DOWN, in the same PR as the text). Slice 1
+# moved rationale, measured-incident notes and worked examples out of §3, §8 and §11
+# into docs/doctrine/METHODOLOGY-RATIONALE.md (rule sentences stayed, each moved block
+# left a `[why:KEY]` tag). Measured 841 lines / 87250 bytes on 2026-11-29 at 07ef9dee
+# plus slice 1 (905 lines / 95024 bytes before it). The budgets below are that
+# measurement plus under 5%: 880 lines (+4.6%) and 91000 bytes (+4.3%). Each later
+# slice lowers them again; never raise them to fit new HOT-CORE text.
+HOTCORE_BUDGET_LINES=880
+HOTCORE_BUDGET_BYTES=91000
 
 # =============================================================================
 # Parsers (shared by both the real checks and their teeth)
