@@ -3,6 +3,7 @@ package fetchdoc
 import (
 	"bytes"
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/core/srcregistry"
@@ -22,7 +23,11 @@ func (x *exe) register(sdir, dest, kind, origin, sha string) int {
 		appendRow = srcregistry.Append
 	}
 	if err := appendRow(sdir, row); err != nil {
-		x.printf("fetch-doc: cannot update %s: %v\n", srcregistry.SourcesFile, err)
+		if errors.Is(err, srcregistry.ErrBusy) {
+			x.printf("fetch-doc: BUSY: %v; the row was not written\n", err)
+		} else {
+			x.printf("fetch-doc: cannot update %s: %v\n", srcregistry.SourcesFile, err)
+		}
 		x.dropInstalled(dest, sha)
 		return exitFailure
 	}

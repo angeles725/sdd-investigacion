@@ -132,3 +132,40 @@ func TestRegistryWriteFailureAfterReplaceKeepsTheArchivedBytesRegistered(t *test
 		t.Errorf("the old bytes must stay registered under %s: %q\n%s", versioned, b, md)
 	}
 }
+
+// What stands at the path after the failed write decides what the undo does: a symlink (not a regular file, so not
+// what this run installed) stays and is named; a file another run already removed needs nothing.
+func TestRegistryWriteFailureWhenThePathIsNoLongerOurFile(t *testing.T) {
+	for _, m := range regModes() {
+		for _, c := range []struct {
+			name, want string
+			swap       func(dest string) error
+		}{
+			{"symlink", "left in place", func(dest string) error {
+				if err := os.Remove(dest); err != nil {
+					return err
+				}
+				return os.Symlink("/nonexistent/elsewhere", dest)
+			}},
+			{"gone", "is already gone", os.Remove},
+		} {
+			t.Run(m.name+"/"+c.name, func(t *testing.T) {
+				w := newWorld(t, curlWget...)
+				dest := w.path(m.rel)
+				w.deps = func(d *Deps) {
+					d.Append = func(string, string) error {
+						if err := c.swap(dest); err != nil {
+							t.Fatal(err)
+						}
+						return errBoom
+					}
+				}
+				got := w.goRun(m.args(w)...)
+				_, lerr := os.Lstat(dest)
+				if got.rc != exitFailure || !strings.Contains(got.err, c.want) || (c.name == "symlink") != (lerr == nil) {
+					t.Errorf("rc=%d lstat=%v err=%q: want %q", got.rc, lerr, got.err, c.want)
+				}
+			})
+		}
+	}
+}
