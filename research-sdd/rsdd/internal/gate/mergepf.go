@@ -32,59 +32,6 @@ type pfScan struct {
 	unsup  string
 }
 
-// pfStrip is the awk strip(): a trailing ` # comment`, surrounding blanks, then one pair of surrounding quotes.
-func pfStrip(v string) string {
-	for i := 0; i < len(v); i++ {
-		if v[i] != ' ' && v[i] != '\t' {
-			continue
-		}
-		j := i
-		for j < len(v) && (v[j] == ' ' || v[j] == '\t') {
-			j++
-		}
-		if j < len(v) && v[j] == '#' {
-			v = v[:i]
-			break
-		}
-	}
-	v = strings.TrimLeft(v, " \t")
-	v = strings.TrimRight(v, " \t")
-	if len(v) >= 2 && ((v[0] == '"' && v[len(v)-1] == '"') || (v[0] == '\'' && v[len(v)-1] == '\'')) {
-		v = v[1 : len(v)-1]
-	}
-	return v
-}
-
-// afterColon is awk's sub(/^[^:]*:/, "", s): the text after the first colon, s itself without one.
-func afterColon(s string) string {
-	if i := strings.IndexByte(s, ':'); i >= 0 {
-		return s[i+1:]
-	}
-	return s
-}
-
-// beforeColon is awk's sub(/:.*/, "", s).
-func beforeColon(s string) string {
-	if i := strings.IndexByte(s, ':'); i >= 0 {
-		return s[:i]
-	}
-	return s
-}
-
-// pfJobKey is `line ~ /^[A-Za-z0-9_-]+:/`.
-func pfJobKey(line string) bool {
-	i := 0
-	for i < len(line) {
-		c := line[i]
-		if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-' {
-			i++
-			continue
-		}
-		break
-	}
-	return i > 0 && i < len(line) && line[i] == ':'
-}
-
 // pfScanWorkflow runs CI_WF_AWK over the workflow text src for the job check name chk.
 func pfScanWorkflow(src, chk string) pfScan {
 	var sc pfScan
@@ -186,18 +133,25 @@ func pfScanWorkflow(src, chk string) pfScan {
 				name[id] = id
 				ids = append(ids, id)
 				cur, cind = id, 0
+				if pfBare(line[len(id)+1:]) != "" {
+					unsup(pfJobNote(id))
+				}
 				continue
 			}
 			if cur != "" {
 				if cind == 0 {
 					cind = ind
 				}
-				if ind == cind && strings.HasPrefix(line, "name:") {
-					v := pfStrip(line[5:])
-					if v == "" || strings.Contains(v, "${{") || strings.ContainsAny(v[:1], ">|&*!") {
-						unsup("job name shape of " + cur)
-					} else {
-						name[cur] = v
+				if ind == cind {
+					switch kind, rv := pfBodyKey(line); kind {
+					case pfKeyOdd:
+						unsup(pfJobNote(cur))
+					case pfKeyName:
+						if n, ok := pfJobName(cur, rv); ok {
+							name[cur] = n
+						} else {
+							unsup(pfJobNote(cur))
+						}
 					}
 				}
 			}
