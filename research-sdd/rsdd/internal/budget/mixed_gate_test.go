@@ -15,12 +15,12 @@ import (
 // `rsdd budget session <repo root>` and this file is replaced when it moves.
 const normalFixture = "testdata/session-normal-2026-11-29.txt"
 
-// The figures of that reading, by hand. Normal total 5889 = 2162 + 672 + 594 + 1155 + 447 + 308 + 326 + 225.
+// The figures of that reading, by hand. Normal total 5666 = 1939 + 672 + 594 + 1155 + 447 + 308 + 326 + 225.
 const (
 	// One hook failing: the smallest normal context (verify-skill-drift-hook, 225) costs the most.
-	frozenOneFail = 5889 - 225 + 800
-	// Any subset failing: the two hooks over the cap print normally and the six others fail.
-	frozenAnySubset = 2162 + 1155 + 6*800
+	frozenOneFail = 5666 - 225 + 800
+	// Any subset failing: the two hooks over the cap print normally and the six others fail. 106 under the limit.
+	frozenAnySubset = 1939 + 1155 + 6*800
 )
 
 // readFixture returns the fixture's hooks in file order and their sizes.
@@ -127,18 +127,12 @@ func TestMixedGateOnFrozenFixture(t *testing.T) {
 		t.Errorf("one-fail worst case is %d (source %s): it must be under the %d budget, and %d on this reading",
 			worst.oneFail, worst.oneFailSrc, sessionCap, frozenOneFail)
 	}
-	// 3. Any subset failing: OVER the budget on this reading, 117 over the limit. That is named debt, owned by the per-hook share
-	//    on the normal path (item 3 of kit issue #2756, which needs the hook-context cap of core/hookenv). The figure
-	//    is pinned so the debt can neither grow nor be paid silently.
-	switch {
-	case worst.total < sessionCap:
-		t.Errorf("stale debt: the any-subset mixed worst case is %d, under the %d budget. Delete this debt branch and assert `worst.total < sessionCap`",
-			worst.total, sessionCap)
-	case worst.total != frozenAnySubset:
-		t.Errorf("the any-subset mixed worst case moved from the pinned debt %d to %d (source %s) without its figures being derived again",
-			frozenAnySubset, worst.total, worst.totalSrc)
-	default:
-		t.Logf("named debt (kit issue #2756, item 3): any-subset mixed worst case %d, %d over the %d limit; one-fail %d; %d hooks",
-			worst.total, worst.total-sessionCap, sessionCap, worst.oneFail, len(all))
+	// 3. Any subset failing: under the budget too. It was 8,117 until sweep-retros-hook printed its advice block as
+	//    one line. The reading leaves little room, and a normal context has no maximum: this is a gate on a dated
+	//    reading, the bound itself needs a share on each hook's normal path (item 3 of kit issue #2756).
+	if worst.total >= sessionCap || worst.total != frozenAnySubset {
+		t.Errorf("any-subset mixed worst case is %d (source %s): it must be under the %d budget, and %d on this reading",
+			worst.total, worst.totalSrc, sessionCap, frozenAnySubset)
 	}
+	t.Logf("%d hooks: one-fail worst %d, any-subset mixed worst %d, %d under the %d limit", len(all), worst.oneFail, worst.total, sessionCap-worst.total, sessionCap)
 }
