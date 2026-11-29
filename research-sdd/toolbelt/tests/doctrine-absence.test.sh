@@ -3,9 +3,12 @@
 #
 # Root class: a wording fix lands in one doctrine file while others keep the contradicted text. This suite
 # walks the live-doctrine scope (CLAUDE.md, research-sdd/*.md, research-sdd/templates, research-sdd/skills,
-# research-sdd/profiles, research-sdd/toolbelt/*.md, research-sdd/docs/howto/*.md) against
+# research-sdd/profiles, research-sdd/toolbelt/*.md, research-sdd/docs/howto/*.md,
+# research-sdd/docs/doctrine/*.md) against
 # tests/retired-phrases.txt and fails on any hit. The how-to documents moved from toolbelt/ to docs/howto/
-# (kit issue #2935) and stay in the walk; the rest of research-sdd/docs/ is provenance, out of scope.
+# (kit issue #2935) and stay in the walk. docs/doctrine/ holds the rationale moved out of METHODOLOGY.md by the
+# doctrine diet (kit issue #2204); it is walked so a retired phrase inside moved text is still caught. The rest of
+# research-sdd/docs/ is provenance, out of scope.
 #
 # The walk is the SUT of this file and is also exposed as a mode, so the teeth can mutate a copy of it:
 #   doctrine-absence.test.sh --walk ROOT LIST     print one line per finding, exit 0 clean · 1 hit · 2 degraded
@@ -66,7 +69,7 @@ walk() {
   local spec dir depth f ftmp frc
   ftmp="$(mktemp)" || { echo "DEGRADED scope-find-error: mktemp failed"; return 2; }
   if [ -f "$root/CLAUDE.md" ]; then files+=("CLAUDE.md"); else echo "NOTE scope-absent CLAUDE.md"; fi
-  for spec in research-sdd:1 research-sdd/templates:99 research-sdd/skills:99 research-sdd/profiles:99 research-sdd/toolbelt:1 research-sdd/docs/howto:1; do
+  for spec in research-sdd:1 research-sdd/templates:99 research-sdd/skills:99 research-sdd/profiles:99 research-sdd/toolbelt:1 research-sdd/docs/howto:1 research-sdd/docs/doctrine:1; do
     dir="${spec%%:*}"; depth="${spec##*:}"
     if [ ! -d "$root/$dir" ]; then echo "NOTE scope-absent $dir"; continue; fi
     # find runs to a temp file (not inside a pipe) so its exit status is observed: an untraversable scope
@@ -133,7 +136,7 @@ TAB=$'\t'
 mkroot() { # mkroot NAME -> prints dir with the full scope skeleton (clean files)
   local r="$WORK/$1"
   mkdir -p "$r/research-sdd/templates/sub" "$r/research-sdd/skills/s1/deep" "$r/research-sdd/profiles" \
-           "$r/research-sdd/toolbelt/nested" "$r/research-sdd/docs/howto/nested" "$r/retros"
+           "$r/research-sdd/toolbelt/nested" "$r/research-sdd/docs/howto/nested" "$r/research-sdd/docs/doctrine/nested" "$r/retros"
   printf 'clean\n' > "$r/CLAUDE.md"
   printf 'clean\n' > "$r/research-sdd/METHODOLOGY.md"
   printf 'clean\n' > "$r/research-sdd/templates/sub/t.md"
@@ -141,6 +144,7 @@ mkroot() { # mkroot NAME -> prints dir with the full scope skeleton (clean files
   printf 'clean\n' > "$r/research-sdd/profiles/p.md"
   printf 'clean\n' > "$r/research-sdd/toolbelt/tool.v1.md"
   printf 'clean\n' > "$r/research-sdd/docs/howto/h.md"
+  printf 'clean\n' > "$r/research-sdd/docs/doctrine/d.md"
   printf '%s\n' "$r"
 }
 put() { printf '%s\n' "$2" >> "$1"; } # put FILE LINE
@@ -158,8 +162,8 @@ if [ "${nph:-0}" -gt 0 ]; then ok "live walk loaded phrases (phrases > 0)" "phra
 # ---------- 2. clean fixture
 R="$(mkroot clean)"; L="$WORK/list.txt"; mklist "$L" "# c\nfoo bar${TAB}reason\n"
 out="$(runw "$R" "$L")"; rc=$?
-if [ "$rc" -eq 0 ] && grep -qF 'files-read=7 phrases=1 hits=0 waived=0' <<<"$out"; then
-  ok "clean fixture: rc 0, files-read=7 (every scope location counted)"
+if [ "$rc" -eq 0 ] && grep -qF 'files-read=8 phrases=1 hits=0 waived=0' <<<"$out"; then
+  ok "clean fixture: rc 0, files-read=8 (every scope location counted)"
 else no "clean fixture" "rc=$rc out=$out"; fi
 
 # ---------- 3. a hit in EVERY scope location is reported with file:line
@@ -171,10 +175,11 @@ put "$R/research-sdd/skills/s1/deep/SKILL.md" "foo bar"
 put "$R/research-sdd/profiles/p.md" "foo bar"
 put "$R/research-sdd/toolbelt/tool.v1.md" "foo bar"
 put "$R/research-sdd/docs/howto/h.md" "foo bar"
+put "$R/research-sdd/docs/doctrine/d.md" "foo bar"
 out="$(runw "$R" "$L")"; rc=$?
 miss=""
 for f in CLAUDE.md:2 research-sdd/METHODOLOGY.md:2 research-sdd/templates/sub/t.md:2 research-sdd/skills/s1/deep/SKILL.md:2 \
-         research-sdd/profiles/p.md:2 research-sdd/toolbelt/tool.v1.md:2 research-sdd/docs/howto/h.md:2; do
+         research-sdd/profiles/p.md:2 research-sdd/toolbelt/tool.v1.md:2 research-sdd/docs/howto/h.md:2 research-sdd/docs/doctrine/d.md:2; do
   grep -qxF "RETIRED $f foo bar" <<<"$out" || miss="$miss $f"
 done
 if [ "$rc" -eq 1 ] && [ -z "$miss" ]; then ok "hit in every scope location: rc 1 + RETIRED file:line phrase"; else no "scope hits" "rc=$rc missing=$miss out=$out"; fi
@@ -186,8 +191,9 @@ printf 'foo bar\n' > "$R/research-sdd/toolbelt/nested/deep.md"
 printf 'foo bar\n' > "$R/research-sdd/toolbelt/note.txt"
 printf 'foo bar\n' > "$R/research-sdd/docs/provenance.md"
 printf 'foo bar\n' > "$R/research-sdd/docs/howto/nested/deep.md"
+printf 'foo bar\n' > "$R/research-sdd/docs/doctrine/nested/deep.md"
 out="$(runw "$R" "$L")"; rc=$?
-if [ "$rc" -eq 0 ] && grep -qF 'files-read=7 phrases=1 hits=0' <<<"$out"; then ok "retros/, toolbelt/nested/, docs/*.md, docs/howto/nested/, non-md are out of scope (rc 0)"; else no "out-of-scope walk" "rc=$rc out=$out"; fi
+if [ "$rc" -eq 0 ] && grep -qF 'files-read=8 phrases=1 hits=0' <<<"$out"; then ok "retros/, toolbelt/nested/, docs/*.md, docs/howto/nested/, docs/doctrine/nested/, non-md are out of scope (rc 0)"; else no "out-of-scope walk" "rc=$rc out=$out"; fi
 
 # ---------- 5. degraded states are typed and fail (absent / empty / invalid / no files)
 out="$(runw "$R" "$WORK/nope.txt")"; rc=$?
@@ -345,6 +351,9 @@ if [ "${1:-}" = "--prove-teeth" ]; then
 
   echo "-- teeth: docs/howto must stay in scope (kit issue #2935) --"
   tooth scope-howto 1 1 's|research-sdd/docs/howto:1||' 'RETIRED research-sdd/docs/howto/h.md:2 foo bar' 'RETIRED research-sdd/docs/howto/h.md:2 foo bar' -- bash @SUT@ --walk "$TH" "$TL"
+
+  echo "-- teeth: docs/doctrine must stay in scope (kit issue #2204) --"
+  tooth scope-doctrine 1 1 's|research-sdd/docs/doctrine:1||' 'RETIRED research-sdd/docs/doctrine/d.md:2 foo bar' 'RETIRED research-sdd/docs/doctrine/d.md:2 foo bar' -- bash @SUT@ --walk "$TH" "$TL"
 
   echo "-- teeth: could-not-run states (kit issue #1718) --"
   if [ "$UNREAD_SKIP" -eq 1 ]; then

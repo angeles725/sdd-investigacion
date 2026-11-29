@@ -999,7 +999,7 @@ other typed states are not covered by the footer); look the code up there before
 The loop stops on the FIRST of these (primary first):
 
 1. **Read-only investigable set exhausted (PRIMARY — this is the one that actually fires).** Each
-   iteration MUST classify every open gap into one of THREE buckets (not two — lesson from logosoft):
+   iteration MUST classify every open gap into one of THREE buckets (not two [why:s8-three-buckets]):
    - **read-only-investigable** — answerable by static decompile/reading. The STATIC loop attacks these.
    - **requires-execution** — needs compiling/running a PoC, a round-trip diff, etc. NOT read-only →
      belongs to a separate build phase, NOT the static loop. Do NOT count these as investigable.
@@ -1011,8 +1011,7 @@ The loop stops on the FIRST of these (primary first):
 **Static+live gap-split rule.** When a single gap has BOTH a static-readable component AND a live/execution
 component, SPLIT it into TWO backlog entries at seeding time: one for the static half (read-only-investigable
 — close it in the current loop) and one for the live half (requires-execution → §19). Do NOT leave the whole
-gap as `requires-execution` or `blocked-on-live` because one half needs execution: an unsplit gap loses its
-static work permanently when the loop exits.
+gap as `requires-execution` or `blocked-on-live` because one half needs execution: [why:s8-gap-split]
 
 **`tried:` clause for blocked entries (including absence-closure candidates).** A blocked gap entry — including one headed for closure by proven absence — must
 carry a `tried:` field — the alternatives enumerated and the measurement that ruled each one out.
@@ -1020,10 +1019,8 @@ carry a `tried:` field — the alternatives enumerated and the measurement that 
 with no `tried:` is an unfinished gap: it bounds one path, not the question. This obligation governs the
 entry while it is in the `- name — needs:` (pre-closure) form. When a gap closes by proven absence it
 exits that form — transformed to a non-bullet prose note (never a `- … needs:` line), or removed — so `derive_blocked` no
-longer counts it; it belongs to `gaps_closed`, not `blocked_open` (exactly one term of the coverage
-identity). The closing block preserves the scope/method/count evidence and is the durable closure
-record; `derive_missing_tried` (P23) is `needs:`-anchored and WARN-only, so no pre-closure enforcement
-is lost. [why:s8-backlog-rarely-empties]
+longer counts it; it belongs to `gaps_closed`, not `blocked_open`. The closing block preserves the scope/method/count evidence and is the durable closure
+record. [why:s8-backlog-rarely-empties]
 
 **`blocked-by-design` vs `blocked-on-live-arrival`.** Two sub-types of `blocked` carry different resolutions:
 - **`blocked-by-design`**: the target has NO remote/live surface by design — an air-gapped kiosk, a device
@@ -1060,7 +1057,7 @@ the gap with the cheaper tool's answer. [why:s8-long-analysis]
 **Saturation is a soft REVIEW prompt, not a fourth STOP criterion.** [why:s8-saturation-prompt] `research-sdd-status.sh` surfaces this from the `## Iteration history` "New gaps uncovered" column:
 when the LAST 3 numeric iterations net EXACTLY 0 new gaps it reports `saturation : SATURATED (review)` in
 the default status report. This is INFORMATIONAL only — it does NOT auto-STOP, change exit codes, or alter
-`--next`; it complements the §8 STOP decision by flagging a diminishing-returns subject for human/agent review.
+`--next`.
 On a mature corpus, saturation + a deliberate APPLICATION PIVOT — auditing project modules against the corpus,
 synthesizing a security map, or handing findings to a build session — is a legitimate terminal SUPERIOR to a
 thin re-derivation of already-covered ground. When the status report shows saturation and the marginal value
@@ -1101,8 +1098,7 @@ PROMPT-LOOP §DELEGATE.)
 **Identity negatives ≠ feature absence (external-URL sweeps).** Proven-absence closes a gap by showing a
 feature is missing from a confirmed IN-SCOPE subject. A case-study/showcase sweep over user-supplied external
 URLs produces DIFFERENT outcomes that are NOT that, and each must be labeled honestly rather than forced into
-proven-absence: (a) a target CONFIRMED NOT the subject library (a genuine IDENTITY negative — cite it, e.g.
-no `three` dependency, a different renderer stack); (b) INCONCLUSIVE-but-leaning-not (investigated honestly,
+proven-absence: (a) a target CONFIRMED NOT the subject library (a genuine IDENTITY negative — cite it [why:s8-identity-examples]); (b) INCONCLUSIVE-but-leaning-not (investigated honestly,
 evidence insufficient either way — say so; do NOT upgrade it to a proven negative); (c) a URL serving
 UNRELATED content (apparent slug reuse — a data-quality flag on the INPUT LIST itself, not a finding about
 the subject). These close the gap row with an honest verdict about identity/input-quality, not about a
@@ -1116,8 +1112,7 @@ needs**, and the Tools Report (`toolbelt/INSTALLED-TOOLS.md`).
 
 **Pre-stop artifact audit: check for uncited decompiler dumps before honoring `investigable=0`.**
 Before honoring a STOP or `investigable=0` declaration, check `$TARGET/tools/` and `$CORPUS/audits/`
-for decompiler dump files not cited in any corpus block. An uncited dump is body-grade evidence that
-was acquired but never captured — a false-negative exhaustion signal. If any uncited dump covers a gap
+for decompiler dump files not cited in any corpus block. [why:s8-pre-stop-dump] If any uncited dump covers a gap
 with no block-level body evidence, the STOP MUST NOT be honored: produce the missing block, then
 recheck. This check is mandatory even when the dump was produced by a prior session or agent run; the
 file's age does not make it cited.
@@ -1131,7 +1126,7 @@ counted). **Instrument:** `toolbelt/coverage-map.sh` (kit issue #421) implements
 
 **A unit counts as CITED only when one of its unambiguous file basenames appears in a block as an extension-bearing token (`<basename>.<ext>`, word-bounded, case-sensitive) or inside a path token; a bare class or file stem in prose is never a citation** (§3 citations are `file:line`). [why:s8-cited-basename]
 
-**The coverage universe is DECLARED, never inferred.** Units outside the research question (bundled third-party libraries such as commonsIo, hsqldb, qpid) are listed in a `coverage-exclude.txt` at the corpus root, one glob per line; the instrument prints `excluded by declaration: N unit(s)` every run. A hidden default exclusion list would be an inferred universe. The tool never writes `coverage-exclude.txt` (propose-never-apply); the top-N uncited list is what makes an operator see a vendor bundle and declare it out-of-scope.
+**The coverage universe is DECLARED, never inferred.** Units outside the research question are listed in a `coverage-exclude.txt` at the corpus root, one glob per line; the instrument prints `excluded by declaration: N unit(s)` every run. [why:s8-coverage-universe] The tool never writes `coverage-exclude.txt` (propose-never-apply); the top-N uncited list is what makes an operator see a vendor bundle and declare it out-of-scope.
 
 **Gap counters are NOT mutually exclusive — a single gap can satisfy multiple counters simultaneously.**
 [why:s8-counters] When reading the status envelope, do not add these counters to
@@ -1143,25 +1138,20 @@ blocked, and requires-execution entries) as the relevant forward-work count.
 **PAUSED (budget-cap) ≠ STOPPED (exhaustion).** Distinguish the two in RESEARCH-STATE vocabulary. A halt on
 the budget-cap safety-net (criterion 3) while read-only-investigable gaps are STILL open is a PAUSE, not a
 genuine STOP — word it "PAUSED (budget cap; N gaps still investigable)", never "STOPPED", so a future reader
-does not mistake a budget pause for real completion. The §18 retro MUST fire whenever any research file changed (RETRO CHECKPOINT EXIT CONDITION — mandatory on any pause, not optional). The §8 focus-closing synthesis MAY still fire — a run worth pausing is usually worth consolidating.
+does not mistake a budget pause for real completion. The §18 retro MUST fire whenever any research file changed (RETRO CHECKPOINT EXIT CONDITION — mandatory on any pause, not optional). The §8 focus-closing synthesis MAY still fire.
 The report must LABEL the halt as a pause and list the still-investigable gaps as the resume point.
-Resuming a pause needs no new authorization (the gaps were already queued); that is lighter than "Reopening
-a STOPPED loop" below, which reopens a genuinely-exhausted focus for a NEW question.
+Resuming a pause needs no new authorization (the gaps were already queued) [why:s8-paused-budget].
 
-**OPERATOR-DIRECTED PAUSE is a named pause type.** When a loop is halted by an explicit operator instruction — not by a budget cap and not by exhaustion — record the state as `PAUSED (operator-directed)` in RESEARCH-STATE, distinct from `PAUSED (budget cap; N gaps still investigable)`. The RETRO CHECKPOINT EXIT CONDITION (PROMPT-LOOP step 7 STOPPING → RETRO CHECKPOINT) is mandatory whenever any research file changed; it applies on an operator-directed pause exactly as on a budget-cap pause. PROMPT-LOOP step 7 (STOPPING → RETRO CHECKPOINT) carries the loop-step mirror of this rule and defers to this §8 rule for the `PAUSED (operator-directed)` label. [why:s8-paused-operator] A resume order is declared with `next_session_queue` (§16 "Declared resume queue").
+**OPERATOR-DIRECTED PAUSE is a named pause type.** When a loop is halted by an explicit operator instruction — not by a budget cap and not by exhaustion — record the state as `PAUSED (operator-directed)` in RESEARCH-STATE, distinct from `PAUSED (budget cap; N gaps still investigable)`. The RETRO CHECKPOINT EXIT CONDITION (PROMPT-LOOP step 7 STOPPING → RETRO CHECKPOINT) is mandatory whenever any research file changed; it applies on an operator-directed pause exactly as on a budget-cap pause. [why:s8-paused-operator] A resume order is declared with `next_session_queue` (§16 "Declared resume queue").
 
-**Two execution modes.** The NORMAL CYCLE runs under either: **self-paced** (`/loop`, no human present —
-the loop agent drives, self-reschedules, and delegates only each gap's heavy sweep) or **orchestrated** (a
-human present — the driver chains one sub-agent per iteration and delegates the WHOLE iteration: decompile +
-write + self-verify + commit, keeping its own context near-empty across many blocks). Both keep the driver
+**Two execution modes.** The NORMAL CYCLE runs under either: **self-paced** or **orchestrated** [why:s8-two-modes]. Both keep the driver
 context-lean; both set the delegated `model` by cognitive demand and never re-verify a block with
 orchestrator Bash (§11). PROMPT-LOOP "Two execution modes" has the operational detail.
 
 **Continuation is the default; stopping is the exception.** The loop agent DRIVES its own iterations — under dynamic self-paced mode it reschedules itself; under fixed-interval mode the harness re-fires it; under orchestrated mode the driver re-invokes it. After each iteration, if none of the criteria above fired, it MUST continue the next gap per mode; the per-iteration report is a checkpoint, not a hand-off. Halting after a single block is a bug (the LOOP CONTINUATION rule was skipped), not a valid stop.
 
 **Reschedule cadence.** The next gap is ready work, not an idle poll — reschedule at the ~60s floor, not
-the 1200-1800s idle default. Short delays keep the prompt cache warm (≤300s), so continuous iterations run
-cheaper and faster. Stretch the delay ONLY when genuinely blocked waiting on something external.
+the 1200-1800s idle default. [why:s8-reschedule] Stretch the delay ONLY when genuinely blocked waiting on something external.
 
 **Delegate heavy sweeps for loop longevity.** To survive dozens of
 iterations, the driver must stay context-lean: any gap needing more than ~3-4 files/classes read or
@@ -1169,8 +1159,7 @@ decompiled is delegated to a sub-agent that returns only cited findings, never r
 reads stay inline. [why:s8-delegate-heavy]
 
 **Match the delegated model to the sweep (efficiency, not token-saving).** The tier is proportional to the
-sweep's cognitive demand — the same principle SDD encodes as a per-phase table, applied here as a
-task-type heuristic (the loop is one repeated role, not a fixed pipeline). Mechanical extraction
+sweep's cognitive demand [why:s8-model-principle]. Mechanical extraction
 (enumerate/locate/grep-and-cite) → `haiku`; structural comprehension (reconstruct a subsystem across N
 classes, return cited findings) → `sonnet`, the default for most sweeps; genuine reasoning (security
 exploitability, architecture judgment) stays inline on the driver or goes to `opus` only if it must be
@@ -1200,9 +1189,7 @@ while read-only-investigable > 0: it self-corrects and self-continues. When that
 just declare and die — it OPENS to the environment and fires the next action. At FOCUS-level exhaustion it
 hands off to the next §8c queue entry (re-entering with the next axis, bootstrapping if new) — optionally
 writing a **focus-closing synthesis block** FIRST: a terminal block that consolidates the just-finished
-focus, cross-referencing related blocks across other focuses (e.g. a security thread tying this focus to
-findings in sibling focuses). A synthesis block is a valid terminal artifact at FOCUS level, not only at
-corpus level — it is the right call whenever a focus produced a thread worth consolidating before moving on. At CORPUS-level
+focus, cross-referencing related blocks across other focuses. [why:s8-closed-loop] At CORPUS-level
 exhaustion (all focuses done) it emits a NEXT-ACTION — a cross-focus synthesis, or a handoff to a non-static
 phase (requires-execution build/PoC §19, or the DYNAMIC/hardware phase §12) — launching it if autonomous and
 safe, or handing off to the user when a human decision or hardware is required. Silent end only when there
@@ -1232,9 +1219,7 @@ from the originating focus's ledger.
 be REOPENED — a new tool arrived, a hardware bench appeared, a targeted follow-up — WITHOUT a full
 re-bootstrap: read the existing state, run just the added iteration(s), then re-declare STOP. What makes it
 a reopen is that it is SCOPED and authorized, not that it is one gap: it may be a single question OR a bounded MULTI-GAP expansion. A reopen sets its OWN fresh budget cap (additive, e.g. "+7 blocks") — it does not inherit the
-original run's. Keep it scoped — an experiment, not a re-run of the whole loop. NOTE — this paragraph is for
-a genuinely-EXHAUSTED STOP reopened for NEW work; resuming a focus that merely PAUSED on the budget cap with
-gaps still queued is lighter and needs no new authorization (see "PAUSED (budget-cap) ≠ STOPPED" above).
+original run's. Keep it scoped — an experiment, not a re-run of the whole loop.
 SCALING under repeated reopens (distinct from §16, which splits PARALLEL axes): a single continuous focus
 reopened many times accretes one unbounded `RESEARCH-STATE.md` [why:s8-reopen-examples]. Do NOT force §16's per-focus split on it — it is one axis, not
 many; instead, once a focus crosses a threshold (a 3rd+ reopen, or >25 iteration-history rows), COLLAPSE
@@ -1250,7 +1235,7 @@ still ACTIVE (not stopped, not exhausted), the loop simply APPENDS them to the c
 scope (renumbering as needed) — no new bootstrap, no fresh authorization, no separate additive budget cap.
 [why:s8-live-injection]
 
-**Frontier mode (5th investigation mode — unexplored territory, breadth-first).** Use frontier mode for a genuinely new focus with NO prior corpus coverage on its proposed surfaces — for example, the first pass over an entirely uncharted subsystem or target. The goal is a COVERAGE MAP across many sub-areas, not deep certification of one. Characteristics: sweep strategy is BREADTH-FIRST and LIGHTER BLOCK DENSITY than a normal deep-dive focus; the `[INFER]`/`[CERT]` ratio is EXPECTED HIGH — that is not a defect but a signal that targeted deep-dive passes are needed later. Declare `MODE: frontier` in RESEARCH-STATE at bootstrap. A frontier focus is NOT under depth pressure from the marker ratio: a high `[INFER]` count signals "return with richer tooling", not "the focus is incomplete by §8 standards". Distinct from a grade-upgrade reopen (which deepens evidence for questions already asked on a STOPPED focus) and from live-backlog injection (which extends an active loop's queue). **FRONTIER-REOPEN DECISION SHAPE.** Before honoring STOP on a frontier focus, run a coverage/section audit: if the audit reveals >2 contiguous section entries uncovered OR >1 named sub-topic with no block coverage, that is a new tier, not an in-block residue — declare it in RESEARCH-STATE (name, seed list, convergence criterion) before the first iteration of the new tier and seed the backlog from the uncovered entries. A single in-child residue stays in-block (annotated sub-section); it does not constitute a new tier. A tier declared this way is a legitimate reopen; a tier opened without a RESEARCH-STATE declaration is not a reproducible corpus action.
+**Frontier mode (5th investigation mode — unexplored territory, breadth-first).** Use frontier mode for a genuinely new focus with NO prior corpus coverage on its proposed surfaces — for example, the first pass over an entirely uncharted subsystem or target. The goal is a COVERAGE MAP across many sub-areas, not deep certification of one. Characteristics: sweep strategy is BREADTH-FIRST and LIGHTER BLOCK DENSITY than a normal deep-dive focus; the `[INFER]`/`[CERT]` ratio is EXPECTED HIGH — that is not a defect but a signal that targeted deep-dive passes are needed later. Declare `MODE: frontier` in RESEARCH-STATE at bootstrap. A frontier focus is NOT under depth pressure from the marker ratio: a high `[INFER]` count signals "return with richer tooling", not "the focus is incomplete by §8 standards". [why:s8-frontier-distinct] **FRONTIER-REOPEN DECISION SHAPE.** Before honoring STOP on a frontier focus, run a coverage/section audit: if the audit reveals >2 contiguous section entries uncovered OR >1 named sub-topic with no block coverage, that is a new tier, not an in-block residue — declare it in RESEARCH-STATE (name, seed list, convergence criterion) before the first iteration of the new tier and seed the backlog from the uncovered entries. A single in-child residue stays in-block (annotated sub-section); it does not constitute a new tier. A tier declared this way is a legitimate reopen; a tier opened without a RESEARCH-STATE declaration is not a reproducible corpus action.
 
 **Documenting a problem is part of finishing it, not a deferred extra — a cadence rule, not a new debt.**
 Write the problem-entry (§4/§20 canonical template, or a journal entry per §20b when the work is

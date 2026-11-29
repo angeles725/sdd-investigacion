@@ -64,6 +64,16 @@ From §8, `tried:` clause for blocked entries:
 (The backlog rarely empties — each block uncovers 1-4 new gaps; exhaustion of the
    *read-only* subset is the real terminator.)
 
+From §8, `tried:` clause for blocked entries (coverage identity):
+
+(exactly one term of the coverage
+identity)
+
+From §8, `tried:` clause for blocked entries (enforcement):
+
+; `derive_missing_tried` (P23) is `needs:`-anchored and WARN-only, so no pre-closure enforcement
+is lost.
+
 ### s8-blocked-subtypes
 
 From §8, `blocked-by-design` vs `blocked-on-live-arrival`:
@@ -102,6 +112,10 @@ From §8, Saturation is a soft REVIEW prompt:
 The backlog rarely empties (each
 block uncovers 1-4 new gaps), so a subject can be substantively SATURATED long before the criteria above
 fire.
+
+From §8, Saturation is a soft REVIEW prompt:
+
+; it complements the §8 STOP decision by flagging a diminishing-returns subject for human/agent review
 
 ### s8-saturation-cell
 
@@ -184,6 +198,10 @@ From §8, OPERATOR-DIRECTED PAUSE is a named pause type:
 
 (Source: niagara optimizer-docs)
 
+From §8, OPERATOR-DIRECTED PAUSE is a named pause type (cross-reference):
+
+PROMPT-LOOP step 7 (STOPPING → RETRO CHECKPOINT) carries the loop-step mirror of this rule and defers to this §8 rule for the `PAUSED (operator-directed)` label.
+
 ### s8-delegate-heavy
 
 From §8, Delegate heavy sweeps for loop longevity:
@@ -227,6 +245,12 @@ From §8, Reopening a STOPPED loop for a bounded experiment (SCALING):
 (three.js: 32 gap-backlog + 32 iteration-
 history rows across 5 reopens in one file)
 
+From §8, Reopening a STOPPED loop for a bounded experiment (pause contrast):
+
+NOTE — this paragraph is for
+a genuinely-EXHAUSTED STOP reopened for NEW work; resuming a focus that merely PAUSED on the budget cap with
+gaps still queued is lighter and needs no new authorization (see "PAUSED (budget-cap) ≠ STOPPED" above).
+
 ### s8-grade-upgrade
 
 From §8, A STOPPED focus may also be reopened to raise its evidence grade:
@@ -252,6 +276,99 @@ however late. A block written late and then decremented to 0 is not "still undoc
 it is exactly what §7 already calls done. The reason to write promptly is not to avoid inventing debt the
 counter would otherwise miss; it is that a delayed write-up is where the root cause gets lost and a symptom
 gets mistaken for it.
+
+### s8-gap-split
+
+From §8, Static+live gap-split rule:
+
+an unsplit gap loses its
+static work permanently when the loop exits.
+
+### s8-identity-examples
+
+From §8, Identity negatives ≠ feature absence (external-URL sweeps):
+
+, e.g.
+no `three` dependency, a different renderer stack
+
+### s8-pre-stop-dump
+
+From §8, Pre-stop artifact audit:
+
+An uncited dump is body-grade evidence that
+was acquired but never captured — a false-negative exhaustion signal.
+
+### s8-coverage-universe
+
+From §8, The coverage universe is DECLARED, never inferred:
+
+(bundled third-party libraries such as commonsIo, hsqldb, qpid)
+
+From §8, The coverage universe is DECLARED, never inferred (hidden defaults):
+
+A hidden default exclusion list would be an inferred universe.
+
+### s8-paused-budget
+
+From §8, PAUSED (budget-cap) ≠ STOPPED (exhaustion) (consolidation):
+
+— a run worth pausing is usually worth consolidating
+
+From §8, PAUSED (budget-cap) ≠ STOPPED (exhaustion) (resume):
+
+; that is lighter than "Reopening
+a STOPPED loop" below, which reopens a genuinely-exhausted focus for a NEW question
+
+### s8-two-modes
+
+From §8, Two execution modes (self-paced):
+
+(`/loop`, no human present —
+the loop agent drives, self-reschedules, and delegates only each gap's heavy sweep)
+
+From §8, Two execution modes (orchestrated):
+
+(a
+human present — the driver chains one sub-agent per iteration and delegates the WHOLE iteration: decompile +
+write + self-verify + commit, keeping its own context near-empty across many blocks)
+
+### s8-reschedule
+
+From §8, Reschedule cadence:
+
+Short delays keep the prompt cache warm (≤300s), so continuous iterations run
+cheaper and faster.
+
+### s8-model-principle
+
+From §8, Match the delegated model to the sweep:
+
+— the same principle SDD encodes as a per-phase table, applied here as a
+task-type heuristic (the loop is one repeated role, not a fixed pipeline)
+
+### s8-closed-loop
+
+From §8, Closed loop while working, open loop when done (example):
+
+(e.g. a security thread tying this focus to
+findings in sibling focuses)
+
+From §8, Closed loop while working, open loop when done (synthesis):
+
+A synthesis block is a valid terminal artifact at FOCUS level, not only at
+corpus level — it is the right call whenever a focus produced a thread worth consolidating before moving on.
+
+### s8-frontier-distinct
+
+From §8, Frontier mode (5th investigation mode):
+
+Distinct from a grade-upgrade reopen (which deepens evidence for questions already asked on a STOPPED focus) and from live-backlog injection (which extends an active loop's queue).
+
+### s8-three-buckets
+
+From §8, Read-only investigable set exhausted (PRIMARY):
+
+— lesson from logosoft
 
 ## §11
 
