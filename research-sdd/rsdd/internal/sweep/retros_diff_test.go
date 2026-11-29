@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 	"testing"
 
@@ -115,6 +116,14 @@ func (w *world) same(what string, goRes, bashRes result) {
 	}
 }
 
+// legacySummary is the frozen hook's summary-mode result with the one intended difference of the port applied
+// to it (kit issue #2756): the five-line advice block under a PENDING list is one line. Inside the envelope the
+// newlines of the block are JSON escapes. Everything else must still be equal, and --full is compared untouched.
+func legacySummary(r result) result {
+	r.out = strings.Replace(r.out, strings.ReplaceAll(guidanceBlock, "\n", `\n`), guidanceShort, 1)
+	return r
+}
+
 func TestRetrosDifferential(t *testing.T) {
 	for _, sc := range scenarios() {
 		t.Run(sc.name, func(t *testing.T) {
@@ -126,7 +135,7 @@ func TestRetrosDifferential(t *testing.T) {
 			sc.setup(w)
 			w.same("report", w.run(sc.args...), w.bash("sweep-retros.sh", sc.args...))
 			if len(sc.args) == 0 {
-				w.same("hook", w.runHook(), w.bash("sweep-retros-hook.sh"))
+				w.same("hook", w.runHook(), legacySummary(w.bash("sweep-retros-hook.sh")))
 				w.same("hook --full", w.runHook("--full"), w.bash("sweep-retros-hook.sh", "--full"))
 			}
 		})
@@ -236,7 +245,7 @@ func TestRetrosDifferentialUnusual(t *testing.T) {
 			setup(w)
 			w.same("report", w.run(), w.bash("sweep-retros.sh"))
 			w.same("json", w.run("--json"), w.bash("sweep-retros.sh", "--json"))
-			w.same("hook", w.runHook(), w.bash("sweep-retros-hook.sh"))
+			w.same("hook", w.runHook(), legacySummary(w.bash("sweep-retros-hook.sh")))
 		})
 	}
 }

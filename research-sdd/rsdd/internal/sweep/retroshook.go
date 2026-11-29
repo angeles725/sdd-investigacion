@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
@@ -12,8 +13,8 @@ import (
 
 // Port of research-sdd/toolbelt/sweep-retros-hook.sh (kit issue #2359), `rsdd sweep retros --hook [--full]`:
 // the SessionStart hook that runs the sweep and emits its output as additionalContext. The default is SUMMARY
-// mode (the oldest five PENDING blocks, the absent targets collapsed to one line, the Summary: line); --full
-// passes the sweep output through unchanged. Like the script it always exits 0: a hook never fails the session.
+// mode (the oldest five PENDING blocks, the absent targets collapsed to one line, the Summary: line, the advice
+// block as one line); --full passes the sweep output through unchanged. Like the script it always exits 0: a hook never fails the session.
 //
 // The sweep runs in process (the script ran $here/sweep-retros.sh with `2>&1`), so the stdout and stderr of
 // the sweep share one buffer and keep the order they were written in. A stub of sweep-retros.sh beside the
@@ -25,6 +26,21 @@ const (
 	hookFailedFmt = "Research-SDD retro sweep could not run (exit %d — check TARGETS.md and lib/ helper):"
 	retrosRerun   = "rsdd sweep retros" // the command whose own output a capped failure context points at (#2631)
 	pendingLimit  = 5
+)
+
+// guidanceBlock is the advice the sweep prints under a PENDING list (retros.go), line for line. In summary mode
+// the hook prints guidanceShort in its place: one line that keeps what the operator acts on (what to do with a
+// PENDING retro, the exact marker, that counts follow markers and not open work, to check ESCALATED ones against
+// the kit) and points at --full, which keeps the block. The block was a fifth of the largest SessionStart context,
+// and with it the hooks passed the 8,000-character session budget when the smaller ones failed (kit issue #2756).
+const (
+	guidanceBlock = "For each PENDING retro: review it, apply or dismiss its deltas in the kit,\n" +
+		"then set the top marker to '<!-- review-status: applied <date> · kit <sha> -->'.\n" +
+		"Note: the count above tracks the review-status MARKER, not whether each delta is open work.\n" +
+		"A kit commit may have applied a delta without flipping the marker — an ESCALATED retro is worth\n" +
+		"verifying against the kit before treating its full delta count as unresolved."
+	guidanceShort = "Per PENDING: apply or dismiss its deltas, then set the top marker '<!-- review-status: applied <date> · kit <sha> -->'. " +
+		"Counts track markers, not open work: check ESCALATED ones in the kit (--full)."
 )
 
 var (
@@ -58,12 +74,19 @@ func hookContext(out string, rc int, full bool) string {
 // summaryFilter is the awk of the hook: WARN, MISSING-RETRO and waived lines and the per-target absent-input
 // lines are dropped; the aggregate absent-input line points at --full; only the oldest five PENDING blocks
 // (header plus their nine-space continuation lines) are kept, with a "N more" line before the Summary: line,
-// which is otherwise printed as it came.
+// which is otherwise printed as it came. The advice block is printed as guidanceShort, and only when it is whole,
+// line for line: anything else is printed as it came, so advice is never dropped on a guess (not in the awk).
 func summaryFilter(out string) string {
 	var b strings.Builder
 	pcnt, inBlock := 0, false
-	for _, line := range strings.Split(out, "\n") {
+	lines, advice := strings.Split(out, "\n"), strings.Split(guidanceBlock, "\n")
+	for i := 0; i < len(lines); i++ {
+		line := lines[i]
 		switch {
+		case i+len(advice) <= len(lines) && slices.Equal(lines[i:i+len(advice)], advice):
+			inBlock = false
+			b.WriteString(guidanceShort + "\n")
+			i += len(advice) - 1
 		case strings.HasPrefix(line, "WARN:"), strings.HasPrefix(line, "MISSING-RETRO:"), strings.HasPrefix(line, "waived:"):
 		case reAbsentInfo.MatchString(line):
 		case reAbsentAgg.MatchString(line):
