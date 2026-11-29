@@ -36,6 +36,12 @@ import (
 //   - `--merge ""` (an empty PR number) never reads an unset base tree: a missing path-filter verdict stays
 //     required without the bash's `unbound variable` stderr line;
 //   - the sorted list of test files uses byte order, the bash sorts in the caller's locale (C.UTF-8 in the kit).
+//   - kit issue #2506: a range of several commits that is review_due as a whole is walked commit by commit
+//     (mergechain.go): each first-parent commit is assessed against its first parent with HEAD of --cwd moved to it
+//     (only the HEAD pointer; restored and verified), and the gate allows `commit_chain_reviewed` when every step is
+//     already_reviewed, passive or under_budget. Where it may not walk (the main worktree, staged changes, more than 60
+//     commits) the original refusal line stands with a ` (commit chain not walked: <why>)` note, pinned by
+//     TestMultiCommitDueRangeDiverges and TestChain*; a range that is not due, or holds one commit, is unchanged.
 func RunMerge(args []string, s cli.Stdio) int {
 	return runMerge(args, s, osMgRunner{s: s})
 }
@@ -49,8 +55,9 @@ type mgCmd struct {
 	Timeout        bool // the bound expired
 }
 
-// mgRunner is every process the gate starts.
+// mgRunner is every process the gate starts, plus the process-level seams of the commit-chain walk.
 type mgRunner interface {
+	mgWalkEnv
 	// Has is `command -v <name>`.
 	Has(name string) bool
 	// Git is `git -C <dir> <args>`.
@@ -73,6 +80,7 @@ type mergeGate struct {
 	required                string
 
 	head, mb, prBase, reason string
+	ahead                    string // commits in mb..HEAD, as git counted them
 }
 
 func runMerge(args []string, s cli.Stdio, r mgRunner) int {
@@ -225,6 +233,7 @@ func (g *mergeGate) run(args []string) int {
 	if !ok || ahead == "" || !allDigits(ahead) {
 		return g.degraded("cannot count commits in " + g.mb + "..HEAD")
 	}
+	g.ahead = ahead
 	if strings.Trim(ahead, "0") == "" {
 		return g.degraded("empty range (nothing to merge): " + g.mb + "..HEAD has 0 commits")
 	}
@@ -327,7 +336,15 @@ func (g *mergeGate) assess() (code int, done bool) {
 		return g.degraded(why), true
 	}
 	if due {
-		g.say("refuse: review_due (%s) (head=%s base=%s merge_base=%s) — review this exact head before merging", reason, g.head, g.base, g.mb)
+		// A range of several commits that is due as a whole may still be reviewed commit by commit (mergechain.go).
+		v, code, note := g.walkChain()
+		switch v {
+		case chainAllow:
+			return 0, false
+		case chainExit:
+			return code, true
+		}
+		g.say("refuse: review_due (%s) (head=%s base=%s merge_base=%s) — review this exact head before merging%s", reason, g.head, g.base, g.mb, note)
 		return cli.ExitOperational, true
 	}
 	g.reason = reason

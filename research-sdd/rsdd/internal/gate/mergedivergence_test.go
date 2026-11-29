@@ -42,3 +42,30 @@ func TestCISkippedRequiredDiverges(t *testing.T) {
 		}
 	}
 }
+
+// TestMultiCommitDueRangeDiverges names the declared divergence of kit issue #2506: a range of several commits that
+// is review_due as a whole is walked commit by commit, and a gate run from the repository's MAIN worktree (r3 here)
+// may not walk, so it says why after the old line. Everything before that note is the frozen original's line.
+func TestMultiCommitDueRangeDiverges(t *testing.T) {
+	t.Parallel()
+	if testing.Short() {
+		t.Skip("runs the frozen bash original")
+	}
+	for _, tool := range []string{"bash", "jq", "git", "awk", "sed", "grep"} {
+		if _, err := lookPath(tool); err != nil {
+			t.Skipf("%s not on PATH", tool)
+		}
+	}
+	w := newWorld(t)
+	w.buildRepos()
+	r := &diffRig{w: w}
+	sc := r.mg("two commits, due as a whole", "r3", w.assessFile("true", "high_risk"), []string{"--cwd", "{R}", "--base-ref", "c0"})
+	legacy, got := w.runLegacy(sc), w.runGo(sc)
+	const note = " (commit chain not walked: main-worktree, run the gate from a linked worktree)"
+	if legacy.rc != 1 || got.rc != 1 || !strings.HasPrefix(legacy.out, "merge-gate: refuse: review_due (high_risk) (head=") {
+		t.Fatalf("legacy rc=%d out=%q; port rc=%d out=%q", legacy.rc, legacy.out, got.rc, got.out)
+	}
+	if want := strings.TrimSuffix(legacy.out, "\n") + note + "\n"; got.out != want || got.err != legacy.err {
+		t.Errorf("the port prints the frozen line plus the note:\n got %q\nwant %q\nstderr got %q legacy %q", got.out, want, got.err, legacy.err)
+	}
+}
