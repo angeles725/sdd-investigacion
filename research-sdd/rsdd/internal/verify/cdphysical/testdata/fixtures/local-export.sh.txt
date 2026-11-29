@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+local KIT="$(cd "$(dirname "$0")/.." && pwd)"
+export KIT2="$(cd "$KIT/.." && pwd)"

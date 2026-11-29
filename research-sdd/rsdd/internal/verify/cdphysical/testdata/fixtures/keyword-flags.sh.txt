@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+declare -r A="$(cd "$(dirname "$0")/.." && pwd)"
+local -r B="$(cd "$(dirname "$0")/.." && pwd)"
+declare -rx C="$(cd -P "$(dirname "$0")/.." && pwd)"

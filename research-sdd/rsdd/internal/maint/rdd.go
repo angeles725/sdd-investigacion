@@ -23,6 +23,7 @@ const (
 	rddNotApprove = 13
 	rddError      = 14 // rdd-start-error (start) and rdd-protocol-error (drive)
 	rddConsent    = 15
+	rddTooLarge   = 16 // rdd-start only: the provider refused the candidate for its size (kit issue #2870)
 )
 
 const (

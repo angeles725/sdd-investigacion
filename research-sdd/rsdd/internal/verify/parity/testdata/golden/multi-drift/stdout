@@ -1,0 +1,7 @@
+== verify-parity: multidrift.css vs palette-block.md ==
+-- deliverable load-bearing hexes: 4 · block palette hexes: 6 (across 1 block file(s))
+   DRIFT  #000000 present in the deliverable but in NO certified block value.
+   DRIFT  #ddeeff present in the deliverable but in NO certified block value.
+          The deliverable has diverged from the block it claims to derive from — re-derive it
+          from the certified palette (or re-certify the block) before shipping the prototype.
+== exit 1 ==

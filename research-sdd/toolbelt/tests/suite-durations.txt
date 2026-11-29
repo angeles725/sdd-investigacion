@@ -24,6 +24,7 @@ research-sdd/toolbelt/tests/block-plan.test.sh 2
 research-sdd/toolbelt/tests/bog-nav.test.sh 16
 research-sdd/toolbelt/tests/capa.test.sh 1
 research-sdd/toolbelt/tests/census-target.test.sh 1
+research-sdd/toolbelt/tests/ci-go-test-coverage.test.sh 12
 research-sdd/toolbelt/tests/ci-path-filter-coverage.test.sh 33
 research-sdd/toolbelt/tests/ci-workflow-doc-consistency.test.sh 3
 research-sdd/toolbelt/tests/ci-workflow-lint-substitution.test.sh 1

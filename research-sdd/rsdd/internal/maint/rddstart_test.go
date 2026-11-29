@@ -270,6 +270,18 @@ func TestStartErrors(t *testing.T) {
 	}
 }
 
+// The allowlist compares argv[:3]: a command that is exactly those three words is accepted, not refused as too short.
+func TestStartAllowlistAcceptsTheBareCommand(t *testing.T) {
+	f := newFake()
+	f.on("review assess", 0, `{"review_due":true,"next_transition":{"command":"gentle-ai review status"}}`)
+	f.on("review status", 0, `{}`)
+	out, _, rc, _ := runStart(t, f)
+	if rc != 14 || !strings.Contains(out, "rdd-start-error: STATUS is not a review.start execute: null") ||
+		f.calls[len(f.calls)-1] != "gentle-ai review status" {
+		t.Fatalf("rc=%d out=%q calls=%v", rc, out, f.calls)
+	}
+}
+
 func TestStartDegraded(t *testing.T) {
 	f := newFake()
 	f.absent = true

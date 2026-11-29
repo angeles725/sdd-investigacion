@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+KIT="$(cd "$(dirname "$0")/;x/.." && pwd)"
+KIT2="$(cd "$(dirname "$0")"/'a;b'/.. && pwd)"
+KIT3="$(cd "`dirname "$0"`/.."; pwd)"
+X=1 # old; K4="$(cd "$(dirname "$0")/.." && pwd)"

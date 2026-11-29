@@ -12,7 +12,10 @@
 //
 // The hook prints a declared-clean sentinel, nothing on an empty log, a compact drift report (the per-tool WARN
 // lines collapsed into one line naming every tool; --full keeps them) and, when the check could not run or printed
-// no Summary line, a context capped by hookenv.FailureContext. It always exits 0.
+// no Summary line, a context capped by hookenv.FailureContext. The compact drift report is held to the same cap
+// (hookenv.Cap at hookenv.FailureCap, kit issue #2773): cut, it keeps the count and both ends of the collapsed line,
+// says how many lines were dropped and clipped, and still ends with the Summary line and the pointer. It always
+// exits 0.
 //
 // Locale: like the scripts, character classes and case follow LC_ALL, else LC_CTYPE, else LANG. In a UTF-8 locale
 // a character is a rune and the classes are Unicode's; elsewhere a byte, and only ASCII has a case or a class.
@@ -25,4 +28,6 @@
 //   - The hook reads --full anywhere and one directory; any other call is a capped usage context. The script read
 //     only $1 == --full and dropped the rest unseen.
 //   - The "WARN-line extraction failed" notice is gone with grep: selecting lines in Go cannot fail.
+//   - A compact drift report wider than the hook's share of the session budget is cut; the script printed it whole,
+//     however many tools it named. --full is never cut.
 package toolcatalog

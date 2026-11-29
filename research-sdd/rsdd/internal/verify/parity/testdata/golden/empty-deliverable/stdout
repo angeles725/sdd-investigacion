@@ -1,0 +1,4 @@
+== verify-parity: empty.css vs palette-block.md ==
+-- deliverable load-bearing hexes: 0 · block palette hexes: 6 (across 1 block file(s))
+   note: deliverable has no extractable hex color tokens — nothing to check.
+== exit 0 ==
