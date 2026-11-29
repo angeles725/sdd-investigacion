@@ -12,8 +12,8 @@
 //
 // The hook prints a declared-clean sentinel, nothing on an empty log, a compact drift report (the per-tool WARN
 // lines collapsed into one line naming every tool; --full keeps them) and, when the check could not run or printed
-// no Summary line, a context capped by hookenv.FailureContext. The compact drift report is held to the same cap
-// (hookenv.Cap at hookenv.FailureCap, kit issue #2773): cut, it keeps the count and both ends of the collapsed line,
+// no Summary line, a context capped by hookenv.FailureContext. The compact drift report is held to the hook's
+// declared share (hookenv.Cap at hookenv.Share, kit issues #2773 and #2944): cut, it keeps the count and both ends of the collapsed line,
 // says how many lines were dropped and clipped, and still ends with the Summary line and the pointer. It always
 // exits 0.
 //

@@ -66,10 +66,7 @@ func RunRegistryHook(args []string, s cli.Stdio) int {
 		hookenv.WriteSessionStart(s.Out, hookenv.FailureContext(fmt.Sprintf(hdrRegistryCouldNo, rc), out, registryRerun))
 		return cli.ExitOK
 	}
-	if !full {
-		out = compactRegistry(out, localeCounts(s.Env))
-	}
-	hookenv.WriteSessionStart(s.Out, hdrRegistryOK+"\n"+out)
+	hookenv.WriteSessionStart(s.Out, registryHookContext(out, full, localeCounts(s.Env)))
 	return cli.ExitOK
 }
 

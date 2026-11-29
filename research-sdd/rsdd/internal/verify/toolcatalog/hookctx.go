@@ -49,7 +49,7 @@ func hookContext(out string, rc int, full bool) (ctx string, emit bool) {
 	// ANTI-SILENT-ZERO: the compact report holds to the hook's share of the session budget (kit issue #2773), and a
 	// cut one still states the total twice: the collapsed line keeps its count and both its ends, and the Summary line
 	// and the pointer are shown whole.
-	return hookenv.Cap{Limit: hookenv.FailureCap, Pin: driftPinned, Rerun: hookRerun}.Context(hookDriftHeader, detail), true
+	return hookenv.Cap{Limit: hookenv.Share(hookenv.HookToolCatalog), Pin: driftPinned, Rerun: hookRerun}.Context(hookDriftHeader, detail), true
 }
 
 // linesWith is the lines of out that satisfy keep, joined by newlines (what `grep` printed).

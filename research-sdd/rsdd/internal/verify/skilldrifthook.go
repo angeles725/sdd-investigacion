@@ -190,7 +190,7 @@ func skillDriftHookBody(args []string, s cli.Stdio, b hookBudgets) int {
 	if extra != "" {
 		out = joinNL(out, extra)
 	}
-	hookenv.WriteSessionStart(s.Out, capIf(rc >= 2, msg, out, skillDriftRerun)) // rc >= 2: the check could not run
+	hookenv.WriteSessionStart(s.Out, capIf(hookenv.HookSkillDrift, skillDriftPinned, rc >= 2, msg, out, skillDriftRerun)) // rc >= 2: the check could not run
 	return cli.ExitOK
 }
 

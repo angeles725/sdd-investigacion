@@ -127,14 +127,17 @@ echo 'verify harness=gentle-shell status=drift no-members-field'`)
 
 func TestSkillDriftHookDriftBlockWidths(t *testing.T) {
 	t.Parallel()
-	w := hookWorld(t)
 	ent, kept := strings.Repeat("e", 400), strings.Repeat("k", 400)
-	w.installStub("echo 'verify harness=claude status=drift drifted=" + ent + " kept-hand-edit=" + kept + "'\necho 'verify harness=pi status=drift " + ent + "'")
+	// one world per line: the two together are wider than the hook's share (kit issue #2944), which cuts them
+	w := hookWorld(t)
+	w.installStub("echo 'verify harness=claude status=drift drifted=" + ent + " kept-hand-edit=" + kept + "'")
 	w.wantHook(hdrInstall + "\n" +
 		"verify harness=claude status=drift\n" +
 		"  - " + ent[:280] + "\n" +
-		"  kept-hand-edit: " + kept[:160] + "\n" +
-		("verify harness=pi status=drift " + ent)[:280])
+		"  kept-hand-edit: " + kept[:160])
+	w = hookWorld(t)
+	w.installStub("echo 'verify harness=pi status=drift " + ent + "'")
+	w.wantHook(hdrInstall + "\n" + ("verify harness=pi status=drift " + ent)[:280])
 }
 
 func TestSkillDriftHookInstallVerifyFailureIsNeverSilent(t *testing.T) {
