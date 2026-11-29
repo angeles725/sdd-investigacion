@@ -15,6 +15,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // pyOut is one case result of testdata/parity_driver.py.
@@ -357,7 +359,7 @@ func venvFixture(t *testing.T) string {
 	}
 	mkexe := func(rel string, cfg bool) {
 		must(os.MkdirAll(filepath.Join(dir, rel, "bin"), 0o755))
-		must(os.WriteFile(filepath.Join(dir, rel, "bin", "tool"), nil, 0o755))
+		must(execfile.WriteFile(filepath.Join(dir, rel, "bin", "tool"), nil, 0o755))
 		if cfg {
 			must(os.WriteFile(filepath.Join(dir, rel, "pyvenv.cfg"), []byte("[python]\n"), 0o644))
 		}
@@ -366,10 +368,10 @@ func venvFixture(t *testing.T) string {
 	mkexe("v/nocfg", false)
 	must(os.MkdirAll(filepath.Join(dir, "v/cfgdir/bin"), 0o755))
 	must(os.MkdirAll(filepath.Join(dir, "v/cfgdir/pyvenv.cfg"), 0o755))
-	must(os.WriteFile(filepath.Join(dir, "v/cfgdir/bin/tool"), nil, 0o755))
+	must(execfile.WriteFile(filepath.Join(dir, "v/cfgdir/bin/tool"), nil, 0o755))
 	must(os.MkdirAll(filepath.Join(dir, "v/cfgdev/bin"), 0o755))
 	must(os.Symlink("/dev/null", filepath.Join(dir, "v/cfgdev/pyvenv.cfg")))
-	must(os.WriteFile(filepath.Join(dir, "v/cfgdev/bin/tool"), nil, 0o755))
+	must(execfile.WriteFile(filepath.Join(dir, "v/cfgdev/bin/tool"), nil, 0o755))
 	must(os.MkdirAll(filepath.Join(dir, "v/cfglink/bin"), 0o755))
 	must(os.Symlink("../ok/pyvenv.cfg", filepath.Join(dir, "v/cfglink/pyvenv.cfg")))
 	must(os.Symlink(filepath.Join(dir, "v/ok/bin/tool"), filepath.Join(dir, "v/cfglink/bin/tool")))

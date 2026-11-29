@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/parallelfloor"
 )
 
@@ -155,7 +156,7 @@ func TestMain(m *testing.M) {
 		data, err := os.ReadFile(src)
 		if err == nil {
 			p := filepath.Join(dir, strconv.Itoa(i)+"-"+filepath.Base(src))
-			if err = os.WriteFile(p, data, 0o755); err == nil {
+			if err = execfile.WriteFile(p, data, 0o755); err == nil {
 				execCache.files[src] = p
 			}
 		}

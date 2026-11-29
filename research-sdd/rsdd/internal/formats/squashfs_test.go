@@ -41,6 +41,7 @@ import (
 	"time"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 const (
@@ -92,10 +93,10 @@ func useTools(t *testing.T, body string) {
 	t.Helper()
 	dir := t.TempDir()
 	preamble := "#!/bin/sh\nprev=\"\"\nfor a in \"$@\"; do\n  if [ \"$prev\" = \"--bind\" ]; then stage=\"$a\"; fi\n  prev=\"$a\"\ndone\n"
-	if err := os.WriteFile(filepath.Join(dir, "bwrap"), []byte(preamble+body+"\n"), 0o755); err != nil {
+	if err := execfile.WriteFile(filepath.Join(dir, "bwrap"), []byte(preamble+body+"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "unsquashfs"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+	if err := execfile.WriteFile(filepath.Join(dir, "unsquashfs"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	ob, ou := bwrapSearchPath, unsquashfsSearchPath
@@ -368,7 +369,7 @@ func TestSquashfsToolLookups(t *testing.T) {
 	empty := t.TempDir()
 	only := func(name string) string {
 		d := t.TempDir()
-		if err := os.WriteFile(filepath.Join(d, name), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		if err := execfile.WriteFile(filepath.Join(d, name), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		return d
@@ -865,7 +866,7 @@ func TestSquashfsPublishAndCleanup(t *testing.T) {
 		useTools(t, okExtraction+"\n")
 		dir := bwrapSearchPath
 		script := "#!/bin/sh\nmkdir " + out + "\nprintf mine > " + out + "/mine\n" + "prev=\"\"\nfor a in \"$@\"; do if [ \"$prev\" = \"--bind\" ]; then stage=\"$a\"; fi; prev=\"$a\"; done\n" + okExtraction + "\n"
-		if err := os.WriteFile(filepath.Join(dir, "bwrap"), []byte(script), 0o755); err != nil {
+		if err := execfile.WriteFile(filepath.Join(dir, "bwrap"), []byte(script), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		rc, _, stderr := runSqfs(t, parent, sqfsArgs(good, out, "--manifest-cli", manifestCLI(t))...)

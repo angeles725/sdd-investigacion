@@ -7,12 +7,14 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 func TestShimEnv(t *testing.T) {
 	dir := t.TempDir()
 	real := filepath.Join(dir, "real-rsdd")
-	if err := os.WriteFile(real, nil, 0o755); err != nil {
+	if err := execfile.WriteFile(real, nil, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	link := filepath.Join(dir, "link-rsdd")

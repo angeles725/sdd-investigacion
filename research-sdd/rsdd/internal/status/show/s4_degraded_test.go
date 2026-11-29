@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The intended divergences of the port from the script (tool-registry.d/research-sdd-status.md): where the script
@@ -129,7 +130,7 @@ func TestVerifyStateUnavailableDoesNotFeedTheStoppedFocusBypass(t *testing.T) {
 func TestExecVerifyHandsOverItsBinary(t *testing.T) {
 	tb := t.TempDir()
 	stub := "#!/bin/sh\necho \"bin=$RSDD_BIN\"\n"
-	if err := os.WriteFile(filepath.Join(tb, "verify-state.sh"), []byte(stub), 0o755); err != nil {
+	if err := execfile.WriteFile(filepath.Join(tb, "verify-state.sh"), []byte(stub), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	exe, err := os.Executable()
