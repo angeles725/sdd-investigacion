@@ -7,6 +7,8 @@
 //   - a degraded exit 3 also writes `DEGRADED: <why>` to stderr (the rsdd process contract);
 //   - a signal is forwarded to the gate's process group and ends the run with `kit-gate: interrupted` and exit 16;
 //   - `--lock-timeout` of a number too large for an int waits as long as it can, not not at all;
+//   - a gate command that exits 3 with run-all's `Impacted: NONE` line as its last line passed (`kit-gate:
+//     impacted-none`, kit issue #2918); the bash failed every non-zero exit;
 //   - rsdd buffers stdout until the command returns, so the typed lines appear at the end.
 package gate
 

@@ -141,7 +141,7 @@ CHEAP TRIAGE, state a one-line plan, and PROCEED on your own recommendation. Thi
   and again by the hilton-bms dashboard run (target #17, B11-B12). The lessons from the hilton retro deltas
   (#1, #2, #6, #7) live in the target corpus retros under `$RESEARCH_HOME/tunnel/clientes/cancun/HotelHilton/`
   (e.g. the `2026-08-01-dashboard-b11-b12` retro in that corpus's `retros/` directory).
-  Existing toolchain how-tos (`toolbelt/DYNAMIC-SETUP.md`, `toolbelt/GHIDRA-MCP.md`) predate the mode.
+  Existing toolchain how-tos (`docs/howto/DYNAMIC-SETUP.md`, `docs/howto/GHIDRA-MCP.md`) predate the mode.
 - **frontier** — genuinely unexplored territory with no prior corpus coverage on the proposed surfaces.
   Different sweep strategy from the four modes above: BREADTH-FIRST with LIGHTER BLOCK DENSITY — the goal is
   a COVERAGE MAP across many sub-areas, not deep certification of one. The `[INFER]`/`[CERT]` ratio is

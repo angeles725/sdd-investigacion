@@ -147,6 +147,7 @@ func stubCases() []stubCase {
 		{name: "stub rc 1 with a long output", out: strings.Repeat("line of failure output that is long enough to matter\n", 40) + "the last line is the cause", rc: 1},
 		{name: "stub rc 1 with one long line", out: strings.Repeat("x", 3000), rc: 1},
 		{name: "stub rc 1 with non-ASCII output", out: strings.Repeat("é€😀 ", 400), rc: 1},
+		{name: "stub rc 1 with one long line ending in a typed state", out: "verify-tool-catalog: ERROR — cannot find /" + strings.Repeat("deep/", 400) + "INSTALLED-TOOLS.md (absent-input)", rc: 1},
 		{name: "stub missing Summary", out: "some unexpected garbage with no Summary line"},
 		{name: "stub missing Summary, empty output", out: ""},
 		{name: "stub missing Summary with a long output", out: strings.Repeat("garbage line number n\n", 90) + "the last garbage line", rc: 0},
@@ -156,6 +157,19 @@ func stubCases() []stubCase {
 		{name: "stub empty-input phrase but a Summary exists", out: "empty-input\n" + summary("2", "2", "0")},
 		{name: "stub Summary must start the line", out: "  " + summary("2", "2", "0")},
 	}
+	// The compact drift context over the hook's share of the session budget (kit issue #2773): many names, one huge
+	// name, multibyte names. (--full is never cut: TestHookDriftFullIsNeverCapped, kept out of the recorded goldens.)
+	var many, wide strings.Builder
+	for i := 0; i < 300; i++ {
+		many.WriteString(warn("tool-"+strconv.Itoa(i)) + "\n")
+		wide.WriteString(warn("herramienta-ñandú-"+strconv.Itoa(i)) + "\n")
+	}
+	cs = append(cs,
+		stubCase{name: "stub drift over the cap: 300 names", out: many.String() + "\n" + summary("300", "0", "300")},
+		stubCase{name: "stub drift over the cap: 300 multibyte names", out: wide.String() + "\n" + summary("300", "0", "300")},
+		stubCase{name: "stub drift over the cap: one 5,000-byte name", out: warn(strings.Repeat("x", 5000)) + "\n\n" + summary("1", "0", "1")},
+		stubCase{name: "stub drift over the cap: another WARN line first", out: "WARN  something else entirely\n" + many.String() + "\n" + summary("300", "0", "300")},
+	)
 	// The 160-byte cut of another WARN line: a character that straddles byte 160 at every offset, a character that
 	// ends exactly at byte 160, and one that starts right after it.
 	for _, c := range []struct{ tag, ch string }{{"2-byte", "é"}, {"3-byte", "€"}, {"4-byte", "😀"}} {

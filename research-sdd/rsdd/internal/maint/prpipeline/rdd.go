@@ -13,9 +13,11 @@ import (
 const (
 	rddNotDue        = 10
 	rddConsent       = 15
+	rddTooLarge      = 16 // rdd-start: the provider refused the candidate for its size (kit issue #2870)
 	exitRDDNotApprov = 13
 	exitRDDStartErr  = 14
 	exitConsent      = 15
+	exitRDDTooLarge  = 26
 	driveTail        = 6
 	driveLineMax     = 300
 )
@@ -44,6 +46,10 @@ func (p *pipeline) rdd() (int, bool) {
 		return p.fail(exitConsent, "consent-required", "#%s: re-run with --consent granted to record the maintainer's standing grant", o.pr), true
 	case cli.ExitDegraded:
 		return p.fail(cli.ExitDegraded, "degraded", "kit-rdd-start.sh reported a missing dependency"), true
+	case rddTooLarge:
+		// rdd-start printed the provider's code and message above; this line carries the state and the remedy
+		return p.fail(exitRDDTooLarge, "rdd-too-large", "#%s: the native review refused the candidate for its size (kit-rdd-start.sh exited %d); "+
+			"deliver it as smaller slices, a retry of the same candidate cannot succeed", o.pr, rc), true
 	default:
 		return p.fail(exitRDDStartErr, "rdd-start-error", "#%s: kit-rdd-start.sh exited %d", o.pr, rc), true
 	}
