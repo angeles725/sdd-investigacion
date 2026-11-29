@@ -250,6 +250,14 @@ if [ "$RC" = 26 ] && [[ "$OUT" == *'kit-pr-pipeline: rdd-too-large: #7: the nati
    && [ -z "$(nth '^gentle-ai review status --cwd /x --lineage')" ] && [ -z "$(nth '^GATE-RAN')" ]; then
   ok "a START refused for its size -> rc 26 rdd-too-large, the provider's code relayed, no drive, gate not reached (#2870)"
 else no "rdd-toolarge rc=$RC out=[$OUT]"; fi
+# kit issue #2948: --per-commit is opt-in and, on a size refusal, walks the commits. Here git cannot say where HEAD is
+# (the shim has no rule for it, rc 97), so the walk refuses before anything moves: rc 27, the provider's lines relayed.
+run_pipeline rdd-toolarge --per-commit
+if [ "$RC" = 27 ] && [[ "$OUT" == *'kit-pr-pipeline: rdd-chain-not-walkable: #7: cannot read HEAD of '* ]] \
+   && [[ "$OUT" == *'kit-rdd-start: rdd-too-large: lens_context_budget_exceeded: '* ]] && [[ "$OUT" != *'kit-pr-pipeline: rdd-too-large'* ]] \
+   && [ -z "$(nth ' update-ref ')" ] && [ -z "$(nth '^GATE-RAN')" ]; then
+  ok "--per-commit on a size refusal -> rc 27 rdd-chain-not-walkable before any move, gate not reached (#2948)"
+else no "rdd-toolarge --per-commit rc=$RC out=[$OUT] calls=[$CALLS]"; fi
 
 # ---- restack failures are told apart (conflict vs bad base ref vs dirty tree vs other merge error) ----
 run_pipeline mergeerr

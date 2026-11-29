@@ -6,7 +6,7 @@
   |---|---|---|
   | `ci_skipped` | 1 | a required check did not run to success: find why the job was skipped (its `if:`, an upstream job) and re-run it; do not remove the name from `--required-checks` to get past it unless the check is genuinely not required for this PR |
 
-- `merge-gate: allow: commit_chain_reviewed (N commits: <sha8> <reason>, ...) (head=<sha> base=<ref> merge_base=<sha>) ...` and its refusals and degrades (`rsdd gate merge`, kit issue #2506). When the whole range is `review_due` and holds several commits, the gate walks the first-parent commits (at most 60) and assesses each against its first parent with HEAD of `--cwd` moved to the commit (only the HEAD pointer moves; the original form is restored and verified). `<reason>` is `already_reviewed`, `passive` or `under_budget`. A merge commit is a step like any other.
+- `merge-gate: allow: commit_chain_reviewed (N commits: <sha8> <reason>, ...) (head=<sha> base=<ref> merge_base=<sha>) ...` and its refusals and degrades (`rsdd gate merge`, kit issue #2506). When the whole range is `review_due` and holds several commits, the gate walks the first-parent commits (at most 60) and assesses each against its first parent with HEAD of `--cwd` moved to the commit (only the HEAD pointer moves; the original form is restored and verified). `<reason>` is `already_reviewed`, `passive` or `under_budget`. A merge commit is a step like any other. `rsdd maint pr-pipeline --per-commit` (kit issue #2948) produces the per-commit acknowledgements this walk reads and takes the same lock file `<git-dir>/rsdd-merge-walk.lock`, so a pipeline review and a gate walk of one worktree exclude each other.
 
   | state | exit | continuation |
   |---|---|---|
