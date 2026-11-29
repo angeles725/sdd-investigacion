@@ -1,0 +1,6 @@
+== verify-parity: decoy.css vs corpus ==
+-- deliverable load-bearing hexes: 3 · block palette hexes: 2 (across 2 block file(s))
+   DRIFT  #d00001 present in the deliverable but in NO certified block value.
+          The deliverable has diverged from the block it claims to derive from — re-derive it
+          from the certified palette (or re-certify the block) before shipping the prototype.
+== exit 1 ==

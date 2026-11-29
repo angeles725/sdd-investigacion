@@ -1,0 +1,6 @@
+== verify-parity: drift.css vs palette-block.md ==
+-- deliverable load-bearing hexes: 2 · block palette hexes: 6 (across 1 block file(s))
+   DRIFT  #ff00ab present in the deliverable but in NO certified block value.
+          The deliverable has diverged from the block it claims to derive from — re-derive it
+          from the certified palette (or re-certify the block) before shipping the prototype.
+== exit 1 ==

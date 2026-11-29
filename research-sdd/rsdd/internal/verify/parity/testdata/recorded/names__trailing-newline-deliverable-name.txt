@@ -1,0 +1,3 @@
+rc=0
+stdout="== verify-parity: tokens.css vs b-block1.md ==\n-- deliverable load-bearing hexes: 1 · block palette hexes: 1 (across 1 block file(s))\n   ok     every deliverable hex is present in the certified block palette (parity holds).\n== exit 0 ==\n"
+stderr=""

@@ -1,0 +1,1 @@
+verify-parity: no <prefix>-(block|bloque)<N>.md under testdata/fixtures/empty-dir
