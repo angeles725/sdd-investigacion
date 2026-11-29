@@ -42,6 +42,15 @@ Intended divergences from the retired script (each pinned from both sides: `Test
   anything is deleted or renamed. The script dropped the error, so a registered file carrying the part-file marker could be swept as
   debris and a replace could move bytes it could not re-register. Pinned by `TestSweepRefusesWhenTheRegistryIsUnreadableAndDeletesNothing`,
   `TestReplaceRefusesWhenTheRegistryIsUnreadableAndRenamesNothing` (package `place`) and `TestUnreadableRegistryRefusesTheRunAndDeletesNothing`.
+- **A failed registry update during `--replace` undoes the archive (#2750).** The old bytes are renamed to their versioned name and
+  the row is then retargeted; if the retarget fails, the rename is reversed, the run prints `fetch-doc: could not update SOURCES.md: <reason>`
+  and `fetch-doc: the archive step was undone; ...`, and exits 1 with the tree and `SOURCES.md` as they were. If the reverse rename
+  fails too, the message names the exact repair (`repair: mv -- '<versioned>' '<dest>'`; the old bytes sit under the versioned name
+  while `SOURCES.md` still lists `<dest>`). When the versioned copy already existed (A->B->A->B), `<dest>` is now removed only after the
+  row moved, so a failed update leaves it in place. The script left the old bytes archived and `SOURCES.md` still listing the old path.
+  Pinned by `TestArchiveUndoesTheRenameWhenTheRetargetFails`, `TestArchiveNamesTheRepairWhenTheUndoFails` and
+  `TestArchiveKeepsDestWhenTheVersionedCopyExistsAndTheRetargetFails` (package `place`) and the divergence case
+  `replace-registry-failure-undoes-the-archive` (both sides).
 - **The PDF hint falls back to the `%PDF-` magic** when `file(1)` is missing.
 - **A failing `mkdir` is a typed message.**
 - **Test seam (test-only).** `FETCHDOC_TEST_SEAM=1` with `FETCHDOC_TEST_AT=install|after-fork` runs `FETCHDOC_TEST_CMD` with `$$`
