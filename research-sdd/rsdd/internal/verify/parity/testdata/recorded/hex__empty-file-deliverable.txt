@@ -1,0 +1,3 @@
+rc=0
+stdout="== verify-parity: tokens.css vs block-1.md ==\n-- deliverable load-bearing hexes: 0 · block palette hexes: 1 (across 1 block file(s))\n   note: deliverable has no extractable hex color tokens — nothing to check.\n== exit 0 ==\n"
+stderr=""

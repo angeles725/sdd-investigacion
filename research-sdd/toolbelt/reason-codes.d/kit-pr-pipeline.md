@@ -2,7 +2,8 @@
 
 - `kit-pr-pipeline: <state>` (maint/kit-pr-pipeline.sh, kit-gate.sh, kit-wait-merge.sh: shims to `rsdd maint pr-pipeline`, `gate`, `wait-merge`; kit issue #2212): the PR
   pipeline ends in one typed state, each with its own exit code and exactly one continuation. It relays the RDD
-  states in `reason-codes.d/kit-rdd.md` (`rdd-not-approved` 13, `rdd-start-error` 14, `consent-required` 15, `degraded` 3).
+  states in `reason-codes.d/kit-rdd.md` (`rdd-not-approved` 13, `rdd-start-error` 14, `consent-required` 15, `degraded` 3); `rdd-too-large` is exit 16 of
+  `kit-rdd-start.sh` and exit 26 here, because 16 is `gate-failed` in this table.
   `tests/kit-pr-pipeline.test.sh` pins them; `maint/` is not a scanned directory, so they are listed here and not
   as table rows.
 
@@ -22,6 +23,7 @@
   | `merge-degraded` | 18 | fix the failure merge-gate printed (`merge-gate: degraded: ...`), then re-run `kit-wait-merge.sh` |
   | `not-merged` | 19 | read the printed merge-gate refusal, then re-run |
   | `size-check-failed` | 20 | fix what the `--size-check` command reported, then re-run |
+  | `rdd-too-large` | 26 | the native review refused the candidate for its size (the `kit-rdd-start: rdd-too-large: <code>: <message>` line above names it): split the PR into smaller slices and run each one; a retry of the same candidate cannot succeed |
 
 - `kit-gate: impacted-none: gate rc=3 is run-all's typed answer, counted as a pass of the local toolbelt gate (0 suites
   ran): <reason>` (`rsdd maint gate`, and through it the pipeline and the merge train; kit issue #2918): not an end

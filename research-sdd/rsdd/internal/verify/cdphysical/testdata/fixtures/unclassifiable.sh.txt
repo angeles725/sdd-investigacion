@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+echo it's cd pwd
+x=$'a\'b'; cd pwd
+v=${x//(/y}; cd pwd
+a) K="$(cd "$(dirname "$0")/.." && pwd)" ;;
+K3="$(cd -P "$(dirname "$0")/.." && pwd)"
