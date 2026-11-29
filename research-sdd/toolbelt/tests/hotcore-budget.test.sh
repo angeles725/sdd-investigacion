@@ -172,8 +172,10 @@ LOOP_SIT_END='2. $KIT/TARGETS.md'
 # over docs/doctrine/): measured 826 lines / 85272 bytes. The margin is cut to about 1% (835 lines,
 # 86000 bytes; slice 1 had 880 / 91000) so that the previous slice's text (841 lines / 87250 bytes)
 # FAILS this budget: with the 5% margin the ratchet would not bite on a 2% slice.
-HOTCORE_BUDGET_LINES=835
-HOTCORE_BUDGET_BYTES=86000
+# Slice 3 (rationale and instrument notes of §8b): measured 817 lines / 82759 bytes; budgets
+# 825 lines and 83500 bytes (about 1%; slice 2 had 835 / 86000, and its text fails this budget).
+HOTCORE_BUDGET_LINES=825
+HOTCORE_BUDGET_BYTES=83500
 
 # =============================================================================
 # Parsers (shared by both the real checks and their teeth)

@@ -1244,10 +1244,7 @@ iteration — not batched to loop STOP or only when explicitly asked. [why:s8-do
 
 ## 8b. Gap-backlog cell grammar (issue #147)
 
-The `## Gap-backlog` table has two grammar-sensitive cells — **Priority** and **Status** — that
-historically carried uncontrolled free text. Both parsers silently dropped non-conforming rows:
-a `pending` row with a qualified Priority vanished from `investigable_open` without warning (same
-defect family as issue #143). This section declares the grammar; parser changes are its consequence.
+The `## Gap-backlog` table has two grammar-sensitive cells — **Priority** and **Status** — [why:s8b-origin] This section declares the grammar; parser changes are its consequence.
 
 **Priority cell grammar.** Legal values (trimmed cell, ASCII, case-insensitive):
 
@@ -1263,17 +1260,13 @@ Routing-class table:
 | `deferred` | parked | counted in `deferred_open`; never yields `NEXT` |
 | `—`, `~~high~~`, `~~medium~~`, `~~low~~` | closed | never routable and not in `investigable_open`; counted as a CLOSED gap in `known_gaps` and `gaps_closed` by `--sync-state` (kit #1307), unless a higher hand-declared value is kept — `--sync-state` then prints `sync-state: DECLARED <field>=<n> (derived <m>) — kept` instead of rewriting it (kit #1637) |
 
-**`deferred` is normative.** It is a parked routing class with its own envelope field (`deferred_open`)
-and two dedicated readers (`count_deferred()` in `research-sdd-status.sh`, `derive_deferred()` in
-`verify-state.sh`). Use it for a gap explicitly set aside — not as a synonym for `low` or for an
+**`deferred` is normative.** [why:s8b-deferred-readers] Use it for a gap explicitly set aside — not as a synonym for `low` or for an
 unknown priority. A `deferred` row never yields `NEXT` and never enters `investigable_open`. A closed `deferred` row (`✅`/`~~`) counts in `known_gaps`/`gaps_closed`, not `deferred_open` (#1307).
 
 **Qualifiers are forbidden** in the Priority cell. Forms such as `high (cross-vibra)`,
 `medium (pending-scout)`, and `low (deferred)` are non-conforming: the parser drops the entire row
 before reading Status, so a `pending` row with a qualified priority silently vanishes from
-`investigable_open`. The observed qualifiers encoded four unrelated concepts (routing class,
-provenance/lineage, workflow debt, structural notes) with no single machine meaning — no safe
-strip-and-route is possible. Two forms already map to conforming values: `low (deferred)` → `deferred`;
+`investigable_open`. [why:s8b-qualifier-concepts] Two forms already map to conforming values: `low (deferred)` → `deferred`;
 `(pending-scout)` belongs in Status decoration. Place nuance in the **Gap cell prose** or as
 **Status decoration** (everything after the leading Status token is free text).
 
@@ -1286,7 +1279,7 @@ leading `**`. Live tokens (the row stays open):
 | `requires-execution` | open but not read-only; counted in `requires_execution_open` (§19) |
 | `blocked-on-<reason>` | open but blocked; `<reason>` matches `[a-z0-9/-]+` |
 
-Closed markers: `✅` or `~~` prefix ONLY. The bare words `covered`, `closed`, `done` do **not** close a row — they appear negated inside open asides and parsers cannot reliably distinguish the forms. Do not use them as closure markers. Everything after the leading token is **free decoration** (→ block ref, note, date).
+Closed markers: `✅` or `~~` prefix ONLY. The bare words `covered`, `closed`, `done` do **not** close a row [why:s8b-closed-words]. Do not use them as closure markers. Everything after the leading token is **free decoration** (→ block ref, note, date).
 
 **Deprecated aliases.** `open` and `queued` are non-conforming aliases of `pending`. Migrate to `pending`.
 
@@ -1303,11 +1296,9 @@ free text outside the parenthetical (`## Gap-backlog prioritized`, `## Gap-backl
 `## Gap backlog` (space), a U+2011 non-breaking hyphen form, and `## Backlog de gaps`; tooling
 emits a provisional WARN naming the canonical forms. The table must be 4 or 5 columns, Priority
 (or `Pr.`) first. Accepted shapes: 4-column `| Priority | Gap | <type/source> | Status |`;
-5-column `| Priority | Gap | Scope | Where | Status |` (7 files in the fleet) and
-`| Pr. | ID | Gap | Artifact | Status |` (2 files in the fleet). A literal `|` inside a cell MUST be
-escaped, as `\|` or `&#124;`: GitHub's GFM renderer treats any `\|` in a table cell as an escaped pipe
-(verified against `POST /markdown`, mode `gfm`), and the kit's table readers mask it before splitting
-(`BP-ESCAPED-PIPE`, `GFM-EP-*`). A bare `|` splits the cell. One physical line per row. A file may
+5-column `| Priority | Gap | Scope | Where | Status |` and
+`| Pr. | ID | Gap | Artifact | Status |` [why:s8b-fleet-counts]. A literal `|` inside a cell MUST be
+escaped, as `\|` or `&#124;` [why:s8b-escaped-pipe]. A bare `|` splits the cell. One physical line per row. A file may
 contain multiple `## Gap-backlog (…)` tables; all are counted together.
 
 **Out-of-backlog tables (#1307).** Near-miss headings (`## Gap backlog`, `## Backlog`) are still read, with a WARN. Under any non-canonical heading a table counts only if its header's first cell is priority-shaped (`Priority`, `Pr.`, `P`, `Prioridad`), so a `Severity` table is never gaps. Tiers outside §8b (`4`, `**HIGH**`, `MED`, `low-med`) are excluded with a WARN and make derived `known_gaps` a lower bound.
@@ -1323,7 +1314,7 @@ auto-applies. Migration classes to address:
 - Wrong column order or missing columns → 4-column canonical form (or accepted 5-column variant above).
 - Bare `|` inside cells → `\|` (or `&#124;`).
 
-**Child-gap bullet grammar at OPEN time (kit #1214).** A block's "Child gaps opened" section lists one bullet per child gap, `- B<n>-G<m> (<priority>, <type>) — <gap prose>`. At the moment a bullet is written it carries two clauses, in the bullet or its continuation lines. (1) `coverage-check: <query> → <result>` — the grep / INDEX query that asked whether the gap is ALREADY answered by an existing block, and what it returned (`none` is a legitimate result: the query ran and found nothing). `->` is accepted for `→`. The query may be written as a leading code span followed by the result in prose (the clause reads: the `rg` command in a code span, then "single hit: block18.md"), which is the form real blocks use; a prose-only clause with no code span is accepted when it is more than a stub (4+ words, and no placeholder word such as `n/a` or `TODO` anywhere in it), because a doc-reference query cannot be told from its result mechanically. A clause body ends at the next clause token, a `;`, or its sentence end (including before a digit-led sentence), so trailing prose is never read as the result. A placeholder (`TBD`, `TODO`, `n/a`), a query with no result, or an empty or placeholder result (`pending`, `missing`, `nil`, `tbd`; `none` is fine) is MALFORMED. A sub-bullet (`  - coverage-check: ...`) under the gap bullet belongs to it. (2) `measured-by: <tool/method>` — required whenever the gap prose states a number. A number in a gap is a hypothesis until the tool that produced it is named (the B114-header and "4,209 types vs 2,418 typelinks" incidents; PROMPT-LOOP "GAP NUMBERS ARE ALSO HYPOTHESES"). Numbers are read from the whole bullet except the clause bodies; decimals, percentages and unit-suffixed figures (`12.5%`, `2.5x`, `3k`) count, as does a figure inside `[Block 4, 247 classes]` (the block number does not). Not numbers: the gap id, the priority parenthetical, code spans, `B<n>` / `§N` references, 3-part versions and bare two-part ones (`4.15`), ISO dates, `:N` line references and tokens glued to letters (`N5`, `v2`). A bare or placeholder `measured-by:` is MEASURE. This is the open-time twin of the dispatch-time check (pending wave10-11 #3). The mechanical check is the opt-in `lint-block.sh --pack child-gap` rule **R4**, which reports three typed states per bullet, each naming the gap id: ABSENT (no `coverage-check:` token), MALFORMED (token present, clause not a query plus a result) and MEASURE (a stated number with no usable `measured-by:`). The SUMMARY line carries `r4-triggers=<n>`, the number of bullets inspected, so a file with no child-gap section reads `r4-triggers=0` rather than a silent clean. A judged section starts at an open-time heading naming child gaps (excluded only when the title ends in `closed` / `resolved`, starts with `closed` / `resolved` / `no child gaps`; `Child gaps opened (none resolved yet)` and `Gaps not yet closed` stay judged) and runs to the next heading of the same or a higher level, so `###` sub-headings stay inside it; a whole-line `**Child gaps opened**` label or a `- Child gaps opened:` list-item label starts one that runs to the next heading (a setext heading also ends it). Bullets in a code fence or a `>` quote are not judged, and gap-id bullets outside every judged section are counted as `r4-unscoped=<n>` (always printed) instead of vanishing. Waive one bullet with `<!-- lint-waive: R4 reason=... -->`. The convention starts with the blocks written after the 2026-09-28 retro; earlier blocks predate it and report ABSENT by definition, so run R4 in FAIL mode on new blocks and in `--audit` mode on legacy corpora. The check proves the clause is present and shaped, not that the query was honest.
+**Child-gap bullet grammar at OPEN time (kit #1214).** A block's "Child gaps opened" section lists one bullet per child gap, `- B<n>-G<m> (<priority>, <type>) — <gap prose>`. At the moment a bullet is written it carries two clauses, in the bullet or its continuation lines. (1) `coverage-check: <query> → <result>` — the grep / INDEX query that asked whether the gap is ALREADY answered by an existing block, and what it returned (`none` is a legitimate result: the query ran and found nothing). `->` is accepted for `→`. The query may be written as a leading code span followed by the result in prose; a prose-only clause with no code span is accepted when it is more than a stub (4+ words, and no placeholder word such as `n/a` or `TODO` anywhere in it), because a doc-reference query cannot be told from its result mechanically. [why:s8b-child-gap-form] A placeholder (`TBD`, `TODO`, `n/a`), a query with no result, or an empty or placeholder result (`pending`, `missing`, `nil`, `tbd`; `none` is fine) is MALFORMED. A sub-bullet (`  - coverage-check: ...`) under the gap bullet belongs to it. (2) `measured-by: <tool/method>` — required whenever the gap prose states a number. A number in a gap is a hypothesis until the tool that produced it is named [why:s8b-child-gap-numbers]. A bare or placeholder `measured-by:` is MEASURE. The mechanical check is the opt-in `lint-block.sh --pack child-gap` rule **R4**, which reports three typed states per bullet, each naming the gap id: ABSENT (no `coverage-check:` token), MALFORMED (token present, clause not a query plus a result) and MEASURE (a stated number with no usable `measured-by:`). [why:s8b-r4-parse] Waive one bullet with `<!-- lint-waive: R4 reason=... -->`. The convention starts with the blocks written after the 2026-09-28 retro; earlier blocks predate it and report ABSENT by definition, so run R4 in FAIL mode on new blocks and in `--audit` mode on legacy corpora. The check proves the clause is present and shaped, not that the query was honest.
 
 ## 8c. Campaign queue
 

@@ -431,3 +431,83 @@ From §11, For an ENUMERATION or set-membership claim, read the code that DEFINE
 From §11, DE-ESCALATION IS A VALID ITERATION-HISTORY OUTCOME:
 
 (Source: niagara-research B341 "driver re-verify (downgraded overstated finding)"; B347 "2 de-escalations"; B349 §349.5.)
+## §8b
+
+### s8b-origin
+
+From §8b, Gap-backlog cell grammar (intro):
+
+that
+historically carried uncontrolled free text. Both parsers silently dropped non-conforming rows:
+a `pending` row with a qualified Priority vanished from `investigable_open` without warning (same
+defect family as issue #143).
+
+### s8b-deferred-readers
+
+From §8b, `deferred` is normative:
+
+It is a parked routing class with its own envelope field (`deferred_open`)
+and two dedicated readers (`count_deferred()` in `research-sdd-status.sh`, `derive_deferred()` in
+`verify-state.sh`).
+
+### s8b-qualifier-concepts
+
+From §8b, Qualifiers are forbidden:
+
+The observed qualifiers encoded four unrelated concepts (routing class,
+provenance/lineage, workflow debt, structural notes) with no single machine meaning — no safe
+strip-and-route is possible.
+
+### s8b-closed-words
+
+From §8b, Status cell contract (closed markers):
+
+— they appear negated inside open asides and parsers cannot reliably distinguish the forms
+
+### s8b-fleet-counts
+
+From §8b, Table shape (accepted shapes):
+
+(7 files in the fleet)
+
+From §8b, Table shape (accepted shapes):
+
+(2 files in the fleet)
+
+### s8b-escaped-pipe
+
+From §8b, Table shape (escaped pipe):
+
+: GitHub's GFM renderer treats any `\|` in a table cell as an escaped pipe
+(verified against `POST /markdown`, mode `gfm`), and the kit's table readers mask it before splitting
+(`BP-ESCAPED-PIPE`, `GFM-EP-*`)
+
+### s8b-child-gap-form
+
+From §8b, Child-gap bullet grammar at OPEN time (query form):
+
+(the clause reads: the `rg` command in a code span, then "single hit: block18.md"), which is the form real blocks use
+
+From §8b, Child-gap bullet grammar at OPEN time (clause end):
+
+A clause body ends at the next clause token, a `;`, or its sentence end (including before a digit-led sentence), so trailing prose is never read as the result.
+
+### s8b-child-gap-numbers
+
+From §8b, Child-gap bullet grammar at OPEN time (measured-by incidents):
+
+(the B114-header and "4,209 types vs 2,418 typelinks" incidents; PROMPT-LOOP "GAP NUMBERS ARE ALSO HYPOTHESES")
+
+From §8b, Child-gap bullet grammar at OPEN time (what counts as a number):
+
+Numbers are read from the whole bullet except the clause bodies; decimals, percentages and unit-suffixed figures (`12.5%`, `2.5x`, `3k`) count, as does a figure inside `[Block 4, 247 classes]` (the block number does not). Not numbers: the gap id, the priority parenthetical, code spans, `B<n>` / `§N` references, 3-part versions and bare two-part ones (`4.15`), ISO dates, `:N` line references and tokens glued to letters (`N5`, `v2`).
+
+From §8b, Child-gap bullet grammar at OPEN time (twin check):
+
+This is the open-time twin of the dispatch-time check (pending wave10-11 #3).
+
+### s8b-r4-parse
+
+From §8b, Child-gap bullet grammar at OPEN time (R4 judged sections):
+
+The SUMMARY line carries `r4-triggers=<n>`, the number of bullets inspected, so a file with no child-gap section reads `r4-triggers=0` rather than a silent clean. A judged section starts at an open-time heading naming child gaps (excluded only when the title ends in `closed` / `resolved`, starts with `closed` / `resolved` / `no child gaps`; `Child gaps opened (none resolved yet)` and `Gaps not yet closed` stay judged) and runs to the next heading of the same or a higher level, so `###` sub-headings stay inside it; a whole-line `**Child gaps opened**` label or a `- Child gaps opened:` list-item label starts one that runs to the next heading (a setext heading also ends it). Bullets in a code fence or a `>` quote are not judged, and gap-id bullets outside every judged section are counted as `r4-unscoped=<n>` (always printed) instead of vanishing.
