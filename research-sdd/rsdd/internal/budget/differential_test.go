@@ -121,7 +121,7 @@ func TestDifferentialFixtures(t *testing.T) {
 	needBwrap(t)
 	sb := newSbx(t)
 	env := sb.environ()
-	for _, name := range []string{"mixed", "over", "sources", "newline", "timeouts", "matchers", "partialmix", "fresh", "utf8"} {
+	for _, name := range []string{"mixed", "over", "sources", "newline", "timeouts", "matchers", "partialmix", "fresh", "utf8", "mixedover"} {
 		t.Run(name, func(t *testing.T) { sb.same(name, env, sb.target(name)) })
 	}
 	for _, name := range []string{"degraded", "capped"} {

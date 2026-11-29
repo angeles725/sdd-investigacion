@@ -42,6 +42,10 @@
 //     `degraded(capture: cannot read the output file)`. The script counted an unreadable capture, and a `wc -m`
 //     that failed after its locale probe, as `chars=0 status=ok`; the count here is in process, so there is no wc
 //     to fail (kit issue #2455, payload_test.go).
+//   - The Claude report carries `mixed[<source>]:` and `mixed:` lines, and the pi report one `mixed:` line, which
+//     the script never printed: what the hooks hand the model when some of them fail (kit issue #2756, mixed.go).
+//     Every other line is unchanged. The differential tests remove these lines through one helper; the goldens
+//     and mixed*_test.go pin them.
 //
 // See docs/adding-a-command.md.
 package budget
@@ -112,8 +116,10 @@ func RunSession(args []string, s cli.Stdio) int {
 	case "both":
 		m.claude()
 		m.pi()
+		m.say("%s", piMixedLine())
 	case "pi":
 		m.pi()
+		m.say("%s", piMixedLine())
 	default:
 		m.claude()
 	}
@@ -200,6 +206,7 @@ func (m *meter) claude() {
 	h.probe()
 
 	worstTotal, worstSrc := -1, ""
+	mixed := newMixedWorst()
 	ndegAll, ntoAll, nhooksAll, ntruncAll := 0, 0, 0, 0
 	degSrcs := ""
 	for _, src := range sources {
@@ -211,6 +218,7 @@ func (m *meter) claude() {
 		m.say("source %s:", src)
 		h.prep()
 		n, total, ndeg := 0, 0, 0
+		var rds []reading
 		seen := map[string]bool{}
 		for _, rec := range recs {
 			if seen[rec.cmd] {
@@ -224,10 +232,12 @@ func (m *meter) claude() {
 			if kind == kindDeg {
 				m.say("hook[%d] chars=n/a status=%s cmd=%s", n, line, shown)
 				ndeg++
+				rds = append(rds, reading{name: hookName(rec.cmd), deg: true})
 				continue
 			}
 			m.say("hook[%d] chars=%d status=%s cmd=%s", n, chars, line, shown)
 			total += chars
+			rds = append(rds, reading{name: hookName(rec.cmd), chars: chars})
 			if kind == kindTrunc {
 				ntruncAll++
 			}
@@ -240,6 +250,9 @@ func (m *meter) claude() {
 			partial = fmt.Sprintf(" (partial: %d degraded)", ndeg)
 		}
 		m.say("aggregate[%s]: %d chars (budget < %d) %s%s", src, total, sessionCap, verdict(total), partial)
+		ms := mixedOf(src, rds)
+		m.say("%s", ms.line)
+		mixed.add(src, ms)
 		ndegAll += ndeg
 		if ndeg > 0 {
 			if degSrcs != "" {
@@ -256,6 +269,7 @@ func (m *meter) claude() {
 		partial = fmt.Sprintf(" (partial: %d degraded in %s)", ndegAll, degSrcs)
 	}
 	m.say("aggregate: %d chars (budget < %d) %s%s worst-source=%s", worstTotal, sessionCap, verdict(worstTotal), partial, worstSrc)
+	m.say("%s", mixed.line(ndegAll))
 	if ndegAll > 0 {
 		m.say("state: degraded (%d of %d hook runs could not be measured; %d timed-out)", ndegAll, nhooksAll, ntoAll)
 	} else {
