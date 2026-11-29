@@ -1,0 +1,25 @@
+# Readers of Go test-only paths (kit issue #2918): the suites suite-impact.sh selects when a path under
+# research-sdd/rsdd/ that the rsdd source hash excludes (`*_test.go`, a `testdata` segment; see go_test_shaped there)
+# changes. Such a path is not compiled into the rsdd binary, so only a suite that READS it can change its result.
+# Format: one `<suite> [reach=<glob>[,<glob>...] | reach=none] <reason>` per line; <suite> is the file name without
+# `.test.sh` / `.test.mjs`. Globs are repo-relative bash `case` patterns where `*` crosses `/`, each starting with
+# `research-sdd/`.
+#   no reach      the suite is selected for EVERY Go test-only path
+#   reach=<globs> the suite is selected when a changed Go test-only path matches a glob
+#   reach=none    audited: the suite reads no Go test-only path of the live tree (its `rsdd/` paths are fixtures it builds)
+# A suite NOT listed here is still selected automatically when its non-comment text carries a path token `rsdd/<path>`
+# that is the changed path or a directory above it (on 2026-11-28: fetch-doc, qnx6-read, squashfs-extract,
+# serial-frame-analyze, research-sdd-status, research-sdd-status-deferred-populations). List a suite only to say what
+# the token scan cannot see or gets wrong; a listed suite is judged by its line ONLY, so every line is an audited
+# claim: give the evidence. The always-run suites (impact-always.txt) are NOT added to a diff of only Go test-only
+# paths, so a whole-tree reader that reads such a path must be listed here too.
+# This file switches the rule on: without it suite-impact.sh places these paths as kit content (they escalate).
+# `suite-impact.sh --audit` FAILS (exit 1) for a reach glob that matches no file and for an unlisted suite that names
+# `testdata` or `_test.go` without a `rsdd/` path on the same line (a path built at run time).
+rsdd-go runs the Go module's own tests and package teeth (make test, gremlins): every Go test path can change its result
+rsdd-exec reach=research-sdd/rsdd/internal/commands/testdata/source-hash/* hashes the source-hash fixture and compares it with expected-hash.txt; its other rsdd/ paths live in throwaway kits under $TMP
+reason-codes reach=research-sdd/rsdd/internal/core/probe/testdata/* go_files() lists one directory level and skips *_test.go (TOOTH-GOTESTFILE); only the GO_SHARED grep recurses, into core/probe, with --include=*.go --exclude=*_test.go
+verify-registry-json reach=none reads rsdd/internal/verify/registry*.go minus *_test.go (the loop skips them, the mutant copy deletes them)
+run-all reach=none its rsdd/internal and rsdd/cmd paths are a fixture module it writes under $TMP
+ci-path-filter-coverage reach=none lists the file NAMES under research-sdd/rsdd (git ls-files) and requires each to match the path filters of toolbelt-tests.yml; both blocks carry research-sdd/rsdd/**, which matches every such name, and a workflow change escalates on its own
+suite-impact reach=none its rsdd/ paths are the fixture Go module its cases build under $TMP

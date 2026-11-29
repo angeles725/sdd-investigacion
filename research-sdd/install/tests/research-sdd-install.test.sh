@@ -1225,6 +1225,16 @@ else
   no "F1b: one or more of toolbelt/*.sh, TARGETS.md, templates/, tool-registry.md missing under the render dir"
 fi
 
+# F1b2 (kit issue #2935): the how-to documents live under docs/howto/, not toolbelt/. The installer copies
+# none of them: they reach an installed profile through the top-level docs/ symlink into the kit, so the
+# `docs/howto/<name>` paths the rendered doctrine cites must resolve under the render dir.
+if [ -L "$render_root_f1/docs" ] && [ -f "$render_root_f1/docs/howto/DYNAMIC-SETUP.md" ] \
+   && [ -f "$render_root_f1/docs/howto/GHIDRA-MCP.md" ]; then
+  ok "F1b2: docs/howto/DYNAMIC-SETUP.md and docs/howto/GHIDRA-MCP.md resolve through the docs/ symlink of the render dir"
+else
+  no "F1b2: docs/ is not a symlink into the kit, or a docs/howto/ document cited by the doctrine is missing under the render dir"
+fi
+
 # F1c: the rendered files (and the dir holding one of them) stay REAL — completion must never
 # symlink OVER already-rendered output.
 if [ ! -L "$skill_f1" ] && [ ! -L "$loop_f1" ] && [ ! -L "$render_root_f1/METHODOLOGY.md" ] \
@@ -1502,10 +1512,10 @@ if [ "${1:-}" = "--prove-teeth" ]; then
   render_root_m20="$home_m20/.pi/agent/research-sdd/profile/general"
   # Reproduces the pre-fix bug directly: with linking skipped, toolbelt/ (and everything else
   # outside the 3 rendered files) never appears under the render dir at all.
-  if [ -e "$render_root_m20/toolbelt" ] || [ -e "$render_root_m20/TARGETS.md" ]; then
+  if [ -e "$render_root_m20/toolbelt" ] || [ -e "$render_root_m20/TARGETS.md" ] || [ -e "$render_root_m20/docs/howto" ]; then
     no "teeth: MUTANT20 (linking skipped) still completed the render — F1 linking-step check is THEATER"
   else
-    ok "teeth: MUTANT20 (linking skipped) leaves toolbelt/ and TARGETS.md missing → F1 linking-step check has teeth"
+    ok "teeth: MUTANT20 (linking skipped) leaves toolbelt/, TARGETS.md and docs/howto/ missing → F1 linking-step check has teeth"
   fi
 
   # F1e teeth (kit issue #1024 round 3, item 1): a REPRESENTATIVE tooth for reconcile-issues.sh's

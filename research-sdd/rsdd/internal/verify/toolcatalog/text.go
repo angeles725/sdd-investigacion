@@ -29,4 +29,5 @@ const (
 	hookRerun          = "rsdd verify tool-catalog" // the command whose own output a capped failure context points at (#2631)
 	notCatalogedWarn   = "WARN  installed-but-not-cataloged: '"
 	compactWarnBytes   = 160 // `cut -c1-160` counts bytes
+	driftPinned        = 3   // a capped drift context always ends with the collapsed line, the Summary line and the pointer (#2773)
 )

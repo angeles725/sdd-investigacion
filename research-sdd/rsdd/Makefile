@@ -28,7 +28,7 @@ printf '#!/bin/sh\nulimit -v %s || exit 97\nexec "$$@"\n' '$(TEST_MEM_KB)' >"$$d
 GOFLAGS="$$GOFLAGS -exec=$$d/capexec"
 endef
 
-.PHONY: check fmt-check vet test retrogrammar-live race lint teeth cross parity build clean
+.PHONY: check fmt-check vet test norace retrogrammar-live race lint teeth cross parity build clean
 
 check: fmt-check vet test
 
@@ -60,6 +60,17 @@ RACE_TIMEOUT ?= 30m
 race: TEST_MEM_KB = $(RACE_MEM_KB)
 race:
 	@export CGO_ENABLED=1; $(CAPPED) go test -timeout $(RACE_TIMEOUT) $(TESTFLAGS) -race ./...
+
+# What `make race` cannot cover (kit issue #2932). CI runs the whole module once per PR, under `make race`; the plain
+# `make test` over ./... is left to the nightly run. A test file whose build constraint names `race` or `cgo` is compiled
+# out of one of the two (race sets -race and CGO_ENABLED=1), and a test reading a constant it defines may skip there
+# (internal/core/proc: race_off_test.go, and the address-space-limit test that skips under the race detector).
+# NORACE_PKGS lists the packages holding such files and `norace` runs them exactly as `test` runs the module. The CI job
+# rsdd-go-test runs it through rsdd-go.test.sh (RSDD_BRIDGE_PART=residue); toolbelt/tests/ci-go-test-coverage.test.sh fails when
+# a constrained test file sits in a package missing here, or a listed package has none.
+NORACE_PKGS := ./internal/core/proc
+norace:
+	@$(if $(strip $(NORACE_PKGS)),,$(error NORACE_PKGS is empty: with no package only the module root would be tested))$(CAPPED) go test -timeout $(TEST_TIMEOUT) $(TESTFLAGS) $(NORACE_PKGS)
 
 lint:
 	go run $(STATICCHECK) ./...

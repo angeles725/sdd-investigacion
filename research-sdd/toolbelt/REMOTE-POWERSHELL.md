@@ -278,7 +278,7 @@ must set the variable at BOTH Machine and User scope, mirror it into the live pr
 (`$env:NAME = ...`; registry writes never reach an already-running process), and verify by the
 tool's own behaviour rather than by service state. A service running as LocalSystem never sees an
 interactive user's user-scope value, so the shadow affects CLI/interactive launches, not the daemon,
-which is why the check must exercise the CLI. Niagara instance: `NIAGARA-N4-FRAMEWORK.md §7`.
+which is why the check must exercise the CLI. Niagara instance: `docs/howto/NIAGARA-N4-FRAMEWORK.md §7`.
 
 ## 9. Live-install: JNI dependent-DLL resolution needs `PATH`, not just `-Djava.library.path` `[#1580]`
 
