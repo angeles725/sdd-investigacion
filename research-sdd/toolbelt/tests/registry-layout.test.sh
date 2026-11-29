@@ -26,7 +26,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 TB="$(cd "$HERE/.." && pwd)"  # LINT-CD-PHYSICAL-OK: test driver locating its SUT; tests run from the kit checkout (kit issue #1024 round 5)
 
 # Notes that existed when the layout was introduced; a removed one is a dropped section, not a no-op.
-PINNED_NOTES=(kit-merge-train kit-pr-pipeline kit-rdd kit-size-check kit-writer-check reconcile-issues run-all-cache suite-impact)
+PINNED_NOTES=(kit-pr-pipeline kit-rdd kit-size-check kit-writer-check reconcile-issues run-all-cache suite-impact)
 
 # layout_check TB — prints FINDING:/DEGRADED: lines; rc 0 clean · 1 findings · 2 degraded.
 layout_check() {
@@ -143,8 +143,8 @@ if [ "${1:-}" = "--prove-teeth" ]; then
   if cp_real t_tr && rm "$tmp/t_tr/tool-registry.d/kit-writer-check.md"; then
     expect_red "dropping tool-registry.d/kit-writer-check.md leaves maint/kit-writer-check.sh without an entry" "$tmp/t_tr" 'kit-writer-check.sh has no'
   else no "teeth: could not build the tool-registry.d mutant"; fi
-  if cp_real t_rc && rm "$tmp/t_rc/reason-codes.d/kit-merge-train.md"; then
-    expect_red "dropping reason-codes.d/kit-merge-train.md is a dropped note section" "$tmp/t_rc" 'dropped note section: reason-codes.d/kit-merge-train.md'
+  if cp_real t_rc && rm "$tmp/t_rc/reason-codes.d/kit-pr-pipeline.md"; then
+    expect_red "dropping reason-codes.d/kit-pr-pipeline.md is a dropped note section" "$tmp/t_rc" 'dropped note section: reason-codes.d/kit-pr-pipeline.md'
   else no "teeth: could not build the reason-codes.d mutant"; fi
   if cp_real t_mt && rm -r "$tmp/t_mt/maint"; then
     expect "teeth: removing maint/ from the real layout is DEGRADED, not a pass" 2 "$tmp/t_mt" 'absent-input: maint'
