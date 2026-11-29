@@ -75,12 +75,38 @@ func TestGateStopsWhatTheCommandLeftRunning(t *testing.T) {
 	for name, tail := range map[string]string{"pass": "", "fail": "; exit 7"} {
 		e := newEnv(t)
 		member := filepath.Join(e.root, "member")
-		res := Run(e.opts(`sleep 300 & echo $! > ` + member + `; echo passed` + tail))
+		o := e.opts(`sleep 300 & echo $! > ` + member + `; echo passed` + tail)
+		o.StopLeftovers = true
+		res := Run(o)
 		if res.Interrupted || (name == "fail") != (res.Code == ExitGateFailed) {
 			t.Errorf("%s: res=%+v", name, res)
 		}
 		recorded(t, member).gone(t, name+": the leftover member")
 	}
+}
+
+// Without StopLeftovers (the merge train) a leftover member keeps the lock, as it always did: it is what the train's
+// tests hold the lock with. The test stops the member itself.
+func TestLeftoverKeepsTheLockWithoutStopLeftovers(t *testing.T) {
+	e := newEnv(t)
+	member := filepath.Join(e.root, "member")
+	if res := Run(e.opts(`sleep 300 & echo $! > ` + member)); res.Code != ExitPassed {
+		t.Fatalf("res=%+v", res)
+	}
+	m := recorded(t, member)
+	if !m.alive() {
+		t.Fatalf("the leftover (pid %d) was stopped although StopLeftovers is off", m.pid)
+	}
+	lock, err := os.OpenFile(filepath.Join(e.state, "gate.lock"), os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	if kitmaint.Flock(lock, 0, time.Sleep) {
+		t.Error("the leftover must still hold gate.lock (fd 3 is inherited)")
+	}
+	_ = syscall.Kill(m.pid, syscall.SIGKILL)
+	m.gone(t, "the leftover this test killed")
 }
 
 // A member that ignores TERM is KILLed once killGrace has run out; the direct child goes with it.
@@ -91,7 +117,7 @@ func TestSignalKillsAMemberThatIgnoresTerm(t *testing.T) {
 	direct, member := filepath.Join(e.root, "direct"), filepath.Join(e.root, "member")
 	sig := make(chan os.Signal, 1)
 	o := e.opts(`trap '' TERM; echo $$ > ` + direct + `; sleep 300 & echo $! > ` + member + `; wait`)
-	o.Sig = sig
+	o.Sig, o.StopLeftovers = sig, true
 	go func() { readPid(member); sig <- syscall.SIGTERM }()
 	res := Run(o)
 	if !res.Interrupted || res.Code != ExitGateFailed || res.GateRC != 128+int(syscall.SIGKILL) {
@@ -111,7 +137,7 @@ func TestDriverHelper(t *testing.T) {
 	r := &kitmaint.Runner{Env: []string{"PATH=/usr/bin:/bin"}, Cwd: root, Now: time.Now, Err: io.Discard,
 		Getenv: func(string) string { return "" }, Sleep: time.Sleep}
 	Run(Opts{Out: io.Discard, R: r, Wt: filepath.Join(root, "wt"), Label: "lbl", State: filepath.Join(root, "state"),
-		Cmd: `echo $$ > ` + filepath.Join(root, "direct") + `; sleep 300 & echo $! > ` + filepath.Join(root, "member") + `; wait`})
+		StopLeftovers: true, Cmd: `echo $$ > ` + filepath.Join(root, "direct") + `; sleep 300 & echo $! > ` + filepath.Join(root, "member") + `; wait`})
 }
 
 func TestKilledDriverTakesItsGateChildWithIt(t *testing.T) {

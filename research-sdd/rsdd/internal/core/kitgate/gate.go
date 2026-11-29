@@ -5,7 +5,6 @@ package kitgate
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"strings"
 
@@ -39,38 +38,6 @@ const (
 	impactedNonePrefix = "Impacted: NONE — "
 	impactedNoneSuffix = "; 0 suites ran: nothing passed and nothing failed"
 )
-
-// Opts is one gate run. Cmd (when set) wins over Serial; LockTimeout is the raw text of --lock-timeout /
-// KIT_GATE_LOCK_TIMEOUT ("" is the default 14400 seconds).
-type Opts struct {
-	Out         io.Writer
-	R           *kitmaint.Runner
-	Wt, Label   string
-	State       string
-	Cmd         string
-	Serial      bool
-	LockTimeout string
-	// Probe runs after the worktree is known to exist (kit_probe_deps flock git): false ends the run with the
-	// degraded exit, the probe having printed its own line.
-	Probe func() bool
-	// SilentNoBash leaves out the `kit-gate: degraded: missing runtime dependency: bash` line (exit 3 either way): the
-	// merge train never probed for bash and never printed one.
-	SilentNoBash bool
-	// OverflowTriesOnce reads a lock timeout too long for an int as 0 seconds (one try), as the merge train always
-	// did; by default such a timeout waits as long as a lock can be waited for (see lockSeconds).
-	OverflowTriesOnce bool
-	// Sig delivers INT/TERM: the first one is forwarded to the gate's process group (nil: never).
-	Sig <-chan os.Signal
-}
-
-// Result is the typed exit code plus the gate command's own rc (for ExitGateFailed, and ImpactedNoneRC beside a
-// non-empty None) and whether a signal ended the run, in which case the bash tool died with no `gate rc=` line and no
-// summary. None is the reason of run-all's `Impacted: NONE` answer, which is a pass: Code is then ExitPassed.
-type Result struct {
-	Code, GateRC int
-	Interrupted  bool
-	None         string
-}
 
 func (o *Opts) say(format string, a ...any) {
 	fmt.Fprintf(o.Out, "%s: %s\n", Tool, fmt.Sprintf(format, a...))
@@ -124,10 +91,16 @@ func Run(o Opts) Result {
 		return usage(&o, "cannot open the gate lock")
 	}
 	defer lock.Close()
-	if !kitmaint.Flock(lock, lockSeconds(lockTimeout, o.OverflowTriesOnce), o.R.Sleep) {
-		o.say("gate-lock-timeout: could not take %s/gate.lock within %ss", state, lockTimeout)
+	if !kitmaint.Flock(lock, lockSeconds(lockTimeout, o.OverflowTriesOnce), o.waitNotes(state, lockTimeout)) {
+		// a lock held with no owner record at all (a gate older than the record) keeps the line it always had
+		who := ""
+		if desc, ok := holder(state, o.now()); ok {
+			who = ": " + desc
+		}
+		o.say("gate-lock-timeout: could not take %s/gate.lock within %ss%s", state, lockTimeout, who)
 		return Result{Code: ExitLockTimeout}
 	}
+	defer takeOwnership(&o, state, cmd)() // runs before the lock is released (defers run last in, first out)
 	return runLocked(&o, cmd, wtPhys, state, lock)
 }
 

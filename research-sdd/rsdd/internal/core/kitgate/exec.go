@@ -48,9 +48,9 @@ var (
 // the gate leaves running keeps the lock exactly as the bash fd 9 did. rc is the shell's code; fail is
 // a typed exit code (usage, degraded) when the run could not start.
 //
-// The gate command never outlives this call (kit issue #2869). It leads its own process group, and that group is
-// stopped (TERM, strayGrace, KILL) on every way out: the command ended, the run failed, INT/TERM arrived, a panic.
-// On Linux the direct child is also bound to this process: when it dies without running any cleanup (SIGKILL) the
+// The gate command never outlives this call (kit issue #2869). It leads its own process group, and with
+// o.StopLeftovers that group is stopped (TERM, strayGrace, KILL) on every way out: the command ended, the run failed,
+// INT/TERM arrived, a panic. Without it (the merge train) a member left running keeps the lock, as it always did. On Linux the direct child is also bound to this process: when it dies without running any cleanup (SIGKILL) the
 // kernel KILLs the child. What still escapes, and keeps the lock until it ends by itself: after a SIGKILL of this
 // process, the child's own descendants (nothing runs the group stop), and always a descendant that left the group
 // (setsid, setpgid) or a process that was reparented away before the stop.
@@ -81,7 +81,9 @@ func execGate(o *Opts, cmd, wtPhys, log string, lock *os.File) (rc int, interrup
 		return 127, false, 0
 	}
 	g.started(c.Process.Pid)
-	defer g.stop(strayGrace)
+	if o.StopLeftovers {
+		defer g.stop(strayGrace)
+	}
 	done := make(chan struct{})
 	go func() { _ = c.Wait(); close(done) }()
 	var kill <-chan time.Time

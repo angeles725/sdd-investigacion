@@ -12,8 +12,8 @@
 //   - the gate's lock is taken in process, so no `flock` child runs (flock is still a probed dependency);
 //   - rsdd buffers stdout until the command returns;
 //   - a signal during the gate is forwarded to the gate's process group and ends the run with `interrupted`, exit 16;
-//   - the gate command never outlives the pipeline (kit issue #2869): its process group is stopped whenever the gate ends,
-//     and on Linux the kernel KILLs the direct child if the pipeline itself is SIGKILLed (core/kitgate has the limits);
+//   - the gate command never outlives the pipeline, and a gate waiting for gate.lock names its holder on stderr, at once
+//     and then every minute (kit issue #2869; core/kitgate has the details and the limits);
 //   - a non-numeric KIT_POLL_MAX, KIT_POLL_SLEEP, KIT_MERGE_TRIES, KIT_MERGE_SLEEP or KIT_RETRY_SLEEP is a usage error
 //     before anything runs (the bash read it as 0 and skipped the CI wait);
 //   - the review output lines are cut at 300 characters, never inside a character (the bash `cut -c` counted bytes);
@@ -159,7 +159,7 @@ func (p *pipeline) gate() (int, bool) {
 	}
 	res := kitgate.Run(kitgate.Opts{
 		Out: p.s.Out, R: p.kr, Wt: p.wt, Label: "pr" + o.pr, State: p.state, Cmd: o.gateCmd, Serial: o.serial,
-		LockTimeout: lockTimeout(p.s.Env), Probe: func() bool { return true }, Sig: sig,
+		LockTimeout: lockTimeout(p.s.Env), Probe: func() bool { return true }, StopLeftovers: true, Live: p.s.Err, Sig: sig,
 	})
 	if res.Interrupted {
 		return p.fail(kitgate.ExitGateFailed, "interrupted", "#%s: the gate was stopped by a signal; CI and merge were not attempted", o.pr), true
