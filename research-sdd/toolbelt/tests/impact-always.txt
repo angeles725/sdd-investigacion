@@ -26,6 +26,7 @@ rendered-headings reads rendered doc headings tree-wide
 ci-path-filter-coverage reads the CI workflow and the suite corpus as a whole
 ci-workflow-doc-consistency reads the CI workflow and the suite corpus as a whole
 ci-workflow-lint-substitution reads the CI workflow and the suite corpus as a whole
+ci-go-test-coverage reads the Go CI workflow, the module Makefile and every Go file's build constraint; the word map cannot see the Go tree
 harness-sweep-parity cross-file parity check across the kit tree
 table-reader-parity cross-file parity check across the kit tree
 discriminator-parity cross-file parity check across the kit tree

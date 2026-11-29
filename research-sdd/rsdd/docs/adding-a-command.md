@@ -121,8 +121,11 @@ import `internal/commands`, so its golden test dispatches through its own `Comma
 
 ## 6. Gates
 
-From `research-sdd/rsdd`: `make check` (gofmt, vet, tests), `make race`, `make lint` (pinned
-staticcheck), `make teeth` (pinned gremlins), `make cross`. `make parity` is a placeholder until the
+From `research-sdd/rsdd`: `make check` (gofmt, vet, tests), `make race`, `make norace`, `make lint` (pinned
+staticcheck), `make teeth` (pinned gremlins), `make cross`. CI runs the whole module once per PR, under `make race`;
+`make norace` runs the packages listed in `NORACE_PKGS`, the ones holding a test file under a `race` or `cgo` build
+constraint. Add the package there when you add such a file
+(`research-sdd/toolbelt/tests/ci-go-test-coverage.test.sh` fails otherwise). `make parity` is a placeholder until the
 differential runner lands. The bash gate sees the Go result through
 `research-sdd/toolbelt/tests/rsdd-go.test.sh`.
 
