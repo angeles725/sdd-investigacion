@@ -51,6 +51,15 @@ Intended divergences from the retired script (each pinned from both sides: `Test
   Pinned by `TestArchiveUndoesTheRenameWhenTheRetargetFails`, `TestArchiveNamesTheRepairWhenTheUndoFails` and
   `TestArchiveKeepsDestWhenTheVersionedCopyExistsAndTheRetargetFails` (package `place`) and the divergence case
   `replace-registry-failure-undoes-the-archive` (both sides).
+- **A failed registry write removes the file this run installed (#2750).** The file is installed first and its row written next; if the
+  row cannot be written the run prints `fetch-doc: cannot update SOURCES.md: <reason>` and `fetch-doc: <dest> was removed again because
+  it could not be registered`, exits 1, and the next run is not refused with exit 4. The file is removed only while its path still holds the
+  bytes whose sha256 this run took before the install; a file with other bytes is left in place and the message says so. When the removal
+  fails the message names the exact repair (`repair: rm -- '<dest>'`). With `--replace` only the new file goes: the old bytes stay
+  registered under their versioned name. The script left the installed file in `sources/` with no row (exit 1). Pinned by
+  `TestRegistryWriteFailureRemovesTheFileThisRunInstalled`, `TestRegistryWriteFailureKeepsAFileWhoseBytesChanged`,
+  `TestRegistryWriteFailureNamesTheRepairWhenTheRemovalFails`, `TestRegistryWriteFailureAfterReplaceKeepsTheArchivedBytesRegistered`
+  (doc and web) and the divergence case `registry-write-failure-removes-the-installed-file` (both sides).
 - **The PDF hint falls back to the `%PDF-` magic** when `file(1)` is missing.
 - **A failing `mkdir` is a typed message.**
 - **Test seam (test-only).** `FETCHDOC_TEST_SEAM=1` with `FETCHDOC_TEST_AT=install|after-fork` runs `FETCHDOC_TEST_CMD` with `$$`

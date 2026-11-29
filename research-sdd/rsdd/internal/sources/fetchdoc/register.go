@@ -13,11 +13,17 @@ const utcLayout = "2006-01-02T15:04:05Z"
 
 // register adds the row of dest to SOURCES.md of sdir: the File cell is the path relative to sdir, the sha256 cell
 // the FULL 64 hex (verify-sources recomputes and enforces it; a truncated cell would let a tampered snapshot
-// pass), the Origin cell the registered URL with any "|" percent-encoded so the row keeps its columns.
+// pass), the Origin cell the registered URL with any "|" percent-encoded so the row keeps its columns. When the row
+// cannot be written the installed file is removed again (dropInstalled): the install and its row go together.
 func (x *exe) register(sdir, dest, kind, origin, sha string) int {
 	row := srcregistry.FormatRow(strings.TrimPrefix(dest, sdir+"/"), kind, srcregistry.SafeCell(origin), x.d.Now().UTC().Format(utcLayout), sha)
-	if err := srcregistry.Append(sdir, row); err != nil {
+	appendRow := x.d.Append
+	if appendRow == nil {
+		appendRow = srcregistry.Append
+	}
+	if err := appendRow(sdir, row); err != nil {
 		x.printf("fetch-doc: cannot update %s: %v\n", srcregistry.SourcesFile, err)
+		x.dropInstalled(dest, sha)
 		return exitFailure
 	}
 	return 0

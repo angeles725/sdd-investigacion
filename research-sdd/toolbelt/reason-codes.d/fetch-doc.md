@@ -16,6 +16,11 @@
   `the archive step was undone` (the old bytes are back, nothing was replaced), or, when the undo failed too, `ERROR: could not move the
   old bytes back` with the exact `repair: mv -- '<versioned>' '<dest>'` command. Continuation: fix the cause (permission, disk), re-run;
   after the ERROR form, run the printed command first.
+- `fetch-doc: cannot update SOURCES.md: <reason>` after the file was installed (exit 1): the row could not be written. The run then prints
+  `<dest> was removed again because it could not be registered` (nothing is installed), or `ERROR: <dest> is installed but not registered`
+  with the exact `repair: rm -- '<dest>'` when the removal failed, or `its bytes are not the ones this run installed, so it was left in
+  place` (with the same `rm` command to drop it after inspection) when another run changed the file. Continuation: fix the cause and re-run;
+  after an ERROR form, run the printed command first or the next run is refused with exit 4.
 - `fetch-doc: <reason>` followed by a `usage:` line (exit 2): a missing mode, url, target directory or pdf, a URL that starts
   with `-` or has control characters, or a name or sub-directory that would leave `sources/` or contains `|` or a control character.
   There is no unknown-option state: every word except `--replace` is positional, so an unrecognised first word (a flag-shaped one such as

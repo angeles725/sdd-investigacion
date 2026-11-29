@@ -46,5 +46,18 @@ func atomicDivergences() []divergence {
 					t.Errorf("the legacy script left the old bytes archived while SOURCES.md still lists a.pdf: rc=%d err=%q", got.rc, got.err)
 				}
 			}},
+		{name: "registry-write-failure-removes-the-installed-file", stubs: curlWget,
+			setup: func(w *world) { _ = os.MkdirAll(w.path("sources/SOURCES.md"), 0o755) },
+			args:  doc("http://h/a.pdf"),
+			check: func(t *testing.T, w *world, got ran) {
+				if got.rc != 1 || !strings.Contains(got.err, "cannot update SOURCES.md") || !strings.Contains(got.err, "removed again") || fileNamed(t, w, "a.pdf") {
+					t.Errorf("rc=%d err=%q: the installed file must be removed with the failed row", got.rc, got.err)
+				}
+			},
+			legacy: func(t *testing.T, w *world, got ran) {
+				if got.rc != 1 || !strings.Contains(got.err, "SOURCES.md: Is a directory") || !fileNamed(t, w, "a.pdf") {
+					t.Errorf("the legacy script left the installed file without a row: rc=%d err=%q", got.rc, got.err)
+				}
+			}},
 	}
 }

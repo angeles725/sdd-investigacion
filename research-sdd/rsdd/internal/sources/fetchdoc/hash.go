@@ -7,11 +7,7 @@ import "github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/core/
 // on (the install and the row write): one that arrives earlier, the time spent hashing included, is honoured here.
 // It returns the sha256 of the staged file, or the exit status to stop with.
 func (x *exe) stage(staged string) (sha string, code int) {
-	h := x.d.Hash
-	if h == nil {
-		h = srcregistry.FileSHA256
-	}
-	sha, err := h(staged)
+	sha, err := x.hasher()(staged)
 	x.sess.Block()
 	if c, ok := x.sess.interrupted(); ok {
 		return "", c
@@ -21,4 +17,12 @@ func (x *exe) stage(staged string) (sha string, code int) {
 		return "", exitFailure
 	}
 	return sha, 0
+}
+
+// hasher is the sha256 function of this run: the test override, else the streaming hash of srcregistry.
+func (x *exe) hasher() func(string) (string, error) {
+	if x.d.Hash != nil {
+		return x.d.Hash
+	}
+	return srcregistry.FileSHA256
 }
