@@ -147,6 +147,7 @@ func stubCases() []stubCase {
 		{name: "stub rc 1 with a long output", out: strings.Repeat("line of failure output that is long enough to matter\n", 40) + "the last line is the cause", rc: 1},
 		{name: "stub rc 1 with one long line", out: strings.Repeat("x", 3000), rc: 1},
 		{name: "stub rc 1 with non-ASCII output", out: strings.Repeat("é€😀 ", 400), rc: 1},
+		{name: "stub rc 1 with one long line ending in a typed state", out: "verify-tool-catalog: ERROR — cannot find /" + strings.Repeat("deep/", 400) + "INSTALLED-TOOLS.md (absent-input)", rc: 1},
 		{name: "stub missing Summary", out: "some unexpected garbage with no Summary line"},
 		{name: "stub missing Summary, empty output", out: ""},
 		{name: "stub missing Summary with a long output", out: strings.Repeat("garbage line number n\n", 90) + "the last garbage line", rc: 0},

@@ -34,8 +34,15 @@ type capped struct {
 	tail             []string
 }
 
-// parse checks the invariants every capped result keeps, independently of how the code chose its lines, and returns
-// the parts. It does not recompute the selection rule: the edge tests below pin that with exact expectations.
+// clippedFrom is whether got is want with its middle cut out: a prefix of want, "…" and a suffix of want.
+func clippedFrom(got, want string) bool {
+	lead, trail, ok := strings.Cut(got, "…")
+	return ok && len(lead)+len(trail) < len(want) && strings.HasPrefix(want, lead) && strings.HasSuffix(want, trail)
+}
+
+// parse checks the invariants every capped result of FailureContext keeps, independently of how the code chose its
+// lines, and returns the parts. It does not recompute the selection rule: the edge tests below pin that with exact
+// expectations.
 func parse(t *testing.T, out, got string) capped {
 	t.Helper()
 	if w := Width(got); w > FailureCap {
@@ -64,18 +71,23 @@ func parse(t *testing.T, out, got string) capped {
 	for i, l := range c.tail {
 		want := in[end-len(c.tail)+i]
 		if l != want {
-			if i != len(c.tail)-1 || !strings.HasPrefix(l, "…") || !strings.HasSuffix(want, strings.TrimPrefix(l, "…")) {
-				t.Fatalf("tail line %d is %q, want %q or its clipped end", i, l, want)
+			if i != len(c.tail)-1 || !clippedFrom(l, want) {
+				t.Fatalf("tail line %d is %q, want %q or its two ends", i, l, want)
 			}
 			clipped++
 		}
 	}
-	if strings.HasSuffix(c.head, "…") && !strings.Contains(out, strings.TrimSuffix(c.head, "…")) {
-		t.Fatalf("clipped head %q is not a prefix of an output line", c.head)
-	} else if !strings.HasSuffix(c.head, "…") && !strings.Contains("\n"+out+"\n", "\n"+c.head+"\n") {
-		t.Fatalf("head %q is not an output line", c.head)
+	first := 0 // the head is the first non-blank line, whole or its two ends
+	for first < len(in)-1 && strings.TrimSpace(in[first]) == "" {
+		first++
 	}
-	if strings.HasSuffix(c.head, "…") {
+	if strings.TrimSpace(in[first]) == "" {
+		first = 0
+	}
+	if c.head != in[first] {
+		if !clippedFrom(c.head, in[first]) {
+			t.Fatalf("head %q is neither the first non-blank line %q nor its two ends", c.head, in[first])
+		}
 		clipped++
 	}
 	if c.clipped != clipped {
@@ -86,7 +98,7 @@ func parse(t *testing.T, out, got string) capped {
 
 // roomFor is the room the tail starts with after a head of width h (the code reserves the note at its widest).
 func roomFor(nLines, h int) int {
-	return FailureCap - Width(hdr) - Width(failureNote(nLines, nLines, rerun)) - 2 - h
+	return FailureCap - Width(hdr) - Width(cutNote(nLines, nLines, rerun)) - 2 - h
 }
 
 func TestFailureContextShortOutputIsByteIdentical(t *testing.T) {
@@ -174,11 +186,11 @@ func TestFailureContextKeepsTheReasonAtEitherEnd(t *testing.T) {
 			t.Errorf("head %q, tail %q", c.head, c.tail)
 		}
 	}
-	// A first line too wide to keep whole is clipped from its end, and the last line still shows.
+	// A first line too wide to keep whole is clipped in its middle, and the last line still shows.
 	out := strings.Repeat("a", 900) + "\nerror: real cause"
 	c := parse(t, out, FailureContext(hdr, out, rerun))
 	// it gives up exactly what the last line needs, and nothing more
-	if want := roomFor(2, 0) - len("error: real cause") - 1; !strings.HasSuffix(c.head, "…") || Width(c.head) != want || c.tail[0] != "error: real cause" {
+	if want := roomFor(2, 0) - len("error: real cause") - 1; Width(c.head) != want || c.tail[0] != "error: real cause" {
 		t.Errorf("%+v", c)
 	}
 }
@@ -187,7 +199,7 @@ func TestFailureContextOneLongLineIsClipped(t *testing.T) {
 	out := strings.Repeat("é", 3*FailureCap) // no newline at all; 2 bytes per rune
 	got := FailureContext(hdr, out, rerun)
 	c := parse(t, out, got)
-	if c.dropped != 0 || c.clipped != 1 || len(c.tail) != 0 || strings.Trim(strings.TrimSuffix(c.head, "…"), "é") != "" {
+	if c.dropped != 0 || c.clipped != 1 || len(c.tail) != 0 || strings.Trim(c.head, "é") != "…" {
 		t.Fatalf("%+v", c)
 	}
 	if want := roomFor(1, 0); Width(c.head) != want {
@@ -217,15 +229,8 @@ func TestFailureContextHugeHeaderIsClipped(t *testing.T) {
 }
 
 func TestFailureContextInvalidUTF8AndWideRunes(t *testing.T) {
-	if Width("\uffff") != 1 || Width("\U00010000") != 2 || clip("\U00010000\U00010000", 3) != "\U00010000…" ||
-		clipTail("\U00010000\U00010000", 3) != "…\U00010000" || clipTail("abc", 3) != "abc" || clip("abc", 3) != "abc" {
-		t.Fatal("the BMP boundary or an exact fit is miscounted")
-	}
-	if Width("a\xffb") != 3 || Width("😀") != 2 || Width("é") != 1 {
-		t.Fatalf("Width: %d %d %d", Width("a\xffb"), Width("😀"), Width("é"))
-	}
-	if clip("😀😀", 2) != "…" || clipTail("😀😀", 3) != "…😀" || clip("ab", 2) != "ab" || clipTail("abc", 2) != "…c" {
-		t.Fatalf("clip: %q %q %q %q", clip("😀😀", 2), clipTail("😀😀", 3), clip("ab", 2), clipTail("abc", 2))
+	if Width("\uffff") != 1 || Width("\U00010000") != 2 || Width("a\xffb") != 3 || Width("😀") != 2 || Width("é") != 1 {
+		t.Fatalf("Width: the BMP boundary, an invalid byte or a multibyte rune is miscounted")
 	}
 	for _, out := range []string{strings.Repeat("\xff", 2*FailureCap), strings.Repeat("😀", FailureCap), strings.Repeat("ab\xff\n", FailureCap)} {
 		if got := FailureContext(hdr, out, rerun); Width(got) > FailureCap { // must not panic either
@@ -266,7 +271,7 @@ func TestFailureContextProperties(t *testing.T) {
 			lastNonBlank--
 		}
 		if lastLine := ls[lastNonBlank]; strings.TrimSpace(lastLine) != "" && len(c.tail) == 0 &&
-			c.head != lastLine && !strings.HasPrefix(lastLine, strings.TrimSuffix(c.head, "…")) {
+			c.head != lastLine && !clippedFrom(c.head, lastLine) {
 			t.Fatalf("case %d: the last line was dropped: %+v", i, c)
 		}
 	}
@@ -274,7 +279,7 @@ func TestFailureContextProperties(t *testing.T) {
 
 // The smallest room that still keeps the note (2: one unit of head and its newline) keeps it; one less clips the header.
 func TestFailureContextRoomBoundary(t *testing.T) {
-	note := Width(failureNote(2, 2, rerun))
+	note := Width(cutNote(2, 2, rerun))
 	for _, room := range []int{2, 1} {
 		h := strings.Repeat("h", FailureCap-note-2-room)
 		got := FailureContext(h, "first\n"+strings.Repeat("s", 300), rerun) // too wide to pass whole

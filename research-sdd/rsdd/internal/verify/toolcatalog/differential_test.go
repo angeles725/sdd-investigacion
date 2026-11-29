@@ -207,10 +207,11 @@ func TestDifferentialHookStates(t *testing.T) {
 }
 
 // keepsTheCause is whether the capped lines still show what the whole ones end with: the last line of the output, or
-// when the output is one line, the leading part of it.
+// when the output is one line, both ends of it around the cut (kit issue #2775: the typed state is printed last).
 func keepsTheCause(whole, capped []string) bool {
 	if len(whole) == 2 {
-		return strings.HasPrefix(whole[1], strings.TrimSuffix(capped[1], "…"))
+		lead, trail, cut := strings.Cut(capped[1], "…")
+		return cut && lead != "" && trail != "" && strings.HasPrefix(whole[1], lead) && strings.HasSuffix(whole[1], trail)
 	}
 	return capped[len(capped)-1] == whole[len(whole)-1]
 }
