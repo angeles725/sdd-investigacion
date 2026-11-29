@@ -10,6 +10,9 @@ This document is the method contract. The operational engine is [`PROMPT-LOOP.md
 the tools, [`toolbelt/tool-registry.md`](toolbelt/tool-registry.md); the subjects,
 [`TARGETS.md`](TARGETS.md). Bare corpus-pointer `(Evidence: ...)` and `(Source: ...)` notes live in
 [`docs/METHODOLOGY-PROVENANCE.md`](docs/METHODOLOGY-PROVENANCE.md), keyed by the label of the rule they annotate.
+Rationale, measured incidents and worked examples moved out of the always-read sections live in
+[`docs/doctrine/METHODOLOGY-RATIONALE.md`](docs/doctrine/METHODOLOGY-RATIONALE.md): a `[why:KEY]` tag marks where text left and
+names its anchor `#KEY` there. Read it only to audit why a rule exists; it adds no obligation.
 
 ---
 
@@ -132,8 +135,7 @@ mark it `[INFER]` (or `proposed`) and never `[CERT*]`; it becomes a finding only
 measured result is cited. A ladder is a plan, not evidence.
 
 **Taxonomy decisions under load (kit issue #433 — the table above is closed; these are the rulings).**
-Several runs proposed new meanings for existing markers; absorbing any one alone would have split the
-taxonomy, so they were decided together:
+[why:s3-taxonomy-history]
 - **`[CERT-a]` keeps its single meaning** — asserted by a secondary source (forum, blog, answer). It is NOT
   the marker for a citation a delegated agent or a teammate gathered: such a citation is `[CERT]` (or the
   matching `-doc`/`-web`) once the DRIVER has opened the source, and carries NO marker until then — a
@@ -166,22 +168,19 @@ taxonomy, so they were decided together:
   documented in the corpus, SPLIT the claim — assert the code omission as `[CERT]`, mark exploitability
   as `[INFER]`, and open a named requires-execution child gap (§8) to reproduce it. Do NOT assert the
   vulnerability as real, and do NOT dismiss it as benign; state the bounded blast radius from what IS
-  known statically. (This is the static-authoring sibling of §12's post-live CONFIRMED/GATED/DEFERRED
-  verdicts.)
+  known statically. [why:s3-static-defect-sibling]
 - **Engram `#id` is NOT a valid `[CERT]` citation.** Engram is a MIRROR, not a primary source (§7). If the underlying fact came from live hardware or probe work, cite `[CERT-hw]` with the preserved probe output; if it is a researcher deduction stored in memory, cite `[INFER]`. A block that cites `engram #N` as `[CERT]` is not reproducible — a reviewer cannot follow that citation to the source.
 - **Physical-inspection evidence** — device photos, indicator-lamp readings, display-state images — is `[CERT-hw]` when the image file is archived under `sources/probes/` and cited by filename (`sources/probes/<photo>.jpg`). This extends the probe-output citation format to visual captures; a photo cited without archiving it first is `[INFER]`.
 - **The live system wins.** `[CERT-hw]`/`[CERT-live]` outranks `[CERT]`: if the live device OR remote
   service contradicts what the decompiled code implied, the observed live behavior is right — refute/correct
-  the code-based claim and cite the probe/response output (e.g. B64 refuted B55 §55.3 against the real
-  LOGO!). Certainty order, high→low:
+  the code-based claim and cite the probe/response output [why:s3-live-wins]. Certainty order, high→low:
   `[CERT-hw]`/`[CERT-live]` > `[CERT]`/`[CERT-doc]` > `[CERT-web]` > `[CERT-a]` > `[INFER]`.
 - **Certainty RANK ≠ INFORMATIVENESS — for a catalog/breadth question, a POPULATED artifact beats a thin
   live default.** The ranking above answers IDENTITY/PROTOCOL questions ("what is X really?"). When the
   question is instead "what is the FULL SET of X" (a catalog, an enum, a card-type universe), actively prefer
   a REAL, populated `[CERT]` artifact (e.g. an on-disk config) over a thin/DEFAULT `[CERT-live]` instance: a
   live system's default/empty state can UNDER-report breadth even though `[CERT-live]` outranks static
-  evidence for identity. (A live station's default dashboard showed 2 cards `[CERT-live]` while a real on-disk
-  config held the true 20-type / 26-card catalog.) The live instance still WINS on identity — it just cannot
+  evidence for identity. [why:s3-breadth-example] The live instance still WINS on identity — it just cannot
   certify a breadth it never had to render.
 - **Tracker-close is not a fix in your build.** A tracker item marked closed/resolved is `[CERT-web]`
   evidence about the TRACKER STATE, not `[CERT-hw]`/`[CERT]` evidence about the version you have installed.
@@ -210,15 +209,13 @@ taxonomy, so they were decided together:
 - **Verify the DATA against the declared contract.** When a protocol or API is documented (OBIX, BACnet,
   Modbus, etc.), verify that what the system ACTUALLY returns matches the declared schema/contract before
   accepting values as `[CERT]`. A mismatch between the live response and the documented schema is a FINDING
-  — record it as such, do NOT silently adopt the observed value as if the spec were correct. A contract
-  mismatch that goes unrecorded corrupts every downstream block that cites the erroneous value.
+  — record it as such, do NOT silently adopt the observed value as if the spec were correct. [why:s3-contract-mismatch]
 
 **`[INFER]` sub-convention — a "corpus-assigned" value.** A distinct, disciplined use of `[INFER]`: a source
 specifies a value by named ROLE only (not a concrete value), and the researcher ASSIGNS the concrete value. This
 is a `[INFER]` — **never a `[CERT]`** (no source states the literal value) — permitted ONLY when the assigned
 value is TOOL-VERIFIED (e.g. a target-local `contrast.py` (not shipped by the kit)/WCAG certifies a colour satisfies the role) AND explicitly flagged
-"corpus-assigned" at the claim. It does not weaken the marker rules; it NAMES an existing honest technique (used
-B21→B28 in the dashboards corpus): the source names the role, the tool certifies the concrete value FITS it, and
+"corpus-assigned" at the claim. It does not weaken the marker rules; it NAMES an existing honest technique [why:s3-infer-examples]: the source names the role, the tool certifies the concrete value FITS it, and
 the flag makes the assignment auditable. It stays `[INFER]` because the tool verifies FITNESS, not provenance —
 the literal value is still the researcher's, not the source's.
 
@@ -229,8 +226,7 @@ formula and its inputs are themselves cited (`[CERT-doc]`/`[CERT-web]`). It is a
 PUBLISHED anchor (a table/figure from another source or block that reports the same quantity), and explicitly
 flagged e.g. `[INFER — computed via <formula ref>]`. It differs from the corpus-assigned case in BOTH halves:
 the value comes from a formula (not a named role), and the verification is a cross-check against a published
-anchor (not a tool certifying fitness, as WCAG contrast does). Example: an airtime table computed via the
-`[INFER — computed via Semtech AN1200.13]` formula, cross-checked against an earlier block's published anchors.
+anchor (not a tool certifying fitness, as WCAG contrast does). [why:s3-infer-examples]
 
 **Sealing `[CERT]` adversarially.** The **adversarial-verify** workflow is required for conclusion-bearing `[CERT]` claims (those a conclusion rests on). N=3 skeptics try to REFUTE the claim; it stays sealed only if it SURVIVES ≥2 of 3 — otherwise it is downgraded or dropped. KILL on majority-refute of VALID votes (`>= ceil(valid/2)`); `INSUFFICIENT` below a quorum of 2 or when surviving skeptics carry a mean `confidence` below 0.7 (backward-compatible: confidence-less votes keep plain SURVIVES). LOCAL `file:line` claims are cheap (skeptics read the cited source, no web); web-verifiable claims are expensive. `[INFER]` and trivia are excluded. Verdict logic is unit-tested in [`toolbelt/adversarial-verdict.mjs`](toolbelt/adversarial-verdict.mjs); operational details and cost discipline in PROMPT-LOOP step 5; workflow at [`toolbelt/adversarial-verify.js`](toolbelt/adversarial-verify.js). NOT a blanket per-block gate (§11: a per-block re-verify caught nothing; §14 cross-block is the real error capture). HONESTY (§18): seal only when a wrong seal would genuinely mislead a downstream decision — never to pad a count.
 
@@ -1027,8 +1023,7 @@ exits that form — transformed to a non-bullet prose note (never a `- … needs
 longer counts it; it belongs to `gaps_closed`, not `blocked_open` (exactly one term of the coverage
 identity). The closing block preserves the scope/method/count evidence and is the durable closure
 record; `derive_missing_tried` (P23) is `needs:`-anchored and WARN-only, so no pre-closure enforcement
-is lost. (The backlog rarely empties — each block uncovers 1-4 new gaps; exhaustion of the
-   *read-only* subset is the real terminator.)
+is lost. [why:s8-backlog-rarely-empties]
 
 **`blocked-by-design` vs `blocked-on-live-arrival`.** Two sub-types of `blocked` carry different resolutions:
 - **`blocked-by-design`**: the target has NO remote/live surface by design — an air-gapped kiosk, a device
@@ -1039,16 +1034,13 @@ is lost. (The backlog rarely empties — each block uncovers 1-4 new gaps; exhau
   discriminator is whether access can EVER arrive, not whether a surface exists: a surface with no credible
   path to future access (permanent credential-lock, revoked NDA) is `blocked-by-design`-terminal despite
   existing.
-Distinguish the two in the `tried:` clause: the evidence already describes WHY each alternative was ruled
-out; naming the sub-type tells a future reader whether to await hardware or treat the gap as permanently
-static-only.
+Distinguish the two in the `tried:` clause: [why:s8-blocked-subtypes]
 
 **A refused or deferred-by-policy step must become a typed backlog row in the same pass.** When a gap
 is explicitly refused (dual-use constraint, policy restriction, budget decision) or deferred by operator
 instruction, it must be re-typed into the `## Gap-backlog` table as a `blocked (requires-…)` row with its
 `tried:` and `needs:` clauses — exactly like a tool wall. A prose deferral note in a block is not a
-backlog entry: it cannot be found by `verify-state.sh` derivation, does not appear in `investigable_open`,
-and silently vanishes when the loop advances. A typed gap row is recall-findable; a prose note is not.
+backlog entry: [why:s8-typed-row]
 
 2. **Backlog empty 2× (secondary).** No open gaps at all for two consecutive iterations.
 3. **Budget cap (safety net).** An optional max-blocks / max-token ceiling set at launch.
@@ -1059,19 +1051,13 @@ and silently vanishes when the loop advances. A typed gap row is recall-findable
 When several consecutive attempts at the SAME gap or sub-question all fail, do not pause and revisit
 later: run explicit falsification attempts against "the answer is there and I am mis-reading it". If all
 fail, record the LIMIT — what the data cannot answer and why — and re-rank remaining gaps accordingly.
-A bounded "we cannot answer X because the data has property Y" is a real finding that converts an
-open loop into a closed one; a pause deferred to "later" is not. This is the §8 stopping criterion
-applied at sub-line granularity rather than corpus granularity — the same rule, one level down.
+[why:s8-sub-line]
 
 **A long analysis is justified by a question only it can answer, not by having already started it.**
 When a cheaper instrument answers the question mid-run, stop the expensive one immediately and close
-the gap with the cheaper tool's answer. A running Ghidra decompile does not earn priority over a
-`llvm-pdbutil` census that already produced the same answer in minutes — the question is answered,
-and continuing is waste, not rigor.
+the gap with the cheaper tool's answer. [why:s8-long-analysis]
 
-**Saturation is a soft REVIEW prompt, not a fourth STOP criterion.** The backlog rarely empties (each
-block uncovers 1-4 new gaps), so a subject can be substantively SATURATED long before the criteria above
-fire. `research-sdd-status.sh` surfaces this from the `## Iteration history` "New gaps uncovered" column:
+**Saturation is a soft REVIEW prompt, not a fourth STOP criterion.** [why:s8-saturation-prompt] `research-sdd-status.sh` surfaces this from the `## Iteration history` "New gaps uncovered" column:
 when the LAST 3 numeric iterations net EXACTLY 0 new gaps it reports `saturation : SATURATED (review)` in
 the default status report. This is INFORMATIONAL only — it does NOT auto-STOP, change exit codes, or alter
 `--next`; it complements the §8 STOP decision by flagging a diminishing-returns subject for human/agent review.
@@ -1082,34 +1068,18 @@ of a new block is lower than the value of applying existing coverage, pivot expl
 for iteration count.
 
 **The saturation prompt reads the `New gaps uncovered` cell by header name, and the cell needs a leading count.**
-Write `3 new — G7, G8, G9` or `none`, never a bare identifier list (`B754-G1/G2`, `IC1–IC4 seeded`): measured on
-the fleet before kit issue #420, 35 of 50 iteration-history tables were unreadable to the saturation parser, and
-the dominant residue was identifier lists. **Instrument (as of #420, merged 0df9a51):** `research-sdd-status.sh`
-selects the column by header name (`New gaps` / `Nuevos gaps`, never by position); each cell counts as its
-leading integer (`3`, `+1`, `3 new`) or `0` for the `none…` / `ninguno` family; gap-id lists, `—` and empty cells
-are REPORTED as unreadable — `unreadable window — N of last 3 rows unrecognised (forms: …)` when they sit in the
-window, a `[WARN: N of M rows unreadable]` suffix when older — never guessed; a table with no such column prints
-`no New-gaps column (header: …)`. The cell grammar is declared in `templates/RESEARCH-STATE.template.md`.
-Structural rows with no iteration number (`—`-indexed bootstrap, reopen and synthesis rows) are not iterations:
-kit issue #449 excludes them from the last-3 window with a visible `[N unnumbered row(s) excluded]` note and,
-when the latest row is an unnumbered row that seeded gaps, appends `latest unnumbered row seeded N gaps — not
-yet an iteration` (`research-sdd-status.sh`, kit issue #449).
+Write `3 new — G7, G8, G9` or `none`, never a bare identifier list (`B754-G1/G2`, `IC1–IC4 seeded`): [why:s8-saturation-cell] The cell grammar is declared in `templates/RESEARCH-STATE.template.md`.
 
 **LOAD-BEARING-ANSWER-COMPLETE: write an intermediate synthesis block when the focus's declared
 load-bearing question is answered before all gaps close.** Once that question is settled, write an
 intermediate synthesis block that: (a) states which gaps are now covered and confirms the load-bearing
 answer, (b) labels every remaining open gap as secondary-detail — explicitly stating whether it can
 change the core answer — and (c) does NOT close the focus. Subsequent blocks then confirm or refine
-secondary details without re-deriving the primary answer. This is distinct from the focus-closing
-synthesis (which fires at FOCUS-level exhaustion): the intermediate synthesis checkpoint lets a focus
-accumulate secondary evidence without obscuring that the primary question is already settled. A gap
-labeled "secondary detail — does not change composition answer" at this checkpoint is honest about its
-weight; a focus that skips this checkpoint forces the reader to re-derive primacy from the block sequence.
+secondary details without re-deriving the primary answer. [why:s8-load-bearing]
 
 **A gap closes on a negative finding too.** A rigorously proven ABSENCE closes a gap exactly like a
 positive one: if the investigation shows a thing is NOT there — cited as such — the gap is covered, not
-open. (Proven on protocols B136: the Sox gap was closed by demonstrating Sox's absence across 973 jars,
-cited.) A negative closure needs the same evidence bar as a positive one: cite what you searched and how
+open. [why:s8-negative-proof] A negative closure needs the same evidence bar as a positive one: cite what you searched and how
 (paths, counts, the grep/scan that came back empty), not a bare "not found". State the sample size and
 the test applied, and the forms recognised. And when a source fails the question you asked, record what question it DOES answer
 before closing it — a source containing no location data may still document control logic or engineering
@@ -1142,7 +1112,7 @@ On stopping, declare: blocks written, the **coverage metric** (gaps closed / kno
 NOT a free-floating percentage), the list of **blocked gaps each tagged with the tool/access it
 needs**, and the Tools Report (`toolbelt/INSTALLED-TOOLS.md`).
 
-**ACTIVE CLOSE: audit before declaring a gap closed or a deliverable done.** Before declaring done, explicitly audit: (a) what surface was NOT inspected, (b) what assumptions were inherited from a prior block or agent, and (c) whether the deliverable matches the ground truth that is available. The default question after "done" is "what didn't I explore?", not "ship it". A gap declared closed without an active-close audit may carry unacknowledged scope gaps and inherited assumptions — two of the most common sources of false closures in multi-block campaigns.
+**ACTIVE CLOSE: audit before declaring a gap closed or a deliverable done.** Before declaring done, explicitly audit: (a) what surface was NOT inspected, (b) what assumptions were inherited from a prior block or agent, and (c) whether the deliverable matches the ground truth that is available. The default question after "done" is "what didn't I explore?", not "ship it". [why:s8-active-close]
 
 **Pre-stop artifact audit: check for uncited decompiler dumps before honoring `investigable=0`.**
 Before honoring a STOP or `investigable=0` declaration, check `$TARGET/tools/` and `$CORPUS/audits/`
@@ -1155,24 +1125,20 @@ file's age does not make it cited.
 **Coverage over the SUBJECT is a second, different metric — declare it when the subject has structure.** `gaps closed /
 known gaps` is a ratio over the gaps you KNOW; it cannot see the units of the subject no gap ever named. When the
 subject has its own structural units (modules, packages, source directories, chapters), also declare the fraction of
-those units cited by at least one block — the research analogue of code coverage. Measured on niagara-research: 318
-top-level modules with Java, 170 cited by some block, 148 (47 %) never cited by any of 763 blocks, while every focus
-reported its known-gap ratio honestly. Its consumer is §13 AUDIT-FIRST: uncited units are candidate gaps to SEED, not
+those units cited by at least one block — the research analogue of code coverage. [why:s8-subject-coverage] Its consumer is §13 AUDIT-FIRST: uncited units are candidate gaps to SEED, not
 findings. Ambiguity is reported, never absorbed (a class name present in two modules is excluded from the join and
 counted). **Instrument:** `toolbelt/coverage-map.sh` (kit issue #421) implements both rules below; run it with `--top N`, declare the two numbers (unexcluded, and with the corpus's `coverage-exclude.txt`) in RESEARCH-STATE, and treat every listed uncited unit as a candidate gap to seed (§13 AUDIT-FIRST), never as a finding.
 
-**A unit counts as CITED only when one of its unambiguous file basenames appears in a block as an extension-bearing token (`<basename>.<ext>`, word-bounded, case-sensitive) or inside a path token; a bare class or file stem in prose is never a citation** (§3 citations are `file:line`). Measured on niagara: bare-stem matching turned `This.java`, `Open.java`, `User.java` from bundled third-party code into false citations and hid ~91 uncovered modules.
+**A unit counts as CITED only when one of its unambiguous file basenames appears in a block as an extension-bearing token (`<basename>.<ext>`, word-bounded, case-sensitive) or inside a path token; a bare class or file stem in prose is never a citation** (§3 citations are `file:line`). [why:s8-cited-basename]
 
 **The coverage universe is DECLARED, never inferred.** Units outside the research question (bundled third-party libraries such as commonsIo, hsqldb, qpid) are listed in a `coverage-exclude.txt` at the corpus root, one glob per line; the instrument prints `excluded by declaration: N unit(s)` every run. A hidden default exclusion list would be an inferred universe. The tool never writes `coverage-exclude.txt` (propose-never-apply); the top-N uncited list is what makes an operator see a vendor bundle and declare it out-of-scope.
 
 **Gap counters are NOT mutually exclusive — a single gap can satisfy multiple counters simultaneously.**
-A gap that carries `Priority: deferred` AND `Status: requires-execution` AND appears under `## Blocked gaps`
-is counted in `deferred_open`, `requires_execution_open`, AND `blocked_open` — all three. This is correct:
-one gap satisfies all three conditions. When reading the status envelope, do not add these counters to
+[why:s8-counters] When reading the status envelope, do not add these counters to
 estimate the number of unresolved gaps; instead use `investigable_open` (which excludes deferred,
 blocked, and requires-execution entries) as the relevant forward-work count.
 
-**`known_gaps` DENOMINATOR MUST BE LIVE.** The `known_gaps` count — the denominator of the coverage ratio `gaps_closed / known_gaps` — must equal `gaps_closed + investigable_open + blocked_open + deferred_open + requires_execution_open` (+ in-place blocked, §21.1) always; it is NOT frozen at the bootstrap seed count. Whenever a child gap is seeded mid-run, bump `known_gaps` immediately. A stale denominator inflates the coverage ratio: a run that closes 10 gaps against a 10-gap bootstrap reads 100 % even when it seeded 4 new gaps it never addressed. Two caveats: (a) `blocked_open` is disk-derived from the `- … needs:` rows under `## Blocked gaps` / `## Non-investigable gaps` (CHECK C pins it). `derive_blocked` matches the literal `needs:` token — a `~~struck~~` row still counts (measured) — so any row carrying `needs:` is in `blocked_open` by construction. Count each gap in exactly ONE term of the identity: an absence-closed gap exits the `- name — needs:` row form — transformed to a non-bullet prose note (never a `- … needs:` line), or removed — so `derive_blocked` no longer counts it; it is credited to `gaps_closed`, not `blocked_open`. A row still carrying `needs:` is by definition still blocked (open), not closed. (See the `tried:` clause paragraph, search term `tried: clause for blocked`.) (b) `known_gaps` and `gaps_closed` are DECLARED-only (not disk-validated); `verify-state.sh` CHECK 3 WARNs only on two-or-more DISTINCT denominators among the canonical coverage lines OUTSIDE the `## Iteration history` table (which it strips first); it never reads the envelope `known_gaps` field. Only CHECK D's corner (`gaps_closed == known_gaps` while investigable gaps remain) is enforced automatically; general `known_gaps` drift (a stale denominator with open gaps still counted) is now partially enforced: a new WARN-only CHECK H (search `IDENTITY-SUM-CHECK` in `verify-state.sh`) flags drift in this identity (it adds the derived in-place-blocked term of §21.1; absent OR non-integer `deferred_open` is treated as 0), though it remains advisory (WARN, not FAIL).
+**`known_gaps` DENOMINATOR MUST BE LIVE.** The `known_gaps` count — the denominator of the coverage ratio `gaps_closed / known_gaps` — must equal `gaps_closed + investigable_open + blocked_open + deferred_open + requires_execution_open` (+ in-place blocked, §21.1) always; it is NOT frozen at the bootstrap seed count. Whenever a child gap is seeded mid-run, bump `known_gaps` immediately. [why:s8-known-gaps-live] Two caveats: (a) `blocked_open` is disk-derived from the `- … needs:` rows under `## Blocked gaps` / `## Non-investigable gaps` (CHECK C pins it). `derive_blocked` matches the literal `needs:` token — a `~~struck~~` row still counts (measured) — so any row carrying `needs:` is in `blocked_open` by construction. Count each gap in exactly ONE term of the identity: an absence-closed gap exits the `- name — needs:` row form — transformed to a non-bullet prose note (never a `- … needs:` line), or removed — so `derive_blocked` no longer counts it; it is credited to `gaps_closed`, not `blocked_open`. A row still carrying `needs:` is by definition still blocked (open), not closed. (See the `tried:` clause paragraph, search term `tried: clause for blocked`.) (b) `known_gaps` and `gaps_closed` are DECLARED-only (not disk-validated); [why:s8-known-gaps-live]
 
 **PAUSED (budget-cap) ≠ STOPPED (exhaustion).** Distinguish the two in RESEARCH-STATE vocabulary. A halt on
 the budget-cap safety-net (criterion 3) while read-only-investigable gaps are STILL open is a PAUSE, not a
@@ -1182,7 +1148,7 @@ The report must LABEL the halt as a pause and list the still-investigable gaps a
 Resuming a pause needs no new authorization (the gaps were already queued); that is lighter than "Reopening
 a STOPPED loop" below, which reopens a genuinely-exhausted focus for a NEW question.
 
-**OPERATOR-DIRECTED PAUSE is a named pause type.** When a loop is halted by an explicit operator instruction — not by a budget cap and not by exhaustion — record the state as `PAUSED (operator-directed)` in RESEARCH-STATE, distinct from `PAUSED (budget cap; N gaps still investigable)`. The RETRO CHECKPOINT EXIT CONDITION (PROMPT-LOOP step 7 STOPPING → RETRO CHECKPOINT) is mandatory whenever any research file changed; it applies on an operator-directed pause exactly as on a budget-cap pause. PROMPT-LOOP step 7 (STOPPING → RETRO CHECKPOINT) carries the loop-step mirror of this rule and defers to this §8 rule for the `PAUSED (operator-directed)` label. (Source: niagara optimizer-docs) A resume order is declared with `next_session_queue` (§16 "Declared resume queue").
+**OPERATOR-DIRECTED PAUSE is a named pause type.** When a loop is halted by an explicit operator instruction — not by a budget cap and not by exhaustion — record the state as `PAUSED (operator-directed)` in RESEARCH-STATE, distinct from `PAUSED (budget cap; N gaps still investigable)`. The RETRO CHECKPOINT EXIT CONDITION (PROMPT-LOOP step 7 STOPPING → RETRO CHECKPOINT) is mandatory whenever any research file changed; it applies on an operator-directed pause exactly as on a budget-cap pause. PROMPT-LOOP step 7 (STOPPING → RETRO CHECKPOINT) carries the loop-step mirror of this rule and defers to this §8 rule for the `PAUSED (operator-directed)` label. [why:s8-paused-operator] A resume order is declared with `next_session_queue` (§16 "Declared resume queue").
 
 **Two execution modes.** The NORMAL CYCLE runs under either: **self-paced** (`/loop`, no human present —
 the loop agent drives, self-reschedules, and delegates only each gap's heavy sweep) or **orchestrated** (a
@@ -1197,10 +1163,10 @@ orchestrator Bash (§11). PROMPT-LOOP "Two execution modes" has the operational 
 the 1200-1800s idle default. Short delays keep the prompt cache warm (≤300s), so continuous iterations run
 cheaper and faster. Stretch the delay ONLY when genuinely blocked waiting on something external.
 
-**Delegate heavy sweeps for loop longevity.** A closed loop dies at compaction. To survive dozens of
+**Delegate heavy sweeps for loop longevity.** To survive dozens of
 iterations, the driver must stay context-lean: any gap needing more than ~3-4 files/classes read or
 decompiled is delegated to a sub-agent that returns only cited findings, never raw dumps. Narrow single-file
-reads stay inline. This is context hygiene, not a speed trick — every inline decompiler dump shortens the loop.
+reads stay inline. [why:s8-delegate-heavy]
 
 **Match the delegated model to the sweep (efficiency, not token-saving).** The tier is proportional to the
 sweep's cognitive demand — the same principle SDD encodes as a per-phase table, applied here as a
@@ -1216,9 +1182,7 @@ on the session's strong model. Substitute one tier down when a model is unavaila
 delegated agent inherit the driver's model.** Map by cognitive demand: `haiku` for mechanical work
 (locate, enumerate, copy, format); `sonnet` for structural extraction, verification, and adversarial
 review; `opus` for scope/synthesis decisions only. Adversarial-verify skeptics and 4R review lenses
-are structural work and run at sonnet — confirmed by `adversarial-verify.js` (`// MODEL: skeptics run
-on model:'sonnet'`) and model-tiers.v1.md §1 ("4R review lenses" listed under structural
-tier). A pipeline where every delegated agent runs on `opus` wastes capacity and is an explicit
+are structural work and run at sonnet [why:s8-model-confirmed]. A pipeline where every delegated agent runs on `opus` wastes capacity and is an explicit
 defect, not a conservative default. Set the tier explicitly on every delegation (per-harness syntax
 in model-tiers.v1.md §2; e.g. `model: 'sonnet'` on an Agent/Task call in Claude Code).
 **Concrete example — deep-research-style workflow:** invoke the built-in with per-phase tier
@@ -1229,9 +1193,7 @@ workflow into the kit; override its per-phase models at invocation.
 verification voters (per-block self-verify, the `adversarial-verify` step, oracle cross-checks) MUST
 NOT drop to `haiku`. The general fallback rule (model-tiers.v1.md §2: "substitute one tier down when
 the recommended tier is unavailable") does NOT apply here: if `sonnet` is unavailable, verification
-runs inline on the driver or is deferred — never degraded to `haiku`. A `haiku` verifier lacks the
-reasoning depth to catch subtle mis-certifications and produces false `[CERT]` without the oversight
-the step exists to provide.
+runs inline on the driver or is deferred — never degraded to `haiku`. [why:s8-verify-sonnet]
 
 **Closed loop while working, open loop when done (terminal trigger).** The loop is a closed control system
 while read-only-investigable > 0: it self-corrects and self-continues. When that set hits 0, it does NOT
@@ -1269,42 +1231,31 @@ from the originating focus's ledger.
 **Reopening a STOPPED loop for a bounded experiment.** STOP is not permanent. A focus that reached STOP can
 be REOPENED — a new tool arrived, a hardware bench appeared, a targeted follow-up — WITHOUT a full
 re-bootstrap: read the existing state, run just the added iteration(s), then re-declare STOP. What makes it
-a reopen is that it is SCOPED and authorized, not that it is one gap: it may be a single question (logosoft
-B76: one hardware question) OR a bounded MULTI-GAP expansion (three.js run 2: four new gaps G16-G19 plus two
-rescoped). A reopen sets its OWN fresh budget cap (additive, e.g. "+7 blocks") — it does not inherit the
+a reopen is that it is SCOPED and authorized, not that it is one gap: it may be a single question OR a bounded MULTI-GAP expansion. A reopen sets its OWN fresh budget cap (additive, e.g. "+7 blocks") — it does not inherit the
 original run's. Keep it scoped — an experiment, not a re-run of the whole loop. NOTE — this paragraph is for
 a genuinely-EXHAUSTED STOP reopened for NEW work; resuming a focus that merely PAUSED on the budget cap with
 gaps still queued is lighter and needs no new authorization (see "PAUSED (budget-cap) ≠ STOPPED" above).
 SCALING under repeated reopens (distinct from §16, which splits PARALLEL axes): a single continuous focus
-reopened many times accretes one unbounded `RESEARCH-STATE.md` (three.js: 32 gap-backlog + 32 iteration-
-history rows across 5 reopens in one file). Do NOT force §16's per-focus split on it — it is one axis, not
+reopened many times accretes one unbounded `RESEARCH-STATE.md` [why:s8-reopen-examples]. Do NOT force §16's per-focus split on it — it is one axis, not
 many; instead, once a focus crosses a threshold (a 3rd+ reopen, or >25 iteration-history rows), COLLAPSE
 prior runs' rows into a one-line-per-run summary (blocks, gaps closed, coverage ratio, retro link) and keep
 only the CURRENT run's rows verbose.
 
-**A STOPPED focus may also be reopened to raise its evidence grade — a grade-upgrade reopen.** The paragraph above covers new tool / new question / hardware bench as the reopen motive; grade-upgrade reopen names a second, distinct category: the SAME questions are re-examined at higher fidelity (e.g. strings/RTTI evidence → decompiled function bodies) to produce stronger answers to questions already asked, not to pursue new ones. Its distinguishing risk is re-derivation (redundant churn that re-covers known ground) — not scope-creep — and that difference demands its own honesty discipline: **PRIOR-COVERAGE → REMIT → DEEPEN**. Start by auditing what the prior run established; REMIT those findings (cite, do not re-derive them); only then DEEPEN the grade with higher-fidelity evidence. A grade-upgrade that skips the REMIT step re-derives prior work and forfeits the legitimacy of the reopen. This category is legitimate and distinct from churn: the 2026-08-07 platform-native Ghidra sub-pass reopened a STOPPED native-decompilation focus to upgrade strings/RTTI evidence to decompiled function bodies, and surfaced 4 security facts that lower-fidelity evidence had not reached.
+**A STOPPED focus may also be reopened to raise its evidence grade — a grade-upgrade reopen.** The paragraph above covers new tool / new question / hardware bench as the reopen motive; grade-upgrade reopen names a second, distinct category: the SAME questions are re-examined at higher fidelity (e.g. strings/RTTI evidence → decompiled function bodies) to produce stronger answers to questions already asked, not to pursue new ones. Its distinguishing risk is re-derivation (redundant churn that re-covers known ground) — not scope-creep — and that difference demands its own honesty discipline: **PRIOR-COVERAGE → REMIT → DEEPEN**. Start by auditing what the prior run established; REMIT those findings (cite, do not re-derive them); only then DEEPEN the grade with higher-fidelity evidence. A grade-upgrade that skips the REMIT step re-derives prior work and forfeits the legitimacy of the reopen. [why:s8-grade-upgrade]
 
 **A mid-run operator sub-request that is cheap and cross-cutting becomes a BONUS block, not a deferral or a new focus.** When the operator injects a small, orthogonal question during an active campaign ("check the bit constants", "what are the framework flags?") that can be answered in the current context without derailing the focus, absorb it as an extra gap and deliver the block inline. Reserve backlog deferral for requests that are large, out-of-scope for the current angle, or require a separate bootstrap. Track the bonus gap in the backlog and the iteration record — do not let it vanish.
 
 **Live backlog injection ≠ reopening a STOPPED loop.** When the user adds new questions WHILE a focus is
 still ACTIVE (not stopped, not exhausted), the loop simply APPENDS them to the current backlog and widens its
 scope (renumbering as needed) — no new bootstrap, no fresh authorization, no separate additive budget cap.
-This is LIGHTER than the reopen above, which re-arms a genuinely-exhausted STOP for NEW work with its own
-budget: here the loop never stopped, so the new gaps just extend the queue it is already draining (e.g. a
-backlog widened mid-run with `+BG13 modernización` and `BG11 → chihuahua` at the user's request).
+[why:s8-live-injection]
 
 **Frontier mode (5th investigation mode — unexplored territory, breadth-first).** Use frontier mode for a genuinely new focus with NO prior corpus coverage on its proposed surfaces — for example, the first pass over an entirely uncharted subsystem or target. The goal is a COVERAGE MAP across many sub-areas, not deep certification of one. Characteristics: sweep strategy is BREADTH-FIRST and LIGHTER BLOCK DENSITY than a normal deep-dive focus; the `[INFER]`/`[CERT]` ratio is EXPECTED HIGH — that is not a defect but a signal that targeted deep-dive passes are needed later. Declare `MODE: frontier` in RESEARCH-STATE at bootstrap. A frontier focus is NOT under depth pressure from the marker ratio: a high `[INFER]` count signals "return with richer tooling", not "the focus is incomplete by §8 standards". Distinct from a grade-upgrade reopen (which deepens evidence for questions already asked on a STOPPED focus) and from live-backlog injection (which extends an active loop's queue). **FRONTIER-REOPEN DECISION SHAPE.** Before honoring STOP on a frontier focus, run a coverage/section audit: if the audit reveals >2 contiguous section entries uncovered OR >1 named sub-topic with no block coverage, that is a new tier, not an in-block residue — declare it in RESEARCH-STATE (name, seed list, convergence criterion) before the first iteration of the new tier and seed the backlog from the uncovered entries. A single in-child residue stays in-block (annotated sub-section); it does not constitute a new tier. A tier declared this way is a legitimate reopen; a tier opened without a RESEARCH-STATE declaration is not a reproducible corpus action.
 
 **Documenting a problem is part of finishing it, not a deferred extra — a cadence rule, not a new debt.**
 Write the problem-entry (§4/§20 canonical template, or a journal entry per §20b when the work is
 procedural rather than block-worthy) immediately AFTER each verification or fix lands, in the same
-iteration — not batched to loop STOP or only when explicitly asked. This is guidance about WHEN to write,
-not a new instrument or a new failure mode: the §7 `undocumented_findings` counter already tracks whatever
-is genuinely undocumented (a `mem_save` with no block), and it clears the moment the block is written,
-however late. A block written late and then decremented to 0 is not "still undocumented" under this rule —
-it is exactly what §7 already calls done. The reason to write promptly is not to avoid inventing debt the
-counter would otherwise miss; it is that a delayed write-up is where the root cause gets lost and a symptom
-gets mistaken for it.
+iteration — not batched to loop STOP or only when explicitly asked. [why:s8-document-cadence]
 
 ## 8b. Gap-backlog cell grammar (issue #147)
 
@@ -1760,8 +1711,7 @@ permission prompts and were dropped mid-run on EduVolt). Before closing a block,
 runs and reports these checks:
 
 - **Token check** — every load-bearing `[CERT]` token was `grep`-confirmed present in its cited source
-  (file / binary / `strings`). Report how many tokens were checked. (Track record this enforces: 12/12
-  blocks across TRANE+EduVolt had zero hallucinated citations.) CAUTION — a single-line `grep` can
+  (file / binary / `strings`). Report how many tokens were checked. [why:s11-track-record] CAUTION — a single-line `grep` can
   FALSE-NEGATIVE on a token that is line-wrapped or built by string concatenation across lines, reporting
   "absent" for a token that is genuinely present. Before DOWNGRADING a `[CERT]` for an unresolved token, do a
   whitespace-normalized / multi-line re-check so a merely wrapped token is not wrongly demoted.
@@ -1781,7 +1731,7 @@ runs and reports these checks:
   (>~0.5) is the automatic signal that the investigable evidence for this gap is nearly exhausted — say so;
   it feeds the §8 stop decision. For a **design/applied block** (integration plan, PoC design, cross-focus
   synthesis) a high ratio is EXPECTED and healthy, NOT an exhaustion signal, and does NOT close the focus
-  (e.g. protocols B137 at ~0.48 was a sound integration plan). Declare the type so the ratio is read right.
+  [why:s11-design-example]. Declare the type so the ratio is read right.
   Three non-standard types worth naming: a **MIXED** block (evidence + synthesis or verdict combined in
   one block; trigger: a section within the block draws `[INFER]` ACROSS prior blocks — not deductions
   from this block's own `[CERT]` sources — declare MIXED rather than evidence), an **ABSENCE-CENTRED**
@@ -1799,8 +1749,7 @@ runs and reports these checks:
   correction block that literally quotes a prior block's `[INFER]`/`[CERT]` token in order to correct it will
   have those quoted markers counted as if they were fresh claims, INFLATING the count. Think in RAW vs
   ADJUSTED counts — the raw count is every token in the file; the adjusted count strips the markers quoted
-  from other blocks — and read the ratio off the ADJUSTED count. (Doctrine only here; distinguishing quoted
-  from own markers mechanically is a separate slice.)
+  from other blocks — and read the ratio off the ADJUSTED count. [why:s11-quoted-markers]
 - **Artifacts** — the block file exists, `CATALOG.md` regenerated, `INDEX.md` + `RESEARCH-STATE.md`
   updated, and the backlog re-classified investigable-vs-blocked (§8).
 - **MCP-doc snapshots** — every LOAD-BEARING `[CERT-web]`-via-MCP citation (context7 et al.) was
@@ -1827,29 +1776,19 @@ the agent's PER-BLOCK calculator; `verify-state.sh` and `verify-sources.sh` are 
 the same way — INSIDE the iteration, by the agent, never as an orchestrator Bash gate (this section rejects
 those). They are EDGE-TRIGGERED on their input's edit: run `verify-state.sh` right after editing the
 `RESEARCH-STATE` summary (cheap — one file), and `verify-sources.sh` ONLY after an edit to `SOURCES.md` (i.e.
-only when a source was added/preserved this iteration) — NOT every iteration. This RECONCILES the tension with
-"no per-block orchestrator gate": a linter can only surface a NEW defect when ITS input changed, so triggering it
-exactly on that input's edit adds ZERO redundant corpus re-scans, yet catches the defect in the ITERATION that
-introduced it instead of letting it survive to the STOP backstop (§5, §8). The STOP run stays as the final
+only when a source was added/preserved this iteration) — NOT every iteration. [why:s11-edge-triggered] The STOP run stays as the final
 backstop, not the first line of defense — it re-reads the whole corpus once, which is why it runs only at STOP.
 
 **Block-evidence artifacts are gate-enforced (not `extern`).** An evidence dump a `[CERT]` cites BY ARTIFACT
 NAME (`B<N>-*` / `bloque<N>-*`, extension OPTIONAL — `B125-ghidra-njre.txt:421‑488` and `B128-triage:103` both
 count — cited inside a parenthetical span or backticks, single line or a range) MUST be preserved in the corpus.
-`verify-block.sh` resolves these strictly: an unresolvable artifact cite is a **FAIL**, not `extern` —
-bloque125 sealed load-bearing `[CERT]`s to `B125-*.txt` dumps that were never preserved, and an earlier version
-that matched backticked single-line citations only let them pass clean.
+`verify-block.sh` resolves these strictly: an unresolvable artifact cite is a **FAIL**, not `extern`. [why:s11-artifact-incident]
 
 The orchestrator **TRUSTS this self-report** and only spot-checks when a report smells off (status
 mismatch, an uncited claim, a marker tally that doesn't add up). It does **NOT** run Bash gatekeeper
-commands by default — the in-block contract is the gate. This is not a soft preference: on the protocols
-run the orchestrator ran a per-block Bash gatekeeper (ls + git log + grep the star claim) after all 6
-blocks — every one PASSed and **caught nothing**, while the one real error (a B131 byte-order default) was
-caught later by **cross-block correction (§14)**, not by any per-iteration re-check. So the real
-error-capture mechanism is §14, not an orchestrator gatekeeper — per-block Bash re-verify only adds
-permission friction and driver bloat for no demonstrated catch.
+commands by default — the in-block contract is the gate. [why:s11-trust-self-report]
 
-**For an ENUMERATION or set-membership claim, read the code that DEFINES the set before answering.** "Is X on the dashboard", "which slots does Y expose" — any membership claim about an authoritative enumerable list must be settled by reading the list's definition (the array, the method that populates it, the config that declares members) whole, once. An agent summary or partial read of adjacent code is not a substitute; two operator-caught errors in one session — `freeze*` misclassified, `startDelay` misclassified — were both prevented by a single 55-line read of `DashboardReader.java:80-134`.
+**For an ENUMERATION or set-membership claim, read the code that DEFINES the set before answering.** "Is X on the dashboard", "which slots does Y expose" — any membership claim about an authoritative enumerable list must be settled by reading the list's definition (the array, the method that populates it, the config that declares members) whole, once. An agent summary or partial read of adjacent code is not a substitute. [why:s11-enumeration]
 
 **Scope: this applies to the STATIC read-only loop only.** In a DYNAMIC/hardware, destructive, or
 BUILD/PoC phase (§12), a per-block orchestrator Bash gate IS justified and expected — there it verifies
@@ -1866,7 +1805,7 @@ the delta). The trust-the-self-report gate is scoped to STATIC blocks; a fix bat
 
 **DECOMPILED-TREE BLOCKS WILL SHOW ZERO RESOLVED CITATIONS — THIS IS EXPECTED.** When a block's `[CERT]` citations all point into decompiled trees (`organized/*/vineflower/`, reverse-engineered bytecode, `strings` output, etc.), `verify-block.sh` classifies all of them as `extern` and reports "ZERO file:line citations resolved". This is the EXPECTED signature — the tool cannot resolve paths outside the target directory. The mechanized citation gate has checked nothing; the burden falls ENTIRELY on inline token-verify for those citations. Self-verify for such a block MUST explicitly record: `verify-block: 0 resolved (all extern — decompiled trees); citation gate = inline token-verify N/M tokens`. A zero-resolved line without this explicit declaration is alarming without context and will be read as a failure.
 
-**DE-ESCALATION IS A VALID ITERATION-HISTORY OUTCOME, NOT A FAILURE.** When a driver re-verifies a claim and downgrades it — a `[CERT]` demoted to `[INFER]`, an overstated finding narrowed, a false positive retracted — record the outcome explicitly in the iteration history as a DE-ESCALATION. Subtracting a false finding has the same research value as adding a true one; an unlabelled retraction looks like a correction and obscures the evidence strength of the remaining corpus. (Source: niagara-research B341 "driver re-verify (downgraded overstated finding)"; B347 "2 de-escalations"; B349 §349.5.)
+**DE-ESCALATION IS A VALID ITERATION-HISTORY OUTCOME, NOT A FAILURE.** When a driver re-verifies a claim and downgrades it — a `[CERT]` demoted to `[INFER]`, an overstated finding narrowed, a false positive retracted — record the outcome explicitly in the iteration history as a DE-ESCALATION. Subtracting a false finding has the same research value as adding a true one; an unlabelled retraction looks like a correction and obscures the evidence strength of the remaining corpus. [why:s11-de-escalation]
 
 ## 11a. Measurement and data-pipeline heuristics (situational)
 
