@@ -62,12 +62,9 @@ func Staged(git Git, dir string) (staged, ok bool) {
 func Subject(s string) string {
 	r := []rune(s)
 	for i, c := range r {
-		if c < 0x20 || c == 0x7f || (c >= 0x80 && c < 0xa0) {
+		if c <= 0x1f || c == 0x7f || (c >= 0x80 && c < 0xa0) {
 			r[i] = ' '
 		}
 	}
-	if len(r) > 72 {
-		r = r[:72]
-	}
-	return string(r)
+	return string(r[:min(len(r), 72)])
 }
