@@ -69,8 +69,12 @@ jobs:
         run: go vet ./...
       - name: staticcheck (pinned in the Makefile)
         run: make lint
+      # Kit issue #2932: this is the ONE whole-module test run of a PR (the plain `make test` over ./... used to run
+      # a second time in rsdd-go-test: 311-609 s per run, measured on 10 main runs on 2026-11-28). -count=1 so no package
+      # verdict is ever read from the restored build cache. What -race cannot cover runs in the rsdd-go-test job;
+      # research-sdd/toolbelt/tests/ci-go-test-coverage.test.sh pins both.
       - name: go test -race
-        run: make race
+        run: make race TESTFLAGS=-count=1
       - name: cross build (CGO_ENABLED=0)
         run: make cross
 
@@ -78,9 +82,10 @@ jobs:
     # Kit issue #2488: research-sdd/toolbelt/tests/rsdd-go.test.sh (tier `dedicated` in suite-tiers.txt, so the
     # toolbelt shards no longer run it) = `make test` + the panic-boundary mutation control + gremlins teeth.
     # Kit issue #2617: `make test` + the panic-boundary control used to run in shard 1 before its teeth (#2598: its
-    # gremlins started ~9 min into the job and hit the 25 min cap). They now run in the separate `rsdd-go-test` job
-    # (RSDD_BRIDGE_PART=test), parallel to the shards, which run only the teeth (RSDD_BRIDGE_PART=teeth), so all three
-    # have the full budget. schedule/workflow_dispatch keep ONE job running both halves (matrix value 0).
+    # gremlins started ~9 min into the job and hit the 25 min cap). They moved to the separate `rsdd-go-test` job,
+    # parallel to the shards, which run only the teeth (RSDD_BRIDGE_PART=teeth), so all three have the full budget.
+    # Kit issue #2932: that job now runs only the residue of the rsdd-go job's -race run (see it below).
+    # schedule/workflow_dispatch keep ONE job running both halves (matrix value 0), whole-module `make test` included.
     # It used to run inside every toolbelt shard run (469-729 s, 10 of 14 measured toolbelt failures) even when no
     # Go file changed. Same environment it had there.
     # Kit issue #2568: a PR changing several packages ran its per-package gremlins serially and hit the 25 min cap (PR #2562:
@@ -112,8 +117,8 @@ jobs:
       RSDD_TEETH_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       # Shard I of 3 on pull_request and push; empty (unsharded) on schedule/workflow_dispatch, where matrix.shard is 0.
       RSDD_TEETH_SHARD: ${{ matrix.shard != 0 && format('{0}/3', matrix.shard) || '' }}
-      # Kit issue #2617: the shards run only the teeth half (never `make test`, which the rsdd-go-test job runs); the
-      # unsharded schedule/dispatch job runs both halves exactly as before (empty = all).
+      # Kit issue #2617: the shards run only the teeth half (never `make test`); the unsharded schedule/dispatch job
+      # runs both halves exactly as before (empty = all).
       RSDD_BRIDGE_PART: ${{ matrix.shard != 0 && 'teeth' || '' }}
     steps:
       - uses: actions/checkout@v5
@@ -148,15 +153,20 @@ jobs:
         run: bash research-sdd/toolbelt/tests/rsdd-go.test.sh --prove-teeth
 
   rsdd-go-test:
-    # Kit issue #2617: the whole-module `make test` and the panic-boundary mutation control of rsdd-go.test.sh, in their
-    # own job parallel to the rsdd-go-bridge teeth shards. pull_request and push only: schedule/workflow_dispatch run
-    # both halves inside the unsharded `rsdd-go-bridge` job. No gremlins here, so no RSDD_TEETH_BASE and no full history.
+    # Kit issue #2932: the residue of the rsdd-go job's `go test -race` run, which is the one whole-module run of a PR.
+    # RSDD_BRIDGE_PART=residue makes rsdd-go.test.sh run `make norace` (the packages with a test file under a `race` or
+    # `cgo` build constraint, Makefile NORACE_PKGS: no -race, CGO_ENABLED=0, the `make test` memory cap) and then the
+    # panic-boundary mutation control. It used to run the whole module a second time without -race (kit issue #2617).
+    # What is left uncovered per PR: a test that fails only without -race for a reason no build constraint shows (the
+    # 1 GiB cap, CGO_ENABLED=0). The unsharded nightly `rsdd-go-bridge` job still runs the plain whole module.
+    # pull_request and push only: schedule/workflow_dispatch run both halves inside that unsharded job. No gremlins
+    # here, so no RSDD_TEETH_BASE and no full history. The job keeps its id: it is the check name.
     if: github.event_name == 'pull_request' || github.event_name == 'push'
     runs-on: ubuntu-24.04 # temporary pin, see #2379 (bash 5.3 parity on ubuntu-26.04)
-    timeout-minutes: 25
+    timeout-minutes: 10
     env:
       RSDD_REQUIRE_GO: "1"
-      RSDD_BRIDGE_PART: test
+      RSDD_BRIDGE_PART: residue
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v5
@@ -169,8 +179,9 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: ${{ runner.os }}-go-test-${{ hashFiles('research-sdd/rsdd/**/*.go', 'research-sdd/rsdd/go.mod') }}
+          # A new key family: the go-test- caches hold the build of every package, this job compiles two.
+          key: ${{ runner.os }}-go-residue-${{ hashFiles('research-sdd/rsdd/**/*.go', 'research-sdd/rsdd/go.mod') }}
           restore-keys: |
-            ${{ runner.os }}-go-test-
-      - name: rsdd-go.test.sh whole-module tests (RSDD_BRIDGE_PART=test)
+            ${{ runner.os }}-go-residue-
+      - name: rsdd-go.test.sh residue of the -race run (RSDD_BRIDGE_PART=residue)
         run: bash research-sdd/toolbelt/tests/rsdd-go.test.sh --prove-teeth
