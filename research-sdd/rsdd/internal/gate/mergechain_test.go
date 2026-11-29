@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/core/gitwalk"
 )
 
 const (
@@ -260,8 +262,8 @@ func TestChainSubjectBoundaries(t *testing.T) {
 		{"empty", "", ""},
 	}
 	for _, tc := range cases {
-		if got := chainSubject(tc.in); got != tc.want {
-			t.Errorf("%s: chainSubject(%q) = %q, want %q", tc.name, tc.in, got, tc.want)
+		if got := gitwalk.Subject(tc.in); got != tc.want {
+			t.Errorf("%s: gitwalk.Subject(%q) = %q, want %q", tc.name, tc.in, got, tc.want)
 		}
 	}
 }
