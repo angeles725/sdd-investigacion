@@ -8,7 +8,9 @@
 # file, unmapped fixture, named wide lib, wide closure, unclassified path), list edges (first, last, single,
 # last-line-without-newline, .mjs and install-corpus suites), --worktree, degraded states (bad ref, not a repo, absent
 # manifest), strict manifests (no reason, unknown suite, duplicate), --audit (clean, new eval suite, new kit-copy suite,
-# new rsdd_stage_libs suite).
+# new rsdd_stage_libs suite). Kit issue #2918: Go test-only paths (the shape pinned to the source hash through
+# lib/rsdd-exec.sh and cmd/rsdd-srchash, go:embed, path-token readers, impact-gotest.txt, the typed empty selection,
+# list edges, add/delete/rename, mixed diffs) and repository metadata under .github.
 #
 # Usage: suite-impact.test.sh                (run the suite)
 #        suite-impact.test.sh --prove-teeth  (run suite + mutation controls)
@@ -272,6 +274,49 @@ EOF
 w .gitignore <<'EOF'
 tmp
 EOF
+# --- kit issue #2918: a Go module with test-only paths, their readers, and repository metadata under .github
+G=research-sdd/rsdd
+wl() { mkdir -p "$(dirname "$P/$1")"; printf '%s\n' "$2" > "$P/$1"; }   # wl PATH LINE
+wl $G/go.mod 'module example.test/rsdd'
+wl $G/internal/pk/pk.go 'package pk'
+wl $G/internal/pk/pk_test.go 'package pk'
+wl $G/internal/pk/testdata/golden/stdout 'golden'
+wl $G/internal/pk/testdata/legacy/alpha.sh 'echo frozen copy carrying the name of the live alpha.sh'
+wl $G/internal/pk/embed/e_test.go 'package embed'
+wl $G/vendor/v/v_test.go 'package v'
+wl $G/internal/rd/rd_test.go 'package rd'
+for f in fix/a.bin fix-other/d.bin other/b.bin other/c.bin; do wl $G/internal/rd/testdata/$f 'data'; done
+wl $G/internal/emb/emb.go '//go:embed testdata/help.txt all:testdata/tree'
+for f in help.txt tree/deep/x.txt free.txt; do wl $G/internal/emb/testdata/$f 'text'; done
+wl $G/internal/embq/q.go '//go:embed "testdata/a b.txt"'
+wl $G/internal/embq/testdata/z.txt 'text'
+wl $G/internal/embt/t_test.go '//go:embed testdata/t.txt'
+wl $G/internal/embt/testdata/t.txt 'text'
+wl $G/internal/nsr/testdata/n.txt 'read by a production script'
+wl $G/internal/lst/lst_test.go 'package lst'
+for f in l.txt sub/m.txt; do wl $G/internal/lst/testdata/$f 'text'; done
+wl $TS/gord.test.sh 'FIX="$HERE/../../rsdd/internal/rd/testdata/fix"'
+wl $TS/goglob.test.sh 'cat "$KIT"/rsdd/internal/rd/*_test.go'
+wl $TS/gocomment.test.sh '# the goldens of rsdd/internal/pk/testdata are described here, not read'
+wl $TS/golisted.test.sh 'echo listed'
+wl $TS/gonone.test.sh 'mkdir -p "$root/research-sdd/rsdd/internal"'
+wl $TS/goall.test.sh 'echo all'
+wl $T/gouser.sh 'cat "$KIT/rsdd/internal/nsr/testdata/n.txt"'
+wl $TS/gouser.test.sh '"$TB/gouser.sh"'
+wl $TS/impact-gotest.txt 'golisted reach=research-sdd/rsdd/internal/lst/testdata/sub/*,research-sdd/rsdd/internal/lst/testdata/l.txt,research-sdd/rsdd/internal/lst/lst_test.go three reaches'
+printf '%s\n' 'gonone reach=none builds a fixture module under $root' >> "$P/$TS/impact-gotest.txt"
+wl .github/PULL_REQUEST_TEMPLATE.md '# template'
+wl .github/labels.yml 'labels: []'
+wl .github/ISSUE_TEMPLATE/bug.yml 'name: bug'
+wl .github/actions/a/action.yml 'name: a'
+wl .github/scripts/s.cjs '// s'
+wl $TS/ghreader.test.sh 'grep -q x "$REPO/.github/PULL_REQUEST_TEMPLATE.md"'
+wl $T/ghuser.sh 'cat "$REPO/.github/labels.yml"'
+wl $TS/ghuser.test.sh '"$TB/ghuser.sh"'
+# a comment naming a metadata file is not a read: a non-suite script and a suite (#), a non-test Go file (//)
+printf '%s\n' '# .github/ISSUE_TEMPLATE/bug.yml is the bug template: named in a comment, never read' >> "$P/$T/ghuser.sh"
+printf '%s\n' '# bug.yml is described here, not read' >> "$P/$TS/gocomment.test.sh"
+printf '%s\n' '// bug.yml is named in a Go comment' >> "$P/$G/internal/pk/pk.go"
 ( cd "$P" && git init -q -b main . && git add -A && git commit -q -m base && git tag base ) || { echo "FATAL: fixture repo" >&2; exit 2; }
 NSUITES_FIX="$(cd "$P" && git ls-files | grep -cE '/tests/[^/]*\.test\.(sh|mjs)$')"
 
@@ -616,6 +661,143 @@ run --repo "$P" --deps-all >/dev/null
 run --repo "$P" --base base --format list
 [ "$OUT" = "$b1" ] && ok "--deps-all does not change selection (same --base answer before and after)" || no "selection changed"
 
+# ---- kit issue #2918: Go test-only paths ----------------------------------------------------------------------------------
+sel_is() { [ "$OUT" = "$(printf "$PFX%s\n" "$@" | LC_ALL=C sort)" ]; }   # the list is EXACTLY these suites
+GI=$G/internal
+MF_ALL="$TMP/mf_all"; MF_OFF="$TMP/mf_off"; mkdir -p "$MF_ALL" "$MF_OFF"
+cp "$P/$TS"/impact-*.txt "$MF_ALL/"; printf 'goall reads every Go test path\n' >> "$MF_ALL/impact-gotest.txt"
+cp "$P/$TS/impact-always.txt" "$P/$TS/impact-blindspot.txt" "$MF_OFF/"
+MF_EMPTY="$TMP/mf_empty"; mkdir -p "$MF_EMPTY"; cp "$P/$TS"/impact-*.txt "$MF_EMPTY/"; printf '# nothing is always-run\n' > "$MF_EMPTY/impact-always.txt"
+run --repo "$D_doc" --base base --manifest-dir "$MF_EMPTY"
+{ [ "$RC" = 2 ] && ehas 'empty selection'; } && ok "an empty selection outside a Go test-only diff is still degraded, exit 2" || no "untyped empty selection" "(rc=$RC $OUT $ERR)"
+D_g1="$(kase g_single $GI/pk/pk_test.go)"; run --repo "$D_g1" --base base
+{ [ "$RC" = 0 ] && has "Impacted: 0 of $NSUITES_FIX suites" && hasre '^Reach: go-test-only — every changed path \(1\) ' && has "Escalated: no" && has "Always-run: 0" && [ "$(tail -n 1 <<<"$OUT")" = "Selected:" ]; } \
+  && ok "a single *_test.go: typed EMPTY selection (0 suites, Reach: go-test-only, no escalation)" || no "go test-only single" "(rc=$RC $OUT)"
+run --repo "$D_g1" --base base --format list
+{ [ "$RC" = 0 ] && [ -z "$OUT" ] && ehas 'suite-impact: no toolbelt suite reached: go-test-only'; } && ok "--format list: empty stdout, the reason on stderr, exit 0" || no "go test-only list" "(rc=$RC out=$OUT err=$ERR)"
+D_g2="$(kase g_td $GI/pk/testdata/golden/stdout $GI/pk/testdata/legacy/alpha.sh)"; run --repo "$D_g2" --base base --format list
+{ [ "$RC" = 0 ] && [ -z "$OUT" ]; } && ok "testdata files named like a live script or a common word reach nobody (no basename edge, comment mention ignored)" || no "go testdata" "(rc=$RC $OUT)"
+# list edges: the ONE read path first, middle, last, alone
+D="$(kase g_first $GI/rd/testdata/fix/a.bin $GI/rd/testdata/other/b.bin $GI/rd/testdata/other/c.bin)"; run --repo "$D" --base base --format list
+sel_is gord.test.sh && ok "path-token reader: the read path FIRST of three selects exactly its reader" || no "reader first" "($OUT)"
+D="$(kase g_mid $GI/pk/pk_test.go $GI/rd/testdata/fix/a.bin $GI/rd/testdata/other/b.bin)"; run --repo "$D" --base base --format list
+sel_is gord.test.sh && ok "path-token reader: the read path in the MIDDLE" || no "reader middle" "($OUT)"
+D="$(kase g_last $GI/pk/pk_test.go $GI/pk/testdata/golden/stdout $GI/rd/testdata/fix/a.bin)"; run --repo "$D" --base base --format list
+sel_is gord.test.sh && ok "path-token reader: the read path LAST" || no "reader last" "($OUT)"
+D_gs="$(kase g_one $GI/rd/testdata/fix/a.bin)"; run --repo "$D_gs" --base base
+{ has "$GI/rd/testdata/fix/a.bin → ${PFX}gord.test.sh" && has "Impacted: 1 of $NSUITES_FIX suites" && has "Escalated: no"; } && ok "path-token reader: a single read path, reported as <path> → <suite>" || no "reader single" "($OUT)"
+D_gp="$(kase g_prefix $GI/rd/testdata/fix-other/d.bin)"; run --repo "$D_gp" --base base --format list
+[ -z "$OUT" ] && ok "a directory token matches at a path boundary only (fix is not fix-other)" || no "token boundary" "($OUT)"
+D_gg="$(kase g_glob $GI/rd/rd_test.go)"; run --repo "$D_gg" --base base --format list
+sel_is goglob.test.sh && ok "a token with a glob (rsdd/internal/rd/*_test.go) matches the test file" || no "token glob" "($OUT)"
+for e in first:lst/testdata/sub/m.txt middle:lst/testdata/l.txt last:lst/lst_test.go; do
+  D="$(kase "g_l${e%%:*}" "$GI/${e#*:}")"; run --repo "$D" --base base --format list
+  sel_is golisted.test.sh && ok "impact-gotest.txt: the ${e%%:*} reach glob selects the listed suite" || no "listed ${e%%:*}" "($OUT)"
+done
+run --repo "$D_g1" --base base --format list --manifest-dir "$MF_ALL"
+sel_is goall.test.sh && ok "impact-gotest.txt: an unscoped line is selected for every Go test path" || no "listed unscoped" "($OUT)"
+D_gn="$(kase g_nsr $GI/nsr/testdata/n.txt)"; escalated "a non-suite file reads the Go test path" "$D_gn" "a non-suite file reads the changed Go test-only path $GI/nsr/testdata/n.txt: $T/gouser.sh"
+run --repo "$D_g1" --base base --manifest-dir "$MF_OFF"
+{ hasre '^Escalated to FULL: no suite reaches the changed file' && hasre '^Go test-only rule: off \(no impact-gotest.txt in .*\): 1 path'; } && ok "without impact-gotest.txt the rule is OFF and says so (the path escalates as kit content)" || no "rule off" "($OUT)"
+# the hashed set is never test-only
+D="$(kase g_vendor $G/vendor/v/v_test.go)";      escalated "vendor/**/*_test.go is hashed: kit content" "$D" "no suite reaches the changed file: $G/vendor/v/v_test.go"
+D_ge="$(kase g_embdir $GI/pk/embed/e_test.go)";   escalated "embed/**/*_test.go is hashed: kit content" "$D_ge" "no suite reaches the changed file: $GI/pk/embed/e_test.go"
+D="$(kase g_prod $GI/pk/pk.go)";                 escalated "a production .go file" "$D" "no suite reaches the changed file: $GI/pk/pk.go"
+D="$(newcase g_shrc)"; echo 'disable=SC1' > "$D/$GI/pk/testdata/.shellcheckrc"; commit_all "$D"; escalated "a .shellcheckrc under testdata keeps its rule" "$D" 'shellcheck configuration changed'
+# a path a non-test Go file embeds is production
+D_gm="$(kase g_emb $GI/emb/testdata/help.txt)"; run --repo "$D_gm" --base base
+{ hasre '^Escalated to FULL: no suite reaches the changed file' && hasre '^Go embedded: 1 changed path'; } && ok "an embedded testdata file (//go:embed testdata/help.txt) is kit content, and the report says so" || no "embedded file" "($OUT)"
+D_gma="$(kase g_emball $GI/emb/testdata/tree/deep/x.txt)"; escalated "a file under an embedded directory (all:testdata/tree)" "$D_gma" 'no suite reaches the changed file'
+D_gmq="$(kase g_embq $GI/embq/testdata/z.txt)"; escalated "a quoted embed pattern counts the whole package directory" "$D_gmq" 'no suite reaches the changed file'
+D="$(kase g_embfree $GI/emb/testdata/free.txt)"; run --repo "$D" --base base --format list
+{ [ "$RC" = 0 ] && [ -z "$OUT" ]; } && ok "a testdata file next to an embedded one, not embedded itself, is test-only" || no "not embedded" "(rc=$RC $OUT)"
+D_gmt="$(kase g_embt $GI/embt/testdata/t.txt)"; run --repo "$D_gmt" --base base --format list
+{ [ "$RC" = 0 ] && [ -z "$OUT" ]; } && ok "a //go:embed in a *_test.go file does not make its target production" || no "test-file embed" "(rc=$RC $OUT)"
+# mixed diffs select exactly what the other paths select
+run --repo "$D_lit" --base base --format list; L_lit="$OUT"
+D_gx="$(kase g_mix $T/alpha.sh $GI/pk/pk_test.go $GI/pk/testdata/golden/stdout)"; run --repo "$D_gx" --base base --format list
+[ "$OUT" = "$L_lit" ] && ok "mixed: production + unread test-only paths select exactly what the production path selects" || no "mixed exact" "($OUT)"
+D="$(kase g_mixr $T/alpha.sh $GI/rd/testdata/fix/a.bin)"; run --repo "$D" --base base --format list
+[ "$OUT" = "$(printf '%s\n%s\n' "$L_lit" "${PFX}gord.test.sh" | LC_ALL=C sort)" ] && ok "mixed: plus the reader of the read test-only path" || no "mixed reader" "($OUT)"
+D_gd="$(kase g_mixdoc README.md $GI/pk/pk_test.go)"; run --repo "$D_gd" --base base
+{ sel_has lint-always.test.sh && has "Always-run: 1" && ! hasre '^Reach: '; } && ok "mixed: a document + a test-only path keeps the always-run set (no Reach line)" || no "mixed docs" "($OUT)"
+# added, deleted, renamed: the same rule as modified
+D="$(newcase g_add)"; echo 'package pk' > "$D/$GI/pk/new_test.go"; commit_all "$D"; run --repo "$D" --base base
+{ has "Impacted: 0 of $NSUITES_FIX suites" && has "Escalated: no"; } && ok "an ADDED *_test.go: typed empty selection" || no "added test file" "($OUT)"
+D_gdel="$(newcase g_del)"; ( cd "$D_gdel" && git rm -q $GI/pk/pk_test.go && git commit -q -m d ); run --repo "$D_gdel" --base base
+{ has "Impacted: 0 of $NSUITES_FIX suites" && has "Escalated: no"; } && ok "a DELETED *_test.go no longer escalates as a deleted kit-content file" || no "deleted test file" "($OUT)"
+D="$(newcase g_delr)"; ( cd "$D" && git rm -q $GI/rd/testdata/fix/a.bin && git commit -q -m d ); run --repo "$D" --base base --format list
+sel_is gord.test.sh && ok "a DELETED read path still selects its reader" || no "deleted read path" "($OUT)"
+D="$(newcase g_ren)"; ( cd "$D" && git mv $GI/rd/testdata/fix/a.bin $GI/rd/testdata/fix/a2.bin && git commit -q -m r ); run --repo "$D" --base base
+{ sel_has gord.test.sh && has "Impacted: 1 of $NSUITES_FIX suites" && has "Escalated: no"; } && ok "a RENAMED read path selects its reader, no escalation" || no "renamed read path" "($OUT)"
+# ---- the Go test-only shape is pinned to the source hash ------------------------------------------------------------------
+HP_EXCL=(a_test.go _test.go internal/p/x_test.go testdata/x.go internal/p/testdata/g.txt internal/q/testdata vendor/testdata/v.go internal/embed/testdata/e.go internal/p/testdata/embed/f.go)
+HP_HASH=(vendor/pv/pv_test.go embed/e_test.go internal/p/embed/deep/e_test.go internal/p/x.go)
+HP_REST=(notes.txt internal/p/help.txt)
+HPT="$TMP/hp"; for f in base.go "${HP_EXCL[@]}" "${HP_HASH[@]}" "${HP_REST[@]}"; do mkdir -p "$(dirname "$HPT/$f")"; printf 'package x\n' > "$HPT/$f"; done
+# shellcheck source=../lib/rsdd-exec.sh
+HP_SEL="$( . "$HERE/../lib/rsdd-exec.sh" && cd "$HPT" && _rsdd_exec_select -print | sed 's|^\./||' | LC_ALL=C sort )"
+hp_in() { grep -qxF -- "$1" <<<"$HP_SEL"; }
+hp_bad=""
+for f in "${HP_EXCL[@]}" "${HP_REST[@]}"; do if hp_in "$f"; then hp_bad="$hp_bad hashed:$f"; fi; done
+for f in base.go "${HP_HASH[@]}"; do hp_in "$f" || hp_bad="$hp_bad unhashed:$f"; done
+[ -z "$hp_bad" ] && ok "hash pin (lib/rsdd-exec.sh _rsdd_exec_select): the probes split as the rule assumes" || no "hash pin, shell twin" "($hp_bad)"
+D_hp="$(newcase g_hp)"; for f in "${HP_EXCL[@]}"; do mkdir -p "$(dirname "$D_hp/$G/$f")"; printf 'package x\n' > "$D_hp/$G/$f"; done; commit_all "$D_hp"
+run --repo "$D_hp" --base base
+{ has "Go test-only: ${#HP_EXCL[@]} changed path(s) placed by the suites that read them" && has "Impacted: 0 of $NSUITES_FIX suites"; } \
+  && ok "hash pin: every path the hash excludes by a testdata segment or *_test.go is test-only (${#HP_EXCL[@]} of ${#HP_EXCL[@]})" || no "hash pin, excluded probes" "($OUT)"
+hp_bad=""
+for f in "${HP_HASH[@]}" "${HP_REST[@]}"; do
+  D="$(newcase "g_hp_$(printf '%s' "$f" | tr -c 'A-Za-z0-9' '_')")"; mkdir -p "$(dirname "$D/$G/$f")"; printf 'package x\n' > "$D/$G/$f"; commit_all "$D"
+  run --repo "$D" --base base
+  if hasre '^Go test-only: ' || ! hasre '^Escalated to FULL: '; then hp_bad="$hp_bad $f"; fi
+done
+[ -z "$hp_bad" ] && ok "hash pin: no hashed path, and no unhashed path of another shape, is test-only (${#HP_HASH[@]} + ${#HP_REST[@]} probes)" || no "hash pin, other probes" "($hp_bad)"
+# the Go side: each probe's content changes the hash exactly when the rule calls it hashed
+GO_MOD="$HERE/../../rsdd"
+if command -v go >/dev/null 2>&1 && [ -d "$GO_MOD/cmd/rsdd-srchash" ]; then
+  if ( cd "$GO_MOD" && go build -o "$TMP/srchash" ./cmd/rsdd-srchash ) >"$TMP/srchash.log" 2>&1; then
+    hp_bad=""; hp_prev="$("$TMP/srchash" "$HPT")"
+    for f in "${HP_EXCL[@]}" "${HP_REST[@]}" "${HP_HASH[@]}"; do
+      printf '// probe\n' >> "$HPT/$f"; hp_now="$("$TMP/srchash" "$HPT")"
+      case " ${HP_HASH[*]} " in *" $f "*) [ "$hp_now" != "$hp_prev" ] || hp_bad="$hp_bad unhashed:$f" ;; *) [ "$hp_now" = "$hp_prev" ] || hp_bad="$hp_bad hashed:$f" ;; esac
+      hp_prev="$hp_now"
+    done
+    { [ -z "$hp_bad" ] && [[ "$hp_prev" == sha256:* ]]; } && ok "hash pin (cmd/rsdd-srchash): a probe changes the Go source hash exactly when the rule calls it hashed" || no "hash pin, Go" "($hp_bad $hp_prev)"
+  else no "hash pin, Go: cmd/rsdd-srchash did not build" "($(head -n 1 "$TMP/srchash.log"))"; fi
+elif [ "${RSDD_REQUIRE_GO:-}" = 1 ]; then no "hash pin, Go: RSDD_REQUIRE_GO=1 and go (or cmd/rsdd-srchash) is absent"
+else echo "  NOTE  hash pin, Go side not run: go or $GO_MOD/cmd/rsdd-srchash absent (the shell twin above still pins the shape)"; fi
+# ---- kit issue #2918: repository metadata under .github -------------------------------------------------------------------
+run --repo "$D_doc" --base base --format list; L_doc="$OUT"
+D_gh="$(kase gh_tpl .github/PULL_REQUEST_TEMPLATE.md)"; run --repo "$D_gh" --base base
+{ [ "$RC" = 0 ] && has "Escalated: no" && sel_has ghreader.test.sh && sel_has lint-always.test.sh && has ".github/PULL_REQUEST_TEMPLATE.md → ${PFX}ghreader.test.sh"; } \
+  && ok ".github/PULL_REQUEST_TEMPLATE.md: no escalation; the always-run set plus the suite naming it" || no "gh template" "(rc=$RC $OUT)"
+D_ghi="$(kase gh_issue .github/ISSUE_TEMPLATE/bug.yml)"; run --repo "$D_ghi" --base base; R_ghi="$OUT"; run --repo "$D_ghi" --base base --format list
+{ [ "$OUT" = "$L_doc" ] && grep -qx 'Escalated: no' <<<"$R_ghi"; } \
+  && ok ".github/ISSUE_TEMPLATE/bug.yml, named only in comment lines (a script, a suite, a Go file): no escalation, the always-run set only" || no "gh issue template" "($OUT | $R_ghi)"
+D_ghl="$(kase gh_labels .github/labels.yml)"; escalated ".github file named by a non-suite file" "$D_ghl" "a non-suite file names the changed repository metadata file .github/labels.yml: $T/ghuser.sh"
+D_gha="$(kase gh_action .github/actions/a/action.yml)"; escalated ".github/actions/**" "$D_gha" 'CI configuration changed'
+D_ghs="$(kase gh_script .github/scripts/s.cjs)";       escalated ".github/scripts/**" "$D_ghs" 'CI configuration changed'
+D="$(kase gh_mix $T/alpha.sh .github/PULL_REQUEST_TEMPLATE.md)"; run --repo "$D" --base base --format list
+[ "$OUT" = "$(printf '%s\n%s\n' "$L_lit" "${PFX}ghreader.test.sh" | LC_ALL=C sort)" ] && ok "mixed: production + .github template = the production selection plus the template's reader" || no "gh mixed" "($OUT)"
+# ---- kit issue #2918: --audit and the manifest --------------------------------------------------------------------------------
+D_gau="$(newcase g_audit)"; printf 'cat "$MOD/internal/pk/testdata/golden/stdout"\n' > "$D_gau/$TS/govar.test.sh"; mod "$D_gau" $GI/pk/pk_test.go; commit_all "$D_gau"
+run --repo "$D_gau" --base base
+hasre "^Escalated to FULL: impact-gotest.txt is incomplete: ${PFX}govar.test.sh names testdata" && ok "an unlisted suite building a Go test path at run time: the rule does not narrow" || no "unlisted suite at selection" "($OUT)"
+MF_DEAD="$TMP/mf_dead"; mkdir -p "$MF_DEAD"; cp "$P/$TS"/impact-*.txt "$MF_DEAD/"; printf 'goall reach=research-sdd/rsdd/internal/nope/*,research-sdd/rsdd/internal/pk/pk_test.go a dead glob\n' >> "$MF_DEAD/impact-gotest.txt"
+run --repo "$D_g1" --base base --manifest-dir "$MF_DEAD"
+hasre '^Escalated to FULL: impact-gotest.txt has a dead reach glob: research-sdd/rsdd/internal/nope/\* \(goall\)$' && ok "a dead reach glob in impact-gotest.txt: the rule does not narrow" || no "dead glob at selection" "($OUT)"
+run --repo "$D_g1" --base base --manifest-dir "$MF_DEAD" --tolerate-stale-manifest --format list
+sel_is goall.test.sh && ok "--tolerate-stale-manifest exempts the dead-glob check (the live glob of the line still selects)" || no "dead glob tolerated" "(rc=$RC $OUT)"
+run --repo "$D_gau" --audit
+{ [ "$RC" = 1 ] && hasre '^AUDIT missing from impact-gotest.txt: .*govar.test.sh ' && hasre '^Audit: missing from impact-gotest.txt: 1; listed there: 2$'; } \
+  && ok "--audit: a suite naming testdata without a rsdd/ path must be listed, exit 1" || no "audit gotest detector" "(rc=$RC $OUT)"
+D_gad="$(newcase g_auditdead)"; printf 'goall reach=research-sdd/rsdd/internal/nope/*,research-sdd/rsdd/internal/pk/pk_test.go a dead glob\n' >> "$D_gad/$TS/impact-gotest.txt"; commit_all "$D_gad"; run --repo "$D_gad" --audit
+{ [ "$RC" = 1 ] && has "AUDIT dead reach glob in impact-gotest.txt: research-sdd/rsdd/internal/nope/* (goall)" && ! hasre 'dead reach glob.*pk_test.go'; } \
+  && ok "--audit: a dead reach glob in impact-gotest.txt is reported (the live glob of the same line is not), exit 1" || no "audit gotest dead glob" "(rc=$RC $OUT)"
+D_gnb="$(mkbad g_none_blind impact-blindspot.txt 'reachbad reach=none not valid here')"; run --repo "$D_gnb" --base base
+{ [ "$RC" = 1 ] && ehas 'INVALID impact-blindspot.txt'; } && ok "reach=none is valid in impact-gotest.txt only" || no "reach=none in blindspot" "(rc=$RC $ERR)"
+
 # =================================================================================================================
 if [ "${1:-}" = "--prove-teeth" ]; then
   echo "-- teeth --"
@@ -769,6 +951,85 @@ if [ "${1:-}" = "--prove-teeth" ]; then
     --good-has 'dead reach glob' -- "$BASH_BIN" @SUT@ --repo "$TMP/audit_univ_templates" --audit
   mt "code outside toolbelt/ no longer adds the scoped suites" 0 0 's/grep -qv .\^research-sdd\/toolbelt\/. "\$TMP\/code_changed"/false/' \
     --good-has 'tests/reachlib.test.sh' --bad-lacks 'tests/reachlib.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_kc" "${BASE[@]}" --format list
+  # ---- kit issue #2918: Go test-only paths ------------------------------------------------------------------------------------
+  mt "go shape: a testdata segment is no longer test-only" 0 0 's|^  case "/\$rel/" in \*/testdata/\*) return 0 ;; esac$|  :|' \
+    --good-has 'Escalated: no' --bad-has 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_g2" "${BASE[@]}"
+  mt "go shape: *_test.go is no longer test-only" 0 0 's|^  case "\$rel" in \*_test.go) return 0 ;; esac$|  :|' \
+    --good-has 'Escalated: no' --bad-has 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_g1" "${BASE[@]}"
+  mt "go shape: vendor/ test files become test-only" 0 0 's|^  case "\$rel" in vendor/\*) return 1 ;; esac$|  :|' \
+    --good-has 'Escalated to FULL: no suite reaches' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$TMP/g_vendor" "${BASE[@]}"
+  mt "go shape: embed/ test files become test-only" 0 0 's|^  case "/\$dir/" in \*/embed/\*) return 1 ;; esac$|  :|' \
+    --good-has 'Escalated to FULL: no suite reaches' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_ge" "${BASE[@]}"
+  mt "go test-only path also falls through to kit content" 0 0 '/SENTINEL-GOTEST-PLACE/s/; continue   #/;   #/' \
+    --good-has 'Escalated: no' --bad-has 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_g1" "${BASE[@]}"
+  mt "embedded testdata file treated as test-only" 0 0 's/elif go_embedded "\$p"; then GO_EMBEDDED/elif false; then GO_EMBEDDED/' \
+    --good-has 'Escalated to FULL: no suite reaches' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_gm" "${BASE[@]}"
+  mt "embed pattern prefix all: not stripped" 0 0 's/w="\${w#all:}"; //' \
+    --good-has 'Escalated to FULL: no suite reaches' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_gma" "${BASE[@]}"
+  mt "quoted embed pattern no longer counts the package directory" 0 0 '/^    case "\$pats" in /d' \
+    --good-has 'Escalated to FULL: no suite reaches' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_gmq" "${BASE[@]}"
+  mt "a go:embed in a test file makes its target production" 0 0 "s/ --exclude='\\*_test.go' -- \"\\\$RSDD_REL\"/ -- \"\$RSDD_REL\"/" \
+    --good-has 'Escalated: no' --bad-has 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_gmt" "${BASE[@]}"
+  mt "path-token reader dropped" 0 0 '/SENTINEL-GOTEST-TOKEN/s/then printf .*maplines"; fi/then :; fi/' \
+    --good-has 'tests/gord.test.sh' --bad-lacks 'tests/gord.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_gs" "${BASE[@]}" --format list
+  mt "directory token matches without a path boundary" 0 0 's/index(ch\[i\], full "\/") == 1/index(ch[i], full) == 1/' \
+    --good-lacks 'tests/gord.test.sh' --bad-has 'tests/gord.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_gp" "${BASE[@]}" --format list
+  mt "glob token no longer matches" 0 0 's/gsub(\/\[\*\]\/, "\.\*", re)/gsub(\/[*]\/, "[*]", re)/' \
+    --good-has 'tests/goglob.test.sh' --bad-lacks 'tests/goglob.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_gg" "${BASE[@]}" --format list
+  mt "comment lines are read as path tokens" 0 0 '/^(cm == "#" && /d' \
+    --good-lacks 'tests/gocomment.test.sh' --bad-has 'tests/gocomment.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_g2" "${BASE[@]}" --format list
+  mt "impact-gotest.txt no longer overrides the token scan (reach=none ignored)" 0 0 '/SENTINEL-GOTEST-TOKEN/s/elif ! grep -qxF -- "\$rd" "\$TMP\/gotest_listed"; then/else/' \
+    --good-lacks 'tests/gonone.test.sh' --bad-has 'tests/gonone.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_g1" "${BASE[@]}" --format list
+  mt "impact-gotest.txt reach glob never matches" 0 0 '/SENTINEL-GOTEST-REACH/s/in \$g) printf/in NEVERMATCH) printf/' \
+    --good-has 'tests/golisted.test.sh' --bad-lacks 'tests/golisted.test.sh' -- "$BASH_BIN" @SUT@ --repo "$TMP/g_lmiddle" "${BASE[@]}" --format list
+  mt "impact-gotest.txt: only the first reach glob is read" 0 0 '/SENTINEL-GOTEST-REACH/s/for g in "\${gl\[@\]}"/for g in "${gl[0]}"/' \
+    --good-has 'tests/golisted.test.sh' --bad-lacks 'tests/golisted.test.sh' -- "$BASH_BIN" @SUT@ --repo "$TMP/g_llast" "${BASE[@]}" --format list
+  mt "impact-gotest.txt: unscoped suites dropped" 0 0 's/LC_ALL=C comm -23 "\$TMP\/gotest_listed" "\$TMP\/gotest_scoped" | while/: | while/' \
+    --good-has 'tests/goall.test.sh' --bad-lacks 'tests/goall.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_g1" "${BASE[@]}" --format list --manifest-dir "$MF_ALL"
+  mt "non-suite reader of a Go test path no longer escalates" 0 0 's/then full "a non-suite file reads the changed Go test-only path \$gp: \$rd"/then :/' \
+    --good-has 'Escalated to FULL: a non-suite file reads' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_gn" "${BASE[@]}"
+  mt "always-run set still added to a Go test-only diff" 0 0 '/SENTINEL-GOTEST-ONLY/s/; : > "\$TMP\/always"; fi/; fi/' \
+    --good-lacks 'tests/lint-always.test.sh' --bad-has 'tests/lint-always.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_g1" "${BASE[@]}" --format list
+  mt "a mixed diff loses the always-run set" 0 0 '/SENTINEL-GOTEST-ONLY/s/\[ "\$GOTEST_N" -eq "\$NCHANGED" \]/[ "$GOTEST_N" -gt 0 ]/' \
+    --good-has 'tests/lint-always.test.sh' --bad-lacks 'tests/lint-always.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_gd" "${BASE[@]}" --format list
+  mt "the typed Reach line is dropped from the report" 0 0 's/^\[ -z "\$REACH" \] || echo "Reach: \$REACH"$/:/' \
+    --good-has 'Reach: go-test-only' --bad-lacks 'Reach: ' -- "$BASH_BIN" @SUT@ --repo "$D_g1" "${BASE[@]}"
+  mt "an empty selection is typed for any diff" 2 0 's/^if \[ "\$GOTEST_ONLY" = 1 \] && \[ -z "\$FULL_REASON" \]; then$/if true; then/' \
+    --good-has 'empty selection' --bad-lacks 'empty selection' -- "$BASH_BIN" @SUT@ --repo "$D_doc" "${BASE[@]}" --manifest-dir "$MF_EMPTY"
+  mt "--format list: the empty selection is silent" 0 0 's/^  \[ "\$NSEL" -gt 0 \] || echo "\$SELF_NAME: no toolbelt suite reached: \$REACH" >&2$/  :/' \
+    --good-has 'no toolbelt suite reached' --bad-lacks 'no toolbelt suite reached' -- "$BASH_BIN" @SUT@ --repo "$D_g1" "${BASE[@]}" --format list
+  mt "the rule stays on without impact-gotest.txt" 0 0 's/^GOTEST_ON=0; : > /GOTEST_ON=1; : > /' \
+    --good-has 'Escalated to FULL' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_g1" "${BASE[@]}" --manifest-dir "$MF_OFF"
+  mt "a .shellcheckrc under testdata is test-only" 0 0 's/if \[ "\$base" != \.shellcheckrc \] && go_test_shaped "\$p"; then/if go_test_shaped "$p"; then/' \
+    --good-has 'Escalated to FULL: shellcheck' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$TMP/g_shrc" "${BASE[@]}"
+  # ---- kit issue #2918: repository metadata and CI configuration under .github ---------------------------------------
+  mt ".github/workflows no longer CI configuration" 0 0 's/^    \.github\/workflows\/\*|/    /' \
+    --good-has 'Escalated to FULL: CI' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$TMP/e_gh" "${BASE[@]}"
+  mt ".github/actions no longer CI configuration" 0 0 's/|\.github\/actions\/\*|/|/' \
+    --good-has 'Escalated to FULL: CI' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_gha" "${BASE[@]}"
+  mt ".github/scripts no longer CI configuration" 0 0 's/|\.github\/scripts\/\*) DOCS_ONLY/) DOCS_ONLY/' \
+    --good-has 'Escalated to FULL: CI' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_ghs" "${BASE[@]}"
+  mt "the suite naming a .github metadata file is not selected" 0 0 '/SENTINEL-GHMETA-NAMED/s/then printf .*maplines"/then :/' \
+    --good-has 'tests/ghreader.test.sh' --bad-lacks 'tests/ghreader.test.sh' -- "$BASH_BIN" @SUT@ --repo "$D_gh" "${BASE[@]}" --format list
+  mt "a non-suite file naming a .github metadata file no longer escalates" 0 0 's/else full "a non-suite file names the changed repository metadata file \$p: \$rd"; fi/else :; fi/' \
+    --good-has 'Escalated to FULL: a non-suite file names' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_ghl" "${BASE[@]}"
+  mt "a # comment naming a .github metadata file counts as a read" 0 0 '/SENTINEL-GHMETA-COMMENT/s/(cm == "#" \&\& /(0 \&\& /' \
+    --good-has '^Escalated: no' --bad-has "Escalated to FULL: a non-suite file names the changed repository metadata file .github/ISSUE_TEMPLATE/bug.yml: $T/ghuser.sh" -- "$BASH_BIN" @SUT@ --repo "$D_ghi" "${BASE[@]}"
+  mt "a // comment naming a .github metadata file counts as a read" 0 0 '/SENTINEL-GHMETA-COMMENT/s/(cm == "\/\/" \&\& /(0 \&\& /' \
+    --good-has '^Escalated: no' --bad-has "Escalated to FULL: a non-suite file names the changed repository metadata file .github/ISSUE_TEMPLATE/bug.yml: $G/internal/pk/pk.go" -- "$BASH_BIN" @SUT@ --repo "$D_ghi" "${BASE[@]}"
+  # ---- kit issue #2918: --audit and the manifest -------------------------------------------------------------------------
+  mt "a suite naming testdata without a rsdd/ path is not found" 1 0 's/ && !(FILENAME in f) { f\[FILENAME\] = 1; print FILENAME }/ \&\& 0 { print FILENAME }/' \
+    --good-has 'AUDIT missing from impact-gotest.txt' -- "$BASH_BIN" @SUT@ --repo "$D_gau" --audit
+  mt "a dead reach glob in impact-gotest.txt is not found" 1 0 's/^      ghit=0$/      ghit=1/' \
+    --good-has 'dead reach glob in impact-gotest.txt' -- "$BASH_BIN" @SUT@ --repo "$D_gad" --audit
+  mt "an incomplete reader list still narrows (unlisted suite)" 0 0 '/SENTINEL-GOTEST-UNLISTED/d' \
+    --good-has 'Escalated to FULL: impact-gotest.txt is incomplete' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_gau" "${BASE[@]}"
+  mt "an incomplete reader list still narrows (dead glob)" 0 0 '/SENTINEL-GOTEST-DEAD/s/if \[ "\$TOLERATE" != 1 \]; then/if false; then/' \
+    --good-has 'Escalated to FULL: impact-gotest.txt has a dead reach glob' --bad-lacks 'Escalated to FULL' -- "$BASH_BIN" @SUT@ --repo "$D_g1" "${BASE[@]}" --manifest-dir "$MF_DEAD"
+  mt "--tolerate-stale-manifest no longer exempts the dead-glob check" 0 0 '/SENTINEL-GOTEST-DEAD/s/if \[ "\$TOLERATE" != 1 \]; then/if true; then/' \
+    --good-lacks 'Escalated to FULL' --bad-has 'Escalated to FULL: impact-gotest.txt has a dead reach glob' -- "$BASH_BIN" @SUT@ --repo "$D_g1" "${BASE[@]}" --manifest-dir "$MF_DEAD" --tolerate-stale-manifest
+  mt "reach=none accepted in impact-blindspot.txt" 1 0 's/if \[ "\$globs" = none \] && \[ -n "\$none_ok" \]; then :/if [ "$globs" = none ]; then :/' \
+    -- "$BASH_BIN" @SUT@ --repo "$D_gnb" "${BASE[@]}"
 fi
 
 echo "== $pass passed · $fail failed =="

@@ -14,7 +14,8 @@
 //   - a signal during the gate is forwarded to the gate's process group and ends the run with `interrupted`, exit 16;
 //   - a non-numeric KIT_POLL_MAX, KIT_POLL_SLEEP, KIT_MERGE_TRIES, KIT_MERGE_SLEEP or KIT_RETRY_SLEEP is a usage error
 //     before anything runs (the bash read it as 0 and skipped the CI wait);
-//   - the review output lines are cut at 300 characters, never inside a character (the bash `cut -c` counted bytes).
+//   - the review output lines are cut at 300 characters, never inside a character (the bash `cut -c` counted bytes);
+//   - a START the provider refused for its size (rdd-start exit 16) is the typed rdd-too-large (26), not rdd-start-error.
 package prpipeline
 
 import (
@@ -138,10 +139,6 @@ func (p *pipeline) prepare() (int, bool) {
 	}
 	p.state = sp
 	return 0, false
-}
-
-func (p *pipeline) usage(format string, a ...any) int {
-	return p.fail(cli.ExitUsage, "usage", format, a...)
 }
 
 // gate is step 5: ONE serial gate under the flock, in process.

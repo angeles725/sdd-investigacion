@@ -1,0 +1,350 @@
+no-args
+  exit   2
+  stdout ""
+  stderr "usage: render-drawing.sh <file.dxf|.dwg> <out.png|.svg> [opts]\n       render-drawing.sh <file.dxf|.dwg> --list-layers\n       opts: --dpi N  --style dark|light|white\n             --region xmin,xmax,ymin,ymax\n             --only LAYER [LAYER...]  --hide LAYER [LAYER...]\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+empty-first-arg
+  exit   2
+  stdout ""
+  stderr "usage: render-drawing.sh <file.dxf|.dwg> <out.png|.svg> [opts]\n       render-drawing.sh <file.dxf|.dwg> --list-layers\n       opts: --dpi N  --style dark|light|white\n             --region xmin,xmax,ymin,ymax\n             --only LAYER [LAYER...]  --hide LAYER [LAYER...]\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+help-is-an-input
+  exit   2
+  stdout ""
+  stderr "render-drawing: not a file: --help\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+not-a-file-relative
+  exit   2
+  stdout ""
+  stderr "render-drawing: not a file: missing.dxf\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+not-a-file-absolute
+  exit   2
+  stdout ""
+  stderr "render-drawing: not a file: {W}/nope/missing.dxf\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+not-a-file-name-with-space-newline-unicode
+  exit   2
+  stdout ""
+  stderr "render-drawing: not a file: a b\nc é.dxf\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+directory-input
+  exit   2
+  stdout ""
+  stderr "render-drawing: not a file: adir\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/adir\" dir -rwxr-xr-x\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+dangling-symlink
+  exit   2
+  stdout ""
+  stderr "render-drawing: not a file: link.dxf\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/link.dxf\" symlink -> \"{W}/gone\"\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+symlink-to-file
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/link.dxf\" symlink -> \"{W}/work/real.dxf\"\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"work/real.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg link.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+unreadable-file
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr "head: cannot open 'in.dxf' for reading: Permission denied\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file ---------- 0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf ''\n"
+  tmp    ""
+file-check-before-deps
+  exit   2
+  stdout ""
+  stderr "render-drawing: not a file: missing.dxf\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+python3-missing
+  exit   3
+  stdout ""
+  stderr "render-drawing: python3 not found\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+python3-missing-with-dwg
+  exit   3
+  stdout ""
+  stderr "render-drawing: python3 not found\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dwg\" file -rw-r--r-- 21 sha256=fcc8e39197422ce18b664f8af871ba7311bb99a137c8a10fd867c4a319fd9488\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""
+ezdxf-missing
+  exit   3
+  stdout ""
+  stderr "render-drawing: ezdxf not installed (pip install ezdxf)\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\n"
+  tmp    ""
+ezdxf-missing-with-dwg
+  exit   3
+  stdout ""
+  stderr "render-drawing: ezdxf not installed (pip install ezdxf)\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dwg\" file -rw-r--r-- 21 sha256=fcc8e39197422ce18b664f8af871ba7311bb99a137c8a10fd867c4a319fd9488\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\n"
+  tmp    ""
+matplotlib-missing
+  exit   3
+  stdout ""
+  stderr "render-drawing: matplotlib not installed (pip install matplotlib)\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\n"
+  tmp    ""
+both-deps-missing
+  exit   3
+  stdout ""
+  stderr "render-drawing: ezdxf not installed (pip install ezdxf)\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\n"
+  tmp    ""
+render-ok
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-ok-svg
+  exit   0
+  stdout "rendered -> o.svg\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/o.svg\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.svg\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-absolute-paths
+  exit   0
+  stdout "rendered -> {W}/out/o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"out/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg {W}/work/in.dxf\n  arg {W}/out/o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-name-with-space-newline-unicode
+  exit   0
+  stdout "rendered -> out dir é\n.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/a b\\nc é.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/out dir é\\n.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg $'a b\\nc \\303\\251.dxf'\n  arg $'out dir \\303\\251\\n.png'\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-input-starts-with-dash
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr "head: invalid option -- 'x'\nTry 'head --help' for more information.\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/-x.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg -x.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf ''\n"
+  tmp    ""
+render-all-flags
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=17\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  arg --dpi\n  arg 300\n  arg --style\n  arg light\n  arg --region\n  arg 0\\,10\\,0\\,10\n  arg --only\n  arg A\\ B\n  arg C\n  arg --hide\n  arg D\n  arg --size\n  arg 8\n  arg 9\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-empty-and-odd-args
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=9\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  arg ''\n  arg --only\n  arg \\*\n  arg \\$HOME\n  arg \\`x\\`\n  arg --style=white\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-missing-output
+  exit   2
+  stdout ""
+  stderr "render-drawing: output path required (or pass --list-layers)\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=2\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+list-layers
+  exit   0
+  stdout "  entities  layer                             state\n         0  0                                 \n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg --list-layers\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+list-layers-with-output
+  exit   0
+  stdout "  entities  layer                             state\n         0  0                                 \n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=4\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  arg --list-layers\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+python-exit-2-from-bad-output
+  exit   2
+  stdout ""
+  stderr "render-drawing: output path required (or pass --list-layers)\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=4\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg --dpi\n  arg 1\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-fail-1
+  exit   4
+  stdout ""
+  stderr "render-drawing: render failed: simulated error\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-exit-2
+  exit   2
+  stdout ""
+  stderr "render-drawing: render failed: simulated error\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-exit-3
+  exit   4
+  stdout ""
+  stderr "render-drawing: render failed: simulated error\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-exit-255
+  exit   4
+  stdout ""
+  stderr "render-drawing: render failed: simulated error\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+render-killed-by-signal
+  exit   4
+  stdout ""
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+renderer-noise-on-both-streams
+  exit   0
+  stdout "out-noise \xff\xfe no-newlinerendered -> o.png\n"
+  stderr "err-noise\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+dwg-converts
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dwg\" file -rw-r--r-- 21 sha256=fcc8e39197422ce18b664f8af871ba7311bb99a137c8a10fd867c4a319fd9488\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\ndwg2dxf pwd={W}/work argc=3\n  arg in.dwg\n  arg -o\n  arg {W}/tmp/{tmp}/converted.dxf\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg {W}/tmp/{tmp}/converted.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf DXFDATA\n"
+  tmp    ""
+dwg-upper-converts
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/IN.DWG\" file -rw-r--r-- 1 sha256=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\ndwg2dxf pwd={W}/work argc=3\n  arg IN.DWG\n  arg -o\n  arg {W}/tmp/{tmp}/converted.dxf\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg {W}/tmp/{tmp}/converted.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf DXFDATA\n"
+  tmp    ""
+dwg-mixed-case-is-not-converted
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.Dwg\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.Dwg\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+dwg-list-layers
+  exit   0
+  stdout "  entities  layer                             state\n         0  0                                 \n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dwg\" file -rw-r--r-- 21 sha256=fcc8e39197422ce18b664f8af871ba7311bb99a137c8a10fd867c4a319fd9488\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\ndwg2dxf pwd={W}/work argc=3\n  arg in.dwg\n  arg -o\n  arg {W}/tmp/{tmp}/converted.dxf\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg {W}/tmp/{tmp}/converted.dxf\n  arg --list-layers\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf DXFDATA\n"
+  tmp    ""
+dwg-name-with-space-newline-unicode
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"work/p q\\nr é.dwg\" file -rw-r--r-- 1 sha256=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\ndwg2dxf pwd={W}/work argc=3\n  arg $'p q\\nr \\303\\251.dwg'\n  arg -o\n  arg {W}/tmp/{tmp}/converted.dxf\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg {W}/tmp/{tmp}/converted.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf DXFDATA\n"
+  tmp    ""
+dwg-without-dwg2dxf
+  exit   3
+  stdout ""
+  stderr "render-drawing: dwg2dxf (LibreDWG) not installed — required for .dwg input\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dwg\" file -rw-r--r-- 21 sha256=fcc8e39197422ce18b664f8af871ba7311bb99a137c8a10fd867c4a319fd9488\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\n"
+  tmp    ""
+dwg-upper-without-dwg2dxf
+  exit   3
+  stdout ""
+  stderr "render-drawing: dwg2dxf (LibreDWG) not installed — required for .dwg input\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/IN.DWG\" file -rw-r--r-- 1 sha256=2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\n"
+  tmp    ""
+dwg-conversion-fails
+  exit   4
+  stdout ""
+  stderr "render-drawing: dwg2dxf conversion failed for: in.dwg\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dwg\" file -rw-r--r-- 21 sha256=fcc8e39197422ce18b664f8af871ba7311bb99a137c8a10fd867c4a319fd9488\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\ndwg2dxf pwd={W}/work argc=3\n  arg in.dwg\n  arg -o\n  arg {W}/tmp/{tmp}/converted.dxf\n"
+  tmp    ""
+dwg-conversion-writes-nothing
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dwg\" file -rw-r--r-- 21 sha256=fcc8e39197422ce18b664f8af871ba7311bb99a137c8a10fd867c4a319fd9488\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\ndwg2dxf pwd={W}/work argc=3\n  arg in.dwg\n  arg -o\n  arg {W}/tmp/{tmp}/converted.dxf\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg {W}/tmp/{tmp}/converted.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf absent\n"
+  tmp    ""
+dwg-then-render-fails
+  exit   4
+  stdout ""
+  stderr "render-drawing: render failed: simulated error\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dwg\" file -rw-r--r-- 21 sha256=fcc8e39197422ce18b664f8af871ba7311bb99a137c8a10fd867c4a319fd9488\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\ndwg2dxf pwd={W}/work argc=3\n  arg in.dwg\n  arg -o\n  arg {W}/tmp/{tmp}/converted.dxf\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg {W}/tmp/{tmp}/converted.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf DXFDATA\n"
+  tmp    ""
+dxf-with-dwg-in-the-directory-name
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"work/x.dwg\" dir -rwxr-xr-x\n\"work/x.dwg/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg x.dwg/in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+tmpdir-unusable
+  exit   1
+  stdout ""
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\n"
+  tmp    ""
+tmpdir-relative
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"work/rel\" dir -rwxr-xr-x\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg rel/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+tmpdir-trailing-slashes
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg {W}/tmp/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+tmpdir-dotted-relative
+  exit   0
+  stdout "rendered -> o.png\n"
+  stderr ""
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"work/o.png\" file -rw-r--r-- 7 sha256=2d4566582844690f8634a8b2534ea5221560038c6c0650c99140759bad603ae2\n\"work/rel\" dir -rwxr-xr-x\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  "python3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ ezdxf\npython3 pwd={W}/work argc=2\n  arg -c\n  arg import\\ matplotlib\npython3 pwd={W}/work argc=3\n  arg rel/../rel/{tmp}/render.py\n  arg in.dxf\n  arg o.png\n  script sha256=a50d7b01697c7e4385b2bd92bcb9cca068857f328819cfa0cc18cc4f38125a67\n  dxf $'  0\\nSECTION\\n  2\\nHEADER\\n  0\\nENDSEC\\n  0\\nEO'\n"
+  tmp    ""
+python3-not-executable
+  exit   3
+  stdout ""
+  stderr "render-drawing: ezdxf not installed (pip install ezdxf)\n"
+  files  "\"work\" dir -rwxr-xr-x\n\"work/in.dxf\" file -rw-r--r-- 42 sha256=c7fed661708edf54ba2612b1624a160bf350ec42d70173bc6c0650d2918f65ee\n\"out\" dir -rwxr-xr-x\n\"home\" dir -rwxr-xr-x\n"
+  calls  ""
+  tmp    ""

@@ -6,7 +6,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"syscall"
 
@@ -241,46 +240,16 @@ func (d *detector) pkgConfigVersion(pkg string) (string, bool) {
 	return strings.TrimRight(out.String(), "\n"), true
 }
 
-// dotnetProbe is _rsdd_dotnet_probe: root holds shared/Microsoft.NETCore.App and `ilspycmd --version` exits 0 with
-// DOTNET_ROOT=root, under timeout(1) when it exists. Diagnostics are off so a killed probe leaves no IPC files.
-func (d *detector) dotnetProbe(root, ilspy string) bool {
-	if fi, err := os.Stat(d.abs(root + "/shared/Microsoft.NETCore.App")); err != nil || !fi.IsDir() {
-		return false
-	}
-	extra := []string{"DOTNET_EnableDiagnostics=0", "DOTNET_ROOT=" + root}
-	argv := []string{d.abs(ilspy), "--version"}
-	if tb, err := d.p.LookPath("timeout"); err == nil && d.p.IsExec(tb) {
-		argv = append([]string{tb, d.probeTimeout()}, argv...)
-	}
-	return d.command(extra, argv...).Run() == nil
+// dotnetProbe is _rsdd_dotnet_probe; the resolution lives in core/probe, shared with decompile-net.
+func (d *detector) dotnetProbe(root, ilspy string) bool { return d.p.DotnetProbe(root, ilspy, d.runOK) }
+
+// dotnetRoot is rsdd_resolve_dotnet_root (core/probe.DotnetRoot): ok is the shell's rc == 0 and msg is what the
+// shell wrote to stderr.
+func (d *detector) dotnetRoot(ilspy string) (root, msg string, ok bool) {
+	return d.p.DotnetRoot(ilspy, d.runOK)
 }
 
-// dotnetRoot is rsdd_resolve_dotnet_root: RSDD_DOTNET_ROOT (fail closed, with the shell's stderr message),
-// then the ambient DOTNET_ROOT (falls through when unusable), then the dotnet binary's directory and its
-// libexec sibling. ok is the shell's rc == 0; msg is what the shell wrote to stderr.
-func (d *detector) dotnetRoot(ilspy string) (root, msg string, ok bool) {
-	if r := d.get("RSDD_DOTNET_ROOT"); r != "" {
-		if d.dotnetProbe(r, ilspy) {
-			return r, "", true
-		}
-		return "", "ERROR: RSDD_DOTNET_ROOT='" + r + "' is set but ilspycmd --version failed with it (usability probe failed). Fix or unset RSDD_DOTNET_ROOT.\n", false
-	}
-	if r := d.get("DOTNET_ROOT"); r != "" && d.dotnetProbe(r, ilspy) {
-		return r, "", true
-	}
-	bin, _ := d.p.LookPath("dotnet")
-	if !d.p.IsExec(bin) {
-		return "", "", false
-	}
-	real, err := filepath.EvalSymlinks(d.abs(bin))
-	if err != nil {
-		real = d.abs(bin)
-	}
-	dir := filepath.Dir(real)
-	for _, c := range []string{dir, filepath.Dir(dir) + "/libexec"} {
-		if d.dotnetProbe(c, ilspy) {
-			return c, "", true
-		}
-	}
-	return "", "", false
+// runOK starts argv with extraEnv and reports whether it exited 0.
+func (d *detector) runOK(extraEnv, argv []string) bool {
+	return d.command(extraEnv, argv...).Run() == nil
 }

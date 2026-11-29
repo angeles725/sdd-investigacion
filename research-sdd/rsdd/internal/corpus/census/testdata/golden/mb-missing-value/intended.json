@@ -1,0 +1,10 @@
+[
+ {
+  "field": "stderr",
+  "reason": "same endless `shift 2` loop of the script as --threshold-count"
+ },
+ {
+  "field": "exit",
+  "reason": "the script never exited; the port exits 2"
+ }
+]
