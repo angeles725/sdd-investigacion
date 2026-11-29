@@ -1,0 +1,5 @@
+Usage:
+  rsdd decompile <command> [args]
+
+Commands:
+  net                      decompile a .NET assembly to C# with ilspycmd (port of decompile-net.sh)
