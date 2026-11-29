@@ -38,6 +38,7 @@ func pfScanWorkflow(src, chk string) pfScan {
 	var (
 		sec, ev, mode, cur, key, val string
 		eind, kind, jind, cind       int
+		blk                          = -1
 		seenJobs                     bool
 		ids                          []string
 	)
@@ -50,12 +51,27 @@ func pfScanWorkflow(src, chk string) pfScan {
 	if pfMixedEnds(src) {
 		unsup(pfNoteEOL)
 	}
-	for _, raw := range strings.Split(src, "\n") {
-		if t := strings.TrimLeft(raw, " \t"); t == "" || t[0] == '#' {
+	for rest, more := src, true; more; {
+		var raw string
+		raw, rest, more = pfNextLine(rest)
+		ind, skip := pfIndent(raw)
+		if skip {
 			continue
 		}
-		ind := len(raw) - len(strings.TrimLeft(raw, " "))
 		line := raw[ind:]
+		if blk >= 0 && ind > blk {
+			continue // the content of a block scalar is never structure
+		}
+		blk = -1
+		quote, block := pfLineFlags(line)
+		if line[0] == '\t' || (quote && pfOpenQuote(line)) {
+			unsup(pfScalarWhy(sec, cur, ind, jind == 0 || ind == jind, line))
+		}
+		if block {
+			if o, ok := pfBlockOwner(line, ind); ok {
+				blk = o
+			}
+		}
 		if ind == 0 {
 			sec, eind, ev, kind, mode, jind, cur, cind = "", 0, "", 0, "", 0, "", 0
 			switch {
@@ -196,19 +212,6 @@ func pfGlobRE(p string) *regexp.Regexp {
 	re = strings.ReplaceAll(re, "*", "[^/]*")
 	re = strings.ReplaceAll(re, "@@DS@@", ".*")
 	return regexp.MustCompile("^" + re + "$")
-}
-
-// lines is `<<<"$s"`: the lines of s.
-func lines(s string) []string { return strings.Split(s, "\n") }
-
-// pfAnyLine reports whether some line of files fully matches re.
-func pfAnyLine(re *regexp.Regexp, files string) bool {
-	for _, l := range lines(files) {
-		if re.MatchString(l) {
-			return true
-		}
-	}
-	return false
 }
 
 var yamlName = regexp.MustCompile(`\.ya?ml$`)
