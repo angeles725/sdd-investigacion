@@ -63,6 +63,10 @@ func TestReadLoopLinesDropTheUnterminatedLastLineAndNULs(t *testing.T) {
 	}{
 		{"", nil}, {"a", nil}, {"a\n", []string{"a"}}, {"a\nb", []string{"a"}}, {"\n", []string{""}},
 		{"a\n\nb\n", []string{"a", "", "b"}}, {"a\x00b\nc\nlast", []string{"ab", "c"}}, {"x\r\ny\n", []string{"x\r", "y"}},
+		// bash read drops every NUL wherever it sits, silently, also as the first byte of a line (bash 5.2.21:
+		// printf '\0abc\n\0\nx\0\n\0\0y\0z\nlast\0' through `while IFS= read -r line` runs the body for abc, "", x, yz).
+		{"\x00abc\n", []string{"abc"}}, {"\x00\n", []string{""}}, {"a\n\x00b\n", []string{"a", "b"}},
+		{"\x00abc\n\x00\nx\x00\n\x00\x00y\x00z\nlast\x00", []string{"abc", "", "x", "yz"}},
 	} {
 		if got := ReadLoopLines([]byte(c.in)); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("ReadLoopLines(%q) = %q, want %q", c.in, got, c.want)

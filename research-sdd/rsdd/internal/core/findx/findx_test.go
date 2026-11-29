@@ -187,3 +187,29 @@ func TestNameGlob(t *testing.T) {
 		t.Error("NameSuffix fold handling")
 	}
 }
+
+// `LC_ALL=C find -iname` folds exactly A-Z onto a-z, on the name and on the pattern: 'a' and 'A' both match the
+// files A and a, 'z' and 'Z' both match Z and z, 'ba' matches BA, 'xz' matches xZ. The bytes next to that range
+// are not letters and never fold: '`' does not match the file @ nor '@' the file `, '{' does not match [ nor
+// '\[' the file {, 'b`' does not match B@ and 'b{' does not match B[. (GNU find 4.9.0; -name 'a' matches a only.)
+func TestNameSuffixFoldsExactlyTheRangeAToZ(t *testing.T) {
+	for _, c := range []struct {
+		name, tail string
+		want       bool
+	}{
+		// The range ends, as the only letter: the first byte that needs folding.
+		{"A", "a", true}, {"Z", "z", true}, {"a", "A", true}, {"z", "Z", true},
+		// As a later letter, after a lower-case one and after another upper-case one.
+		{"xA", "xa", true}, {"xZ", "xz", true}, {"BA", "ba", true}, {"BZ", "bz", true},
+		// One byte below A and one above Z, alone and after a letter that does fold.
+		{"@", "`", false}, {"`", "@", false}, {"[", "{", false}, {"{", "[", false},
+		{"B@", "b`", false}, {"B[", "b{", false},
+	} {
+		if got := NameSuffix(c.name, c.tail, true); got != c.want {
+			t.Errorf("NameSuffix(%q, %q, fold) = %v, want %v", c.name, c.tail, got, c.want)
+		}
+	}
+	if NameSuffix("A", "a", false) || NameSuffix("z", "Z", false) {
+		t.Error("-name must not fold A or Z")
+	}
+}
