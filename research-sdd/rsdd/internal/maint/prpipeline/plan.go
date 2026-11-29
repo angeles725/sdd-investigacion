@@ -1,6 +1,10 @@
 package prpipeline
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+)
 
 // say is kit_say: `kit-pr-pipeline: MSG` on stdout.
 func (p *pipeline) say(format string, a ...any) {
@@ -15,6 +19,11 @@ func (p *pipeline) fail(code int, state, format string, a ...any) int {
 	}
 	p.say("%s: %s", state, fmt.Sprintf(format, a...))
 	return code
+}
+
+// usage is the typed usage failure (exit 2).
+func (p *pipeline) usage(format string, a ...any) int {
+	return p.fail(cli.ExitUsage, "usage", format, a...)
 }
 
 // printPlan is the --dry-run output: the six steps and the state dir; nothing is run.

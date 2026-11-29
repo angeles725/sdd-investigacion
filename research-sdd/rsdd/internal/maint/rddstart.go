@@ -20,7 +20,7 @@ import (
 // assess command, a STATUS whose argv[:3] is gentle-ai review status, `gentle-ai review start` with the
 // provider's tokens, and the provider's granted invocation, argv[:3] gentle-ai review start.
 //
-// Exit states: 0 started, 2 usage, 3 degraded, 10 rdd-not-due, 14 rdd-start-error, 15 consent-required.
+// Exit states: 0 started, 2 usage, 3 degraded, 10 rdd-not-due, 14 rdd-start-error, 15 consent-required, 16 rdd-too-large.
 // Each non-usage state prints a `kit-rdd-start: <state>` line on stdout, as the legacy tool did.
 func RddStart(args []string, s cli.Stdio) int { return rddStart(args, s, newOSTool(s)) }
 
@@ -193,15 +193,15 @@ func (st *starter) run() error {
 	return st.writeStarted(res, "granted START action="+pyStr(res.get("action")))
 }
 
-// writeStarted stores the START document. A START that did not start a review carries no continuation
-// (for example action=refused): that is an error, never "started".
+// writeStarted stores the START document. A START that did not start a review carries no continuation (a
+// failure envelope, action=refused): that is never "started", and refused names what the provider answered.
 func (st *starter) writeStarted(doc *obj, note string) error {
 	cont := doc.get("next_transition")
 	if !truthy(cont) {
 		cont = doc.get("status_continuation")
 	}
 	if _, ok := cont.(*obj); !ok {
-		return st.bad(fmt.Sprintf("START did not start a review (action=%s reason=%s)", pyStr(doc.get("action")), pyStr(doc.get("reason_code"))))
+		return st.refused(doc)
 	}
 	if err := fsx.WriteAtomic(st.outfile, []byte(pyDumps(doc))); err != nil {
 		return st.bad("malformed provider output or unusable path: OSError: " + err.Error())
