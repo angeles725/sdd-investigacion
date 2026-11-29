@@ -183,7 +183,8 @@ func stubbed(t *testing.T, c stubCase) observed {
 
 // TestDifferentialHookStates feeds the canned outputs to the frozen hook and to emitHook (the seam RunHook calls after
 // the check ran): the states the real check never produces, and the long ones. Where the frozen hook's could-not-run
-// context outgrows hookenv.FailureCap, the port caps it (kit issue #2631) and must keep the header and the last line.
+// context (kit issue #2631) or its compact drift context (kit issue #2773) outgrows hookenv.FailureCap, the port caps
+// it and must keep the header and the last line.
 func TestDifferentialHookStates(t *testing.T) {
 	t.Parallel()
 	for _, c := range stubCases() {
@@ -207,10 +208,11 @@ func TestDifferentialHookStates(t *testing.T) {
 }
 
 // keepsTheCause is whether the capped lines still show what the whole ones end with: the last line of the output, or
-// when the output is one line, the leading part of it.
+// when the output is one line, both ends of it around the cut (kit issue #2775: the typed state is printed last).
 func keepsTheCause(whole, capped []string) bool {
 	if len(whole) == 2 {
-		return strings.HasPrefix(whole[1], strings.TrimSuffix(capped[1], "…"))
+		lead, trail, cut := strings.Cut(capped[1], "…")
+		return cut && lead != "" && trail != "" && strings.HasPrefix(whole[1], lead) && strings.HasSuffix(whole[1], trail)
 	}
 	return capped[len(capped)-1] == whole[len(whole)-1]
 }
