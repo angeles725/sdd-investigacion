@@ -119,12 +119,7 @@ func (h *hookRunner) run(src, cmd, decl string) (line string, chars int, kind ho
 	if declOK {
 		eff = declN
 	}
-	if eff > h.toCap {
-		eff = h.toCap
-	}
-	if eff < 1 {
-		eff = 1
-	}
+	eff = max(min(eff, h.toCap), 1) // never above the instrument's cap, never below one second
 	outFile, err := os.CreateTemp(h.work, "out.")
 	if err != nil {
 		return degCaptureCreate, 0, kindDeg

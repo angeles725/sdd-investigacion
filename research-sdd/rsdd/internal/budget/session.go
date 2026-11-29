@@ -71,7 +71,7 @@ const (
 // RunSession is the `budget session` command.
 func RunSession(args []string, s cli.Stdio) int {
 	toolbelt := ""
-	if len(args) >= 2 && args[0] == "--toolbelt" {
+	if len(args) > 1 && args[0] == "--toolbelt" {
 		toolbelt, args = args[1], args[2:]
 	}
 	harness := "claude"
