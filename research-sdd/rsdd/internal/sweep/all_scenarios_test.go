@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The behaviour table of `sweep all`. Every row is one world (a toolbelt of stub scripts) and one run; the same
@@ -37,8 +39,7 @@ var allNames = []string{
 func (w *world) stub(name, body string) {
 	w.t.Helper()
 	p := w.kit + "/toolbelt/" + name
-	w.put(p, "#!/usr/bin/env bash\n"+body+"\n")
-	w.must(os.Chmod(p, 0o755))
+	execfile.Write(w.t, p, "#!/usr/bin/env bash\n"+body+"\n") // the script is exec'd by the sweep: no parallel fork may hold it open (ETXTBSY)
 }
 
 // stubs writes every canonical script: it prints "stub:<name>" and exits with rcs[name] (0 by default).

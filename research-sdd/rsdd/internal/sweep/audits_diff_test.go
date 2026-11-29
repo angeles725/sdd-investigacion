@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"testing"
 	"time"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The differential of `sweep audits`: the frozen sweep-audits.sh and sweep-audits-hook.sh (the bytes of the
@@ -29,7 +31,7 @@ func (w *world) stageAudits() {
 	for _, n := range []string{"sweep-audits.sh", "sweep-audits-hook.sh"} {
 		b, err := os.ReadFile(auditsLegacyDir + n)
 		w.must(err)
-		w.must(os.WriteFile(w.kit+"/toolbelt/"+n, b, 0o755))
+		w.must(execfile.WriteFile(w.kit+"/toolbelt/"+n, b, 0o755))
 	}
 	if _, err := os.Lstat(w.kit + "/toolbelt/lib"); err != nil {
 		w.must(os.Symlink(lib, w.kit+"/toolbelt/lib"))

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // TestReplayS5 replays the frozen oracle outputs (testdata/golden/s5.golden, generated from the frozen script by the
@@ -31,7 +33,7 @@ func TestReplayS5(t *testing.T) {
 			calls := &s5Calls{}
 			tb := t.TempDir()
 			if !sc.noCC {
-				must(t, os.WriteFile(filepath.Join(tb, "clean-check.sh"), []byte("#!/bin/sh\n"), 0o755))
+				must(t, execfile.WriteFile(filepath.Join(tb, "clean-check.sh"), []byte("#!/bin/sh\n"), 0o755))
 			}
 			e := s5Env{environ: sc.environ(root, t.TempDir(), "/nonexistent-bin"), toolbelt: tb}
 			outs := runGoS5(t, sc, root, e, s5Drive{replay: &s5Replay{root: root, calls: calls}})

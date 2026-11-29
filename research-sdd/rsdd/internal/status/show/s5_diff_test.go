@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The S5 differential: the frozen excerpts of research-sdd-status.sh (testdata/legacy, see SOURCE.txt) are put back
@@ -166,11 +168,11 @@ func s5Stage(t testing.TB) string {
 				fakes[filepath.Join(tb, "clean-check.sh")] = fakeCleanCheck
 			}
 			for p, body := range fakes {
-				must(t, os.WriteFile(p, []byte(body), 0o755))
+				must(t, execfile.WriteFile(p, []byte(body), 0o755))
 			}
 		}
 		for name, body := range map[string]string{"gh": fakeGH, "git": fakeGit} {
-			must(t, os.WriteFile(filepath.Join(bin, name), []byte(body), 0o755))
+			must(t, execfile.WriteFile(filepath.Join(bin, name), []byte(body), 0o755))
 		}
 	})
 	if s5Err != nil {

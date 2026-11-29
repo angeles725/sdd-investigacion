@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The differential of `sweep tools`: the frozen sweep-tools.sh and sweep-tools-hook.sh (the bytes of the
@@ -26,7 +28,7 @@ func (w *world) stageTools() {
 	for _, n := range []string{"sweep-tools.sh", "sweep-tools-hook.sh"} {
 		b, err := os.ReadFile(toolsLegacyDir + n)
 		w.must(err)
-		w.must(os.WriteFile(w.kit+"/toolbelt/"+n, b, 0o755))
+		w.must(execfile.WriteFile(w.kit+"/toolbelt/"+n, b, 0o755))
 	}
 	if _, err := os.Lstat(w.kit + "/toolbelt/lib"); err != nil {
 		w.must(os.Symlink(lib, w.kit+"/toolbelt/lib"))
