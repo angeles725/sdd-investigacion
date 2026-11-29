@@ -389,6 +389,30 @@ kh_init "$TMP"; kh_drop flock
 OUT="$(cd "$KH_WT" && PATH="$KH_BIN" bash "$MAINT/kit-gate.sh" --state-dir "$KH_CASE/st" --cmd true "$KH_WT" lbl 2>&1)"; RC=$?
 if [ "$RC" = 3 ] && [[ "$OUT" == *'degraded: missing runtime dependency: flock'* ]]; then ok "kit-gate without flock -> rc 3 degraded"; else no "kit-gate noflock rc=$RC out=[$OUT]"; fi
 
+# ---- kit-gate.sh: a wait for gate.lock names who holds it (kit issue #2869) ----
+# The holder is a real flock(1) on the lock held by a sleeping stub (recorded pid, killed by that pid), with an owner record
+# next to the lock; start 0 in the record means "no start time", so only liveness is checked.
+REALFLOCK="$(PATH=/usr/bin:/bin command -v flock || true)"
+if [ -z "$REALFLOCK" ]; then echo "  SKIP  kit-gate lock-holder cases: no flock(1) on the minimal PATH"
+else
+  kh_init "$TMP"; kh_rule flock '*' 0; kh_rule git '*rev-parse --short HEAD' 0 head.txt
+  mkdir -p "$KH_CASE/st"
+  ( exec 9>"$KH_CASE/st/gate.lock"; "$REALFLOCK" -x 9; exec sleep 60 ) &
+  HOLDER=$!
+  for _ in $(seq 1 100); do "$REALFLOCK" -n -x "$KH_CASE/st/gate.lock" true 2>/dev/null || break; sleep 0.05; done
+  printf '{"pid":%d,"start":0,"label":"holder","cmd":"stub run-all","since":%d}\n' "$HOLDER" "$(date +%s)" > "$KH_CASE/st/gate.lock.owner"
+  OUT="$(cd "$KH_WT" && PATH="$KH_BIN" bash "$MAINT/kit-gate.sh" --state-dir "$KH_CASE/st" --lock-timeout 1 --cmd 'echo GATE-RAN >> "$SHIM_STATE/calls.log"' "$KH_WT" lbl 2>&1)"; RC=$?
+  if [ "$RC" = 22 ] && [[ "$OUT" == *"kit-gate: waiting for $KH_CASE/st/gate.lock (waited 0s of 1s): held by pid $HOLDER, label holder, age "*", command: stub run-all"* ]] \
+     && [[ "$OUT" == *"kit-gate: gate-lock-timeout: could not take $KH_CASE/st/gate.lock within 1s: held by pid $HOLDER, label holder, age "* ]] && [ -z "$(kh_calls | grep '^GATE-RAN')" ]; then
+    ok "kit-gate: a wait for a held gate.lock names the holder (pid, label, age, command) and gate-lock-timeout (22) names it too; the gate does not run"
+  else no "kit-gate lock holder rc=$RC out=[$OUT]"; fi
+  kill "$HOLDER" 2>/dev/null; wait "$HOLDER" 2>/dev/null
+  OUT="$(cd "$KH_WT" && PATH="$KH_BIN" bash "$MAINT/kit-gate.sh" --state-dir "$KH_CASE/st" --cmd true "$KH_WT" lbl 2>&1)"; RC=$?
+  if [ "$RC" = 0 ] && [ ! -e "$KH_CASE/st/gate.lock.owner" ] && [[ "$OUT" != *waiting* ]]; then
+    ok "kit-gate: a free lock says nothing while waiting, takes it over a stale record, and removes the owner record on release"
+  else no "kit-gate stale record rc=$RC owner=[$(cat "$KH_CASE/st/gate.lock.owner" 2>/dev/null)] out=[$OUT]"; fi
+fi
+
 # ---- kit-wait-merge.sh on its own ----
 kh_init "$TMP"; ln -s "$FIX/shim.sh" "$KH_CASE/merge-gate.sh"
 kh_rule gh 'pr checks*' 8 pr-checks-pending.txt 2; kh_rule gh 'pr checks*' 0 pr-checks-pass.txt
