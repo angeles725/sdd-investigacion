@@ -2238,7 +2238,7 @@ prints `Executed 0 instead of expected N tests` and no `not ok` line: the lane l
 nothing. Probe `command -v parallel` before any `-j` and run serially when it is absent; count the `ok`
 lines against the plan (`1..N`) and treat any shortfall as a failed lane, not a pass. (Evidence:
 niagara-tools fold campaign 2026-10-02 — two writers ran ~900 tests serially after hitting it, bats
-1.14.) Hard caps (`-j 6`, one batch at a time, never against a live system) and `--keep-order`: `toolbelt/DYNAMIC-SETUP.md` §8.
+1.14.) Hard caps (`-j 6`, one batch at a time, never against a live system) and `--keep-order`: `docs/howto/DYNAMIC-SETUP.md` §8.
 
 **Envelope counters are proposed, never hand-recounted (§7b).** [`toolbelt/state-update.sh`](toolbelt/state-update.sh)
 `<target>` (kit issue #1284, contract `toolbelt/state-update.v1.md`) prints a unified diff bringing `covered_blocks`,
@@ -2282,7 +2282,7 @@ phase is DIFFERENT and must NOT run as a blind autonomous loop:
   onto a live system is `sha256`-compared with its source (not byte size alone: a corruption can keep the size) BEFORE any verdict about
   the system's response. Example: a corrupted `scp` left a 1291 B license where the source was 805 B, and the failure was misread as a
   regeneration fragility. A file-list verdict (`nre -licenses`) is necessary, not sufficient, and on a multi-install bench it is
-  unaudited unless `niagara.home` is printed beside the verdict (`toolbelt/NIAGARA-N4-FRAMEWORK.md` §7). (kit #1540, #2032;
+  unaudited unless `niagara.home` is printed beside the verdict (`docs/howto/NIAGARA-N4-FRAMEWORK.md` §7). (kit #1540, #2032;
   B1208 §1208.1-§1208.2)
 - **Mutating the cited subject invalidates prior citations — re-anchor to a preserved snapshot.**
   If a probe modifies the target (installs a package, writes a config, restarts a service), any
@@ -2363,7 +2363,7 @@ phase is DIFFERENT and must NOT run as a blind autonomous loop:
   incident to record, not evidence; the cutover retro that produced this rule had to prove afterwards that
   nothing had moved. Credential-store hardening on the target side (what an operator with local file access can
   recover from a Niagara host's own configuration, and how to reduce it) is in
-  `toolbelt/NIAGARA-N4-FRAMEWORK.md` §8.
+  `docs/howto/NIAGARA-N4-FRAMEWORK.md` §8.
   **Minimal-privilege principal — a surface-dependent capability, not a universal step.** When a live
   write is required, check first for existing low-privilege accounts before attempting to mint a
   minimal-privilege ephemeral principal. Minting is a SURFACE-DEPENDENT capability: cloud SaaS
@@ -2693,7 +2693,7 @@ phase is DIFFERENT and must NOT run as a blind autonomous loop:
   Windows→WSL (`wslpath -u`) or WSL→Windows (`wslpath -w`) converter.
 - **Environment setup** (e.g. WSL `networkingMode=mirrored` to reach a LAN device, run `wsl --shutdown`
   from **Windows** PowerShell — not inside WSL; for USB targets, hand off the device via `usbipd-win`
-  bind/attach/detach — see `DYNAMIC-SETUP.md §1b`) is a prerequisite; verify connectivity before probing.
+  bind/attach/detach — see `docs/howto/DYNAMIC-SETUP.md §1b`) is a prerequisite; verify connectivity before probing.
 
 ### 12b. Remote HTTP / cloud API targets (the frame that does NOT transfer from bench hardware)
 
@@ -4367,7 +4367,7 @@ to the corpus loses the toolchain half): ask "does this knowledge serve OTHER ta
   (new toolbelt file) or `absorb` (delta into an existing kit file) candidate, PLUS an Engram pointer so it
   is recall-findable immediately. The supervisor writes it to `toolbelt/` and registers it in
   `toolbelt/tool-registry.md` after the run — kit changes are never applied from inside a run
-  (§18 propose-never-apply). The browser-appliance and serial bring-up how-tos in `toolbelt/DYNAMIC-SETUP.md`
+  (§18 propose-never-apply). The browser-appliance and serial bring-up how-tos in `docs/howto/DYNAMIC-SETUP.md`
   are the kind of toolchain how-tos this routing eventually produces.
 
 **Quick-mode terminals and client knowledge.** A quick-mode answer (SKILL.md triage) that produced a real finding
@@ -4381,7 +4381,7 @@ subject, and a client fact in a block is both a confidentiality leak and a citat
 **Mandatory Engram mirror (the reason the mode exists).** Everything documented MUST be mirrored to Engram as
 topic pointers so it stays recall-findable — subject knowledge under `research/<target>/<topic>`, toolchain
 knowledge under a kit-level pointer. This is not optional bookkeeping: a real session re-discovered Ghidra
-setup from scratch even though `toolbelt/GHIDRA-MCP.md` already documented it, because Engram carried no
+setup from scratch even though `docs/howto/GHIDRA-MCP.md` already documented it, because Engram carried no
 pointer to it. The mirror is the safeguard against re-discovering what the kit already knows; a documented
 item with no Engram pointer is not done.
 
@@ -4552,7 +4552,7 @@ B63 §63.5 — following the drafter's leader line resolved 71 bodies and reprod
   context7 MCP instead of reading it. Prove an API is actually USED, not merely present (bundle-evidence rule).
 - Physical media / unmountable filesystem (SD card, eMMC, disk image the host cannot mount): `read-only
   mount → raw image → read-only structure parser → carve/strings triage`. When `wsl --mount` or the OS
-  refuses the medium, image it raw (`toolbelt/DYNAMIC-SETUP.md` §1c — the image is secret-bearing, scratchpad
+  refuses the medium, image it raw (`docs/howto/DYNAMIC-SETUP.md` §1c — the image is secret-bearing, scratchpad
   only) and read the filesystem with a READ-ONLY parser written as a §19 deliverable whose oracle is the
   filesystem's own self-describing structure (superblock magic, inode tables, directory entries that resolve),
   never a round-trip byte diff; the last rung is carving and strings over the image. Record the rung reached

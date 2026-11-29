@@ -212,7 +212,7 @@ Always read first, in this order:
       intent and is NOT an exhaustion signal. Declare the focus type as "EVIDENCE-grounded
       DESIGN/APPLIED" in the focus header so the distinction is visible at sweep time. (Small/
       incipient single-artifact targets: skip — the artifact is the angle.)
-  b3. Live Niagara install: run the bench baseline (the Bench baseline section of `toolbelt/NIAGARA-N4-FRAMEWORK.md`) before functional work, after the LIVE-SESSION ACCESS RECIPE capture.
+  b3. Live Niagara install: run the bench baseline (the Bench baseline section of `docs/howto/NIAGARA-N4-FRAMEWORK.md`) before functional work, after the LIVE-SESSION ACCESS RECIPE capture.
   c. SCAFFOLD (mechanical — replaces the old by-hand mkdir/copy/git-init steps):
      `$KIT/toolbelt/research-sdd-init.sh $TARGET [--corpus auto|nested|flat] [--prefix <slug>] --engram-project <TARGETS.md name>`. It resolves
      $CORPUS (METHODOLOGY §15) and creates INDEX.md · RESEARCH-STATE.md · sources/SOURCES.md ·
@@ -697,7 +697,7 @@ Always read first, in this order:
          or defer the seal (METHODOLOGY §8).
          (Harness-neutral tier contract and per-harness mapping: `toolbelt/model-tiers.v1.md`.)
          Independent per-item batch steps may use `parallel -j 6 --keep-order --halt now,fail=1` (hard cap `-j 6`, one batch
-         at a time, offline work only; serial rerun is the reference) — `toolbelt/DYNAMIC-SETUP.md` §8.
+         at a time, offline work only; serial rerun is the reference) — `docs/howto/DYNAMIC-SETUP.md` §8.
        - RESOURCE-BUDGETS — SITUATIONAL: read `$KIT/PROMPT-LOOP-APPENDIX.md#resource-budgets` in full
          before starting a heavy run or delegating one (CPU/RAM budget, queue, record the load).
        - LONG-BUILD-DELEGATION — SITUATIONAL: read `$KIT/PROMPT-LOOP-APPENDIX.md#long-build-delegation`
@@ -1366,4 +1366,4 @@ RETURN CONTRACT (per-iteration CHECKPOINT — NOT a terminal hand-off; keep loop
   `RESEARCH-STATE-<focus>.md` and a small focus index. State the active focus when you continue, and
   mirror to the TARGET's own engram `project`. Convention in METHODOLOGY §16.
 - **ghidra-mcp** (agent-directed decompilation) requires the Ghidra server alive at `:8089`
-  and restarting Claude Code; for batch/triage `decompile-native.sh` is enough (see `toolbelt/GHIDRA-MCP.md`).
+  and restarting Claude Code; for batch/triage `decompile-native.sh` is enough (see `docs/howto/GHIDRA-MCP.md`).

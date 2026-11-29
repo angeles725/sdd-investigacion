@@ -15,6 +15,12 @@
 # Typed exit states (the gate's own rc is NOT passed through: it could collide with 2 or 3; it is in the log as
 # `gate rc=N` and in the `kit-gate: gate rc=N` line):
 #   0   the gate passed
+#   0   impacted-none      (not in the bash tool; kit issue #2918) the gate command exited 3 and the LAST line it
+#                          wrote is `Impacted: NONE — <reason>; 0 suites ran: nothing passed and nothing failed`:
+#                          the answer of run-all.sh --impacted for a diff that reaches no toolbelt suite of its tier.
+#                          Counted as a pass and said so: `kit-gate: impacted-none: ...` on stdout and
+#                          `gate verdict=impacted-none ...` in the log. Any other exit 3, and that line beside any
+#                          other exit code, is gate-failed.
 #   2   usage              bad arguments, a missing worktree, or a --state-dir inside the worktree
 #   3   degraded           flock or git missing: `degraded: missing runtime dependency: ...`
 #   16  gate-failed        the gate command exited non-zero

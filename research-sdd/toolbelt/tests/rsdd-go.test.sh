@@ -47,7 +47,8 @@
 #                    (internal) fold the VERDICT lines of FILE into one: any FAIL -> FAIL, else any SKIP -> SKIP.
 #   --part-plan PART PROVE
 #                    (internal) print `test=<0|1> teeth=<0|1>` for RSDD_BRIDGE_PART=PART with PROVE=1 when --prove-teeth is
-#                    set; exit 2 and print nothing on an unknown PART or on PART=teeth without --prove-teeth.
+#                    set (PART=residue appends ` target=norace`: the make target of its Go test run); exit 2 and print
+#                    nothing on an unknown PART or on PART=teeth without --prove-teeth.
 #   --prove-teeth    one mutation control on a COPY of the module in $TMPDIR (never the live tree):
 #                    removing the panic boundary in internal/cli must turn the Go tests red, then gremlins runs.
 #                    Scope of the gremlins step:
@@ -73,7 +74,11 @@
 #                    workflow_dispatch, exactly as before); `test` runs only the whole-module `make test` and the
 #                    panic-boundary mutation control; `teeth` runs only the suite's own mutation controls and gremlins
 #                    (it needs --prove-teeth, else nothing would run) and never `make test`. Any other value is a typed
-#                    FAIL before anything runs. pull_request and push run `test` in its own job and `teeth` in the 3 shards.
+#                    FAIL before anything runs. `residue` (kit issue #2932) is the `test` part with `make norace` in place
+#                    of the whole-module `make test`: the packages `go test -race` cannot fully cover (Makefile
+#                    NORACE_PKGS), then the panic-boundary control. pull_request and push run `residue` in the
+#                    rsdd-go-test job (the whole module runs once per PR, under `make race` in the rsdd-go job) and
+#                    `teeth` in the 3 shards; the unpartitioned nightly run keeps the plain whole-module `make test`.
 #                    TEETH_WORKERS (default 4, Makefile) bounds gremlins' parallel mutant workers (its default is
 #                    one per CPU) and TEETH_TEST_CPU (default 1) the CPUs of each mutant's test run (as GOMAXPROCS,
 #                    never gremlins --test-cpu, whose "-cpu N" argument makes every mutant read KILLED); both pass
@@ -425,10 +430,13 @@ parse_shard() {
 
 # resolve_part PART PROVE -> sets RUN_TEST and RUN_TEETH (kit issue #2617). Returns 1 for an unknown PART, and for
 # PART=teeth without --prove-teeth (PROVE=0): that job would run neither half, and a job that ran nothing must fail.
+# TEST_TARGET is the make target of the Go test run: `test` (the whole module) except for PART=residue (kit issue #2932).
 resolve_part() {
+  TEST_TARGET="test"
   case "$1" in
     ""|all) RUN_TEST=1; RUN_TEETH=1 ;;
     test) RUN_TEST=1; RUN_TEETH=0 ;;
+    residue) RUN_TEST=1; RUN_TEETH=0; TEST_TARGET=norace ;;
     teeth) [ "$2" = 1 ] || return 1; RUN_TEST=0; RUN_TEETH=1 ;;
     *) return 1 ;;
   esac
@@ -485,8 +493,9 @@ if [ "${1:-}" = "--combine-verdicts" ]; then
 fi
 
 if [ "${1:-}" = "--part-plan" ]; then
-  resolve_part "${2:-}" "${3:-0}" || { echo "FATAL: --part-plan: bad RSDD_BRIDGE_PART [${2:-}] (all|test|teeth; teeth needs --prove-teeth)" >&2; exit 2; }
-  echo "test=$RUN_TEST teeth=$RUN_TEETH"; exit 0
+  resolve_part "${2:-}" "${3:-0}" || { echo "FATAL: --part-plan: bad RSDD_BRIDGE_PART [${2:-}] (all|test|residue|teeth; teeth needs --prove-teeth)" >&2; exit 2; }
+  tgt=""; [ "$TEST_TARGET" = test ] || tgt=" target=$TEST_TARGET"
+  echo "test=$RUN_TEST teeth=$RUN_TEETH$tgt"; exit 0
 fi
 
 if [ "${1:-}" = "--shard-select" ]; then
@@ -636,8 +645,12 @@ selftest_teeth() {
   if [ "$pp" = "test=1 teeth=1test=1 teeth=1test=1 teeth=0test=1 teeth=0test=0 teeth=1" ]; then
     ok "part select: unset/all run both halves, test runs only make test, teeth runs only the teeth (never make test)"
   else no "part select: wrong plans [$pp]"; fi
+  pp="$(bash "$0" --part-plan residue 0)|$(bash "$0" --part-plan residue 1)"
+  if [ "$pp" = "test=1 teeth=0 target=norace|test=1 teeth=0 target=norace" ]; then
+    ok "part select: residue runs make norace in place of the whole-module make test, and never the teeth"
+  else no "part select: wrong residue plans [$pp]"; fi
   pp=ok
-  for d in bogus Test TEETH 'test ' ' teeth' 1 test,teeth; do
+  for d in bogus Test TEETH 'test ' ' teeth' 1 test,teeth Residue norace; do
     g="$(bash "$0" --part-plan "$d" 1 2>/dev/null)"; crc=$?
     if [ "$crc" -ne 2 ] || [ -n "$g" ]; then pp="[$d] rc=$crc out=[$g]"; break; fi
   done
@@ -645,7 +658,7 @@ selftest_teeth() {
   if [ "$pp" = ok ] && [ "$crc" -eq 2 ]; then ok "part select: an unknown part, and teeth without --prove-teeth (a job that runs nothing), exit 2 with no plan"
   else no "part select: invalid part accepted: $pp / teeth-without-prove rc=$crc"; fi
   g="$(PATH="$dir/fakego:$PATH" RSDD_REQUIRE_GO='' RSDD_BRIDGE_PART=bogus RSDD_TEETH_SHARD='' RSDD_TEETH_BASE='' bash "$0" 2>&1)"; crc=$?
-  if [ "$crc" -eq 1 ] && grep -q 'FAIL  RSDD_BRIDGE_PART=bogus is not all|test|teeth' <<<"$g"; then
+  if [ "$crc" -eq 1 ] && grep -q 'FAIL  RSDD_BRIDGE_PART=bogus is not all|test|residue|teeth' <<<"$g"; then
     ok "part select: the suite fails on an invalid RSDD_BRIDGE_PART before running anything"; else no "part select: bad part not a FAIL (rc=$crc): $g"; fi
   g="$(PATH="$dir/fakego:$PATH" RSDD_REQUIRE_GO='' RSDD_BRIDGE_PART=teeth RSDD_TEETH_SHARD='' RSDD_TEETH_BASE='' bash "$0" 2>&1)"; crc=$?
   if [ "$crc" -eq 1 ] && grep -q 'FAIL  RSDD_BRIDGE_PART=teeth .*without --prove-teeth' <<<"$g"; then
@@ -772,7 +785,7 @@ fi
 prove=0; [ "${1:-}" = "--prove-teeth" ] && prove=1
 BRIDGE_PART="${RSDD_BRIDGE_PART:-}"
 if ! resolve_part "${RSDD_BRIDGE_PART:-}" "$prove"; then
-  no "RSDD_BRIDGE_PART=${RSDD_BRIDGE_PART:-} is not all|test|teeth, or is teeth without --prove-teeth (the job would run nothing)"
+  no "RSDD_BRIDGE_PART=${RSDD_BRIDGE_PART:-} is not all|test|residue|teeth, or is teeth without --prove-teeth (the job would run nothing)"
   echo "== $pass passed · $fail failed =="; exit 1
 fi
 # Resolved once: the self-tests below re-invoke this suite (without --prove-teeth), which must not inherit the part.
@@ -825,7 +838,8 @@ if [ "$SKIP_TEST" -eq 1 ]; then
   echo "go test: whole-module run skipped (RSDD_BRIDGE_PART=${BRIDGE_PART:-unset}, sharded=$SHARDED; it runs in the test part, or in shard 1 when unpartitioned)"
   : > "$out"; rc=0
 else
-  make -s -C "$MOD" test TESTFLAGS=-count=1 >"$out" 2>&1
+  [ "$TEST_TARGET" = test ] || echo "go test: RSDD_BRIDGE_PART=$BRIDGE_PART runs make $TEST_TARGET (the residue of the -race run), not the whole module"
+  make -s -C "$MOD" "$TEST_TARGET" TESTFLAGS=-count=1 >"$out" 2>&1
   rc=$?
 fi
 counts="$(count_go_output "$out")"
@@ -1193,7 +1207,7 @@ fi
 
 # The `test` part ends here: the suite's own mutation controls and gremlins belong to the teeth jobs (kit issue #2617).
 if [ "$RUN_TEETH" -eq 0 ]; then
-  echo "teeth: skipped (RSDD_BRIDGE_PART=test; the teeth shards run it)"
+  echo "teeth: skipped (RSDD_BRIDGE_PART=$BRIDGE_PART; the teeth shards run it)"
   echo "== $pass passed · $fail failed =="; [ "$fail" -eq 0 ]; exit $?
 fi
 
@@ -1224,6 +1238,26 @@ if MUTANT_SYNTAX=bash mutant_chain_or_count fail "part-test-runs-teeth mutation"
       "$MUTDIR/rsdd-go-part3.test.sh" --orig "$0" \
       --good-has 'test=1 teeth=0' --bad-has 'test=1 teeth=1' -- \
       bash @SUT@ --part-plan test 1; then
+    pass=$((pass+1))
+  else fail=$((fail+1)); fi
+fi
+# Teeth for the residue part (kit issue #2932). A residue part that plans the whole-module target brings back the second
+# whole-module run per PR; a default target of norace would shrink the unpartitioned nightly run to the residue.
+if MUTANT_SYNTAX=bash mutant_chain_or_count fail "part-residue-whole-module mutation" "$0" "$MUTDIR/rsdd-go-part4.test.sh" \
+    's/^    residue) RUN_TEST=1; RUN_TEETH=0; TEST_TARGET=norace ;;$/    residue) RUN_TEST=1; RUN_TEETH=0 ;;/'; then
+  if mutant_tooth "teeth: the residue part must run make norace, not the whole module" 0 0 \
+      "$MUTDIR/rsdd-go-part4.test.sh" --orig "$0" \
+      --good-has '^test=1 teeth=0 target=norace$' --bad-has '^test=1 teeth=0$' -- \
+      bash @SUT@ --part-plan residue 1; then
+    pass=$((pass+1))
+  else fail=$((fail+1)); fi
+fi
+if MUTANT_SYNTAX=bash mutant_chain_or_count fail "part-default-norace mutation" "$0" "$MUTDIR/rsdd-go-part5.test.sh" \
+    's/^  TEST_TARGET="test"$/  TEST_TARGET="norace"/'; then
+  if mutant_tooth "teeth: the unpartitioned run must keep the whole-module make test" 0 0 \
+      "$MUTDIR/rsdd-go-part5.test.sh" --orig "$0" \
+      --good-has '^test=1 teeth=1$' --bad-has '^test=1 teeth=1 target=norace$' -- \
+      bash @SUT@ --part-plan '' 1; then
     pass=$((pass+1))
   else fail=$((fail+1)); fi
 fi

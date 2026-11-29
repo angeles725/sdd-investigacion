@@ -68,7 +68,20 @@
 #                    empty or disagrees with its own count, a suite total that differs from this runner's
 #                    discovered count, or a suite this runner did not discover) is `Impacted: DEGRADED`, exit 2
 #                    BEFORE any suite runs: never a silent partial set. A selection that is empty inside the tier
-#                    is `Impacted: EMPTY`, exit 1. The aggregate prints `Impacted: K of T suites (base <ref>,
+#                    is `Impacted: EMPTY`, exit 1. ONE empty selection is a typed answer instead (kit issue #2918):
+#                    when suite-impact prints its `Reach: go-test-only` line (every changed path is a Go test-only
+#                    path of research-sdd/rsdd: not compiled into rsdd, read by no whole-tree suite) and no selected
+#                    suite is inside the tier, the run prints `Impacted: NONE — the diff reaches no suite of --tier
+#                    <t> ...; 0 suites ran: nothing passed and nothing failed` on stderr and exits 3 BEFORE any
+#                    suite runs. 3 is neither a pass nor a failure: every caller that reads only the exit code
+#                    keeps treating "nothing ran" as not green. The kit gate is the one caller that goes on (the
+#                    suites selected outside the tier, rsdd-go, run in their own CI job): `rsdd maint gate`, `rsdd
+#                    maint pr-pipeline --gate-cmd '... run-all.sh --impacted <ref> ...'` and the merge train count
+#                    exit 3 WITH this line as the last line of the gate command's output as a pass of the local
+#                    toolbelt gate and print `kit-gate: impacted-none: ...` (rsdd/internal/core/kitgate, which pins
+#                    the opening and closing words of the line and the exit code: change them together). No wrapper
+#                    is needed around the gate command; any other exit 3 still fails the gate. A report of 0 suites
+#                    WITHOUT that line stays `Impacted: DEGRADED`. The aggregate prints `Impacted: K of T suites (base <ref>,
 #                    merge-base <sha>)` (T = the tier selection; <sha> is the merge-base actually diffed, not the
 #                    ref's tip), ONE escalation line (`Impacted escalated: no` or `Impacted escalated: FULL —
 #                    <reason>`) and `Impacted skipped: S (selected K + skipped S = T ...)`. Not combinable with
@@ -149,6 +162,8 @@
 # Runner exit code:
 #   0 if no suite failed AND at least one suite passed (skipped ≠ passed) AND the
 #     research-sdd/install/tests corpus was actually found (see below).
+#   3 only with --impacted: `Impacted: NONE` (kit issue #2918), the diff reaches no suite of the tier and suite-impact
+#     said why; nothing ran, so it is neither a pass (0) nor a failure (1). See --impacted above.
 #   1 if any suite failed, all suites were skipped (no real coverage), a hermeticity
 #     violation was detected (caller-cwd top level, or any file under research-sdd/ — #1156), OR the install-tests corpus is ABSENT-INPUT (kit issue
 #     #1144: a moved/renamed research-sdd/install/tests must fail the gate loudly, not
@@ -663,19 +678,22 @@ if [[ -n "$IMPACTED_REF" ]]; then
   _imp_report="$(bash "$_imp_script" --base "$IMPACTED_REF" --worktree --format report --repo "$SCRIPT_DIR" 2>"$_imp_errf")"; _imp_rc=$?
   _imp_err1="$(head -n 1 "$_imp_errf" 2>/dev/null)"; rm -f "$_imp_errf"
   [[ "$_imp_rc" -eq 0 ]] || _imp_degraded "suite-impact.sh exited $_imp_rc${_imp_err1:+ ($_imp_err1)}"
-  _imp_n=""; _imp_m=""; _imp_verdict=""; _imp_in_sel=0; _imp_seen_sel=0; _imp_sel=()
+  _imp_n=""; _imp_m=""; _imp_verdict=""; _imp_reach=""; _imp_in_sel=0; _imp_seen_sel=0; _imp_sel=()
   while IFS= read -r _imp_l; do
     if (( _imp_in_sel )); then [[ -z "$_imp_l" ]] || _imp_sel+=("$_imp_l"); continue; fi
     if [[ "$_imp_l" =~ ^Impacted:\ ([0-9]+)\ of\ ([0-9]+)\ suites$ ]]; then _imp_n="${BASH_REMATCH[1]}"; _imp_m="${BASH_REMATCH[2]}"
     elif [[ "$_imp_l" == "Escalated: no" ]]; then _imp_verdict="no"
     elif [[ "$_imp_l" == "Escalated to FULL: "* ]]; then _imp_verdict="${_imp_l#Escalated to FULL: }"
+    elif [[ "$_imp_l" == "Reach: go-test-only"* ]]; then _imp_reach="${_imp_l#Reach: }"
     elif [[ "$_imp_l" == "Selected:" ]]; then _imp_in_sel=1; _imp_seen_sel=1
     fi
   done <<<"$_imp_report"
   [[ -n "$_imp_n" ]] || _imp_degraded "suite-impact.sh printed no 'Impacted: N of M suites' header"
   [[ -n "$_imp_verdict" ]] || _imp_degraded "suite-impact.sh printed no escalation verdict (neither 'Escalated: no' nor 'Escalated to FULL:')"
   (( _imp_seen_sel )) || _imp_degraded "suite-impact.sh printed no 'Selected:' list"
-  [[ "$_imp_n" -eq "${#_imp_sel[@]}" && "$_imp_n" -gt 0 ]] || _imp_degraded "suite-impact.sh header says $_imp_n suite(s) but its Selected list has ${#_imp_sel[@]}"
+  # Zero suites is an answer only with suite-impact's typed reason, and only when it did not escalate.
+  [[ "$_imp_verdict" == "no" ]] || _imp_reach=""
+  [[ "$_imp_n" -eq "${#_imp_sel[@]}" && ( "$_imp_n" -gt 0 || -n "$_imp_reach" ) ]] || _imp_degraded "suite-impact.sh header says $_imp_n suite(s) but its Selected list has ${#_imp_sel[@]}"
   # suite-impact's own suite count must equal what this runner discovered: a suite one side cannot see (for example a
   # .gitignored one) would otherwise be dropped from the selection without a word.
   [[ "$_imp_m" -eq "$discovered_suites" ]] || _imp_degraded "suite-impact.sh knows $_imp_m suite(s) but this runner discovered $discovered_suites (a git-ignored or unreadable suite?)"
@@ -704,6 +722,14 @@ if [[ -n "$IMPACTED_REF" ]]; then
       [[ -z "$LIST_SUITES" ]] || echo "Impacted outside tier: $IMPACTED_OUTSIDE" >&2
     fi
     if [[ ${#_imp_new[@]} -eq 0 ]]; then
+      if [[ -n "$_imp_reach" ]]; then
+        # SENTINEL-IMPACTED-NONE: a typed answer, not a pass of any suite and not a failure. Exit 3, so a caller that
+        # reads only the exit code never takes "nothing ran" for "everything passed"; EMPTY below stays exit 1.
+        # The kit gate (rsdd/internal/core/kitgate) reads this exact line, LAST, with this exit code: keep it the last
+        # thing printed, and change its opening words, its closing words or the code only together with the gate.
+        echo "Impacted: NONE — the diff reaches no suite of --tier $TIER (base $IMPACTED_REF, merge-base $IMPACTED_SHA): $_imp_reach; selected outside the tier: ${IMPACTED_OUTSIDE:-none}; 0 suites ran: nothing passed and nothing failed" >&2
+        exit 3
+      fi
       echo "Impacted: EMPTY — suite-impact selected ${#_imp_sel[@]} suite(s) but none is inside --tier $TIER (outside tier: ${IMPACTED_OUTSIDE:-none}); nothing ran, so this is not a pass" >&2
       exit 1
     fi

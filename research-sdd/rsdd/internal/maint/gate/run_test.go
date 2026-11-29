@@ -28,6 +28,29 @@ func TestFailingGateExits16WithSummaryAndLog(t *testing.T) {
 	}
 }
 
+// run-all's typed "the impacted selection reaches no toolbelt suite" (exit 3 and its line, kit issue #2918) is a pass;
+// any other exit 3 is a failed gate as before.
+func TestImpactedNoneExitsZeroAndSaysSo(t *testing.T) {
+	const reason = "the diff reaches no suite of --tier core (base origin/main, merge-base abc1234): go-test-only — every changed path (1) is a Go test-only path; selected outside the tier: none"
+	const line = "Impacted: NONE — " + reason + "; 0 suites ran: nothing passed and nothing failed"
+	w := kitworld.New(t)
+	headRule(w)
+	r := goRun(w, []string{"--state-dir", w.Dir + "/st", "--cmd", `echo "` + line + `" >&2; exit 3`, w.Wt, "lbl"})
+	say := "kit-gate: impacted-none: gate rc=3 is run-all's typed answer, counted as a pass of the local toolbelt gate (0 suites ran): " + reason + "\n"
+	if r.rc != 0 || r.err != "" || r.out != line+"\nkit-gate: gate rc=3 log="+w.Dir+"/st/gate-lbl.log\n"+say {
+		t.Fatalf("%+v", r)
+	}
+	b, _ := os.ReadFile(w.Dir + "/st/gate-lbl.log")
+	if !strings.HasSuffix(string(b), line+"\ngate rc=3\ngate verdict=impacted-none (rc 3 counted as a pass, 0 suites ran): "+reason+"\n") {
+		t.Errorf("log = %q", b)
+	}
+	w2 := kitworld.New(t)
+	headRule(w2)
+	if r := goRun(w2, []string{"--state-dir", w2.Dir + "/st", "--cmd", `echo "` + line + `"; echo "DEGRADED: later"; exit 3`, w2.Wt, "lbl"}); r.rc != 16 || strings.Contains(r.out, "impacted-none") {
+		t.Errorf("the line is not the last one: %+v", r)
+	}
+}
+
 func TestSerialAndDefaultGate(t *testing.T) {
 	w := kitworld.New(t)
 	headRule(w)
