@@ -5,16 +5,15 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // fakeGentle installs an executable gentle-ai script in a fresh directory and returns that directory.
 func fakeGentle(t *testing.T, script string) string {
 	t.Helper()
 	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "gentle-ai"), "#!/bin/sh\n"+script+"\n")
-	if err := os.Chmod(filepath.Join(dir, "gentle-ai"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	execfile.Write(t, filepath.Join(dir, "gentle-ai"), "#!/bin/sh\n"+script+"\n")
 	return dir
 }
 

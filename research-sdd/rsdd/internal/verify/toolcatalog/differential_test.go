@@ -12,10 +12,10 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/core/hookenv"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // Differential tests: the frozen legacy scripts (testdata/legacy, the bytes of the two scripts and lib/hook-emit.sh
@@ -79,14 +79,11 @@ func stage(t *testing.T, dir string) {
 	}
 }
 
-// writeExecutable writes an executable file that a script of the oracle runs directly. syscall.ForkLock is held
-// while the file is open for writing: a child forked by a parallel test in that window would inherit the descriptor
-// and the exec of the file would fail with "text file busy".
+// writeExecutable writes an executable file that a script of the oracle runs directly, under the fork lock (a
+// child forked by a parallel test while it is open for writing would make the exec fail with "text file busy").
 func writeExecutable(t *testing.T, path string, b []byte) {
 	t.Helper()
-	syscall.ForkLock.RLock()
-	defer syscall.ForkLock.RUnlock()
-	if err := os.WriteFile(path, b, 0o755); err != nil {
+	if err := execfile.WriteFile(path, b, 0o755); err != nil {
 		t.Fatal(err)
 	}
 }

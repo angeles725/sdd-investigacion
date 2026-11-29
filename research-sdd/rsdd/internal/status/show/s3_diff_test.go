@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The S3 differential: the frozen excerpts of research-sdd-status.sh (testdata/legacy, see SOURCE.txt) are put back
@@ -54,7 +56,7 @@ func s3Stage(t testing.TB) string {
 			return
 		}
 		s3Script = filepath.Join(tb, "research-sdd-status.sh")
-		if s3Err = os.WriteFile(s3Script, script, 0o755); s3Err != nil {
+		if s3Err = execfile.WriteFile(s3Script, script, 0o755); s3Err != nil {
 			return
 		}
 		lib, err := filepath.Abs(liveLib)

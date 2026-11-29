@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // Teeth. The bash suite tests/return-token-gate.test.sh builds one mutant per guard by editing the TEXT of the
@@ -84,7 +85,7 @@ func newRig(t *testing.T, corpus string) *rig {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(r.bin, "jq"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+	if err := execfile.WriteFile(filepath.Join(r.bin, "jq"), []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	r.env = map[string]string{"PATH": r.bin + ":/usr/bin:/bin", "LANG": "C.UTF-8"}
@@ -95,7 +96,7 @@ func newRig(t *testing.T, corpus string) *rig {
 // status installs the stub research-sdd-status.sh with the given body.
 func (r *rig) status(body string) {
 	r.t.Helper()
-	if err := os.WriteFile(filepath.Join(r.toolbel, "research-sdd-status.sh"), []byte("#!/usr/bin/env bash\n"+body+"\n"), 0o755); err != nil {
+	if err := execfile.WriteFile(filepath.Join(r.toolbel, "research-sdd-status.sh"), []byte("#!/usr/bin/env bash\n"+body+"\n"), 0o755); err != nil {
 		r.t.Fatal(err)
 	}
 }

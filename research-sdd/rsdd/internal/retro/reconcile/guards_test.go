@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The audit is read-only toward both tools it drives. gh is held to the call shape of the legacy script by the
@@ -36,7 +38,7 @@ func installGitLogger(t *testing.T, root string) {
 	}
 	mustMkdir(t, filepath.Join(root, "bin"))
 	script := "#!" + bash + "\nprintf '%s\\t' \"$@\" >> '" + root + "/git.log'\nprintf '\\n' >> '" + root + "/git.log'\nexec '" + real + "' \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(root, "bin", "git"), []byte(script), 0o755); err != nil {
+	if err := execfile.WriteFile(filepath.Join(root, "bin", "git"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 }

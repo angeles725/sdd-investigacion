@@ -1,11 +1,12 @@
 package reconcile
 
 import (
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // ghStubScript is the stub gh (and, below, sleep) the live cases put first on PATH. It logs every call to
@@ -106,7 +107,7 @@ func writeStubs(t *testing.T, root string, files map[string]string) {
 	mustMkdir(t, filepath.Join(root, "bin"))
 	mustMkdir(t, filepath.Join(root, "gh"))
 	for name, script := range map[string]string{"gh": ghStubScript, "sleep": sleepStubScript} {
-		if err := os.WriteFile(filepath.Join(root, "bin", name), []byte(rep.Replace(script)), 0o755); err != nil {
+		if err := execfile.WriteFile(filepath.Join(root, "bin", name), []byte(rep.Replace(script)), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}

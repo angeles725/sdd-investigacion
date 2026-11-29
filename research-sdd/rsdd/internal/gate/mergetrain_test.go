@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/gitfixture"
 	"os"
 	"os/exec"
@@ -62,7 +63,7 @@ func (c *mtCase) write(rel, body string) {
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		c.t.Fatal(err)
 	}
-	if err := os.WriteFile(p, []byte(body), 0o755); err != nil {
+	if err := execfile.WriteFile(p, []byte(body), 0o755); err != nil {
 		c.t.Fatal(err)
 	}
 }

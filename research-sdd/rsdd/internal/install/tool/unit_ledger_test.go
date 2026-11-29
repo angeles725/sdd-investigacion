@@ -4,6 +4,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The ledger is INSTALLED-TOOLS.md beside the script: one header on creation, one row per outcome, the Target column
@@ -86,7 +88,7 @@ func TestLedgerWithoutProgFollowsTheKit(t *testing.T) {
 	if err := os.MkdirAll(kit+"/toolbelt", 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(kit+"/toolbelt/install-tool.sh", []byte("#!/bin/sh\n"), 0o755); err != nil {
+	if err := execfile.WriteFile(kit+"/toolbelt/install-tool.sh", []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	s, _, errs := stdio(t, map[string]string{"RESEARCH_SDD_KIT": kit, "HOME": t.TempDir()}, "/w")

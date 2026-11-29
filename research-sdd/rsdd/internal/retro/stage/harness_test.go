@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/gitfixture"
 )
 
@@ -147,7 +148,7 @@ func (f *fx) write(rel, content string, mode os.FileMode) {
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		f.t.Fatal(err)
 	}
-	if err := os.WriteFile(p, []byte(content), mode); err != nil {
+	if err := execfile.WriteFile(p, []byte(content), mode); err != nil { // research-sdd/toolbelt scripts are exec'd: under the fork lock (ETXTBSY)
 		f.t.Fatal(err)
 	}
 }
