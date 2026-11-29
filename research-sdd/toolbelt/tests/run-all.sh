@@ -73,10 +73,14 @@
 #                    path of research-sdd/rsdd: not compiled into rsdd, read by no whole-tree suite) and no selected
 #                    suite is inside the tier, the run prints `Impacted: NONE — the diff reaches no suite of --tier
 #                    <t> ...; 0 suites ran: nothing passed and nothing failed` on stderr and exits 3 BEFORE any
-#                    suite runs. 3 is neither a pass nor a failure: a caller that may go on without the toolbelt
-#                    tier (the suites selected outside the tier, rsdd-go, run in their own CI job) says so itself,
-#                    `run-all.sh --impacted <ref> ...; rc=$?; [ "$rc" -eq 3 ] && rc=0; exit "$rc"`, and every caller
-#                    that reads only the exit code keeps treating "nothing ran" as not green. A report of 0 suites
+#                    suite runs. 3 is neither a pass nor a failure: every caller that reads only the exit code
+#                    keeps treating "nothing ran" as not green. The kit gate is the one caller that goes on (the
+#                    suites selected outside the tier, rsdd-go, run in their own CI job): `rsdd maint gate`, `rsdd
+#                    maint pr-pipeline --gate-cmd '... run-all.sh --impacted <ref> ...'` and the merge train count
+#                    exit 3 WITH this line as the last line of the gate command's output as a pass of the local
+#                    toolbelt gate and print `kit-gate: impacted-none: ...` (rsdd/internal/core/kitgate, which pins
+#                    the opening and closing words of the line and the exit code: change them together). No wrapper
+#                    is needed around the gate command; any other exit 3 still fails the gate. A report of 0 suites
 #                    WITHOUT that line stays `Impacted: DEGRADED`. The aggregate prints `Impacted: K of T suites (base <ref>,
 #                    merge-base <sha>)` (T = the tier selection; <sha> is the merge-base actually diffed, not the
 #                    ref's tip), ONE escalation line (`Impacted escalated: no` or `Impacted escalated: FULL —
@@ -721,6 +725,8 @@ if [[ -n "$IMPACTED_REF" ]]; then
       if [[ -n "$_imp_reach" ]]; then
         # SENTINEL-IMPACTED-NONE: a typed answer, not a pass of any suite and not a failure. Exit 3, so a caller that
         # reads only the exit code never takes "nothing ran" for "everything passed"; EMPTY below stays exit 1.
+        # The kit gate (rsdd/internal/core/kitgate) reads this exact line, LAST, with this exit code: keep it the last
+        # thing printed, and change its opening words, its closing words or the code only together with the gate.
         echo "Impacted: NONE — the diff reaches no suite of --tier $TIER (base $IMPACTED_REF, merge-base $IMPACTED_SHA): $_imp_reach; selected outside the tier: ${IMPACTED_OUTSIDE:-none}; 0 suites ran: nothing passed and nothing failed" >&2
         exit 3
       fi

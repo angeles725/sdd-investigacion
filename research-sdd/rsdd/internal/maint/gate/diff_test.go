@@ -19,7 +19,9 @@ import (
 //   - the `DEGRADED: ...` stderr line of an exit 3 (rsdd process contract);
 //   - the bash called the flock binary (`flock -w N 9` in the call log), Go locks in process: the line is dropped
 //     from the legacy log; a lock that cannot be taken is therefore tested in Go (TestLockTimeoutIsTypedNotAGateFailure);
-//   - git runs as `git -C <worktree> ...` instead of after a cd: the `-C <dir>` is dropped from the Go log.
+//   - git runs as `git -C <worktree> ...` instead of after a cd: the `-C <dir>` is dropped from the Go log;
+//   - the help names the `impacted-none` state, which the bash never had (TestImpactedNoneExitsZeroAndSaysSo): its
+//     lines are dropped from the Go help (helpLegacy).
 var (
 	degradedLine = regexp.MustCompile(`(?m)^DEGRADED: .*\n?`)
 	flockCall    = regexp.MustCompile(`(?m)^flock -w [0-9]+ 9\n?`)
@@ -53,6 +55,7 @@ func gateScenarios() []gateScenario {
 	return []gateScenario{
 		{"pass", plain("--state-dir", st, "--cmd", `echo "AGGREGATE RESULT: 3 passed"`, "@WT@", "lbl"), 0},
 		{"fail7", plain("--state-dir", st, "--cmd", `echo GATE-RAN >> "$SHIM_STATE/calls.log"; echo "AGGREGATE RESULT: 3 passed"; exit 7`, "@WT@", "lbl"), 16},
+		{"rc3", plain("--state-dir", st, "--cmd", `echo "degraded: a tool that exits 3"; exit 3`, "@WT@", "lbl"), 16}, // not run-all's Impacted: NONE
 		{"overflow", plain("--state-dir", st, "--cmd", `i=1; while [ $i -le 20 ]; do echo "passed $i"; echo "other $i"; i=$((i+1)); done`, "@WT@", "lbl"), 0},
 		{"keywords", plain("--state-dir", st, "--cmd", `echo "FAIL  a"; echo "x leftovers y"; echo "hermeticity"; echo "Suites"; echo "nothing"; echo "FAIL b"`, "@WT@", "lbl"), 0},
 		{"serial", plain("--state-dir", st, "--serial", "@WT@", "lbl"), 0},
@@ -157,7 +160,7 @@ func TestGateDifferential(t *testing.T) {
 				t.Fatalf("exit codes: legacy %d, go %d, scenario wants %d\nlegacy out=%q err=%q\ngo out=%q err=%q", legacy.RC, port.rc, sc.want, legacy.Out, legacy.Err, port.out, port.err)
 			}
 			for _, d := range [][3]string{
-				{"stdout", wb.Norm(legacy.Out), wg.Norm(port.out)},
+				{"stdout", wb.Norm(legacy.Out), wg.Norm(helpLegacy(port.out))},
 				{"stderr", wb.Norm(legacy.Err), wg.Norm(port.err)},
 				{"calls", wb.Norm(lcalls), wg.Norm(gcalls)},
 				{"state", snapshot(wb), snapshot(wg)},
@@ -171,4 +174,21 @@ func TestGateDifferential(t *testing.T) {
 			}
 		})
 	}
+}
+
+// helpLegacy drops the help lines the legacy script cannot have: the `impacted-none` state and its continuation lines.
+func helpLegacy(out string) string {
+	var keep []string
+	skip := false
+	for _, l := range strings.Split(out, "\n") {
+		switch {
+		case strings.HasPrefix(l, "#   0   impacted-none "):
+			skip = true
+		case skip && strings.HasPrefix(l, "#          "):
+		default:
+			skip = false
+			keep = append(keep, l)
+		}
+	}
+	return strings.Join(keep, "\n")
 }
