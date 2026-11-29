@@ -4,7 +4,11 @@
 # is absent, empty, byte-identical to the original (the mutation never applied), not valid bash,
 # or placed outside the temp root (it would land in the live tree — kit issue #1156).
 #
-# Usage: mutant.test.sh [--prove-teeth]   Exit: 0 all held · 1 regression · 2 setup.
+# Usage: mutant.test.sh [--prove-teeth]   Exit: 0 all held · 1 regression · 2 setup · 3 partial run.
+# MUTANT_T_SECTION (all | core | state | none; default all) is the teeth children's switch: a helper mutant must
+# turn ONE named case red, so its child run executes only the section that case lives in (state = block S, which
+# comes first and then ends the run; core = everything else). A run that is not `all` prints PARTIAL and exits 3
+# whatever passed, so the variable leaking into a gate can never read as a pass.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 LIB="${MUTANT_LIB:-$HERE/lib/mutant.sh}"
@@ -14,9 +18,17 @@ LIB="${MUTANT_LIB:-$HERE/lib/mutant.sh}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 # An exported debug flag must not leak into any case (T15 sets it explicitly where it is under test).
 unset MUTANT_TOOTH_DEBUG
+SECTION="${MUTANT_T_SECTION:-all}"
+case "$SECTION" in all | core | state | none) ;; *) echo "FATAL: MUTANT_T_SECTION must be all, core, state or none (got [$SECTION])" >&2; exit 2 ;; esac
+if [ "$SECTION" != all ] && [ "${1:-}" = "--prove-teeth" ]; then echo "FATAL: --prove-teeth needs the whole suite (MUTANT_T_SECTION=$SECTION)" >&2; exit 2; fi
 pass=0; fail=0
 ok(){ printf '  PASS  %s\n' "$1"; pass=$((pass+1)); }
 no(){ printf '  FAIL  %s\n' "$1"; fail=$((fail+1)); }
+finish(){   # the one summary line; a run that is not the whole suite exits 3 whatever passed
+  printf '== %d passed · %d failed ==\n' "$pass" "$fail"
+  if [ "$SECTION" != all ]; then echo "PARTIAL: only the '$SECTION' cases ran (MUTANT_T_SECTION is the teeth children's switch)" >&2; exit 3; fi
+  [ "$fail" -eq 0 ]; exit
+}
 
 # Originals live in $TMP/src and mutants in $TMP: with no git, "the tree ORIG lives in" is its own
 # physical dir, and an OUT beside the SUT is exactly what the helper refuses.
@@ -34,6 +46,207 @@ expect_rc(){
   if [ "$rc" -eq "$want" ] && [[ "$err" == *"$needle"* ]]; then ok "$label"
   else no "$label (rc=$rc want=$want; stderr=[$err])"; fi
 }
+
+# S — state: nothing the helper keeps between two calls may decide a verdict (kit issue #2938). The numbered
+# cases below run the helper mostly inside $(...), a new process per call; a real suite builds hundreds of mutants in ONE shell.
+# Every call below runs in this shell (insh), and each verdict must follow the CURRENT arguments, working
+# directory, environment and filesystem, whatever an earlier call saw.
+# insh <label> <want-rc> <exact-stderr> <cmd...> — no $(...) around cmd; stdout must be empty.
+insh(){
+  local _il="$1" _iw="$2" _ie="$3" _ir _ig; shift 3
+  "$@" >"$TMP/insh.out" 2>"$TMP/insh.err"; _ir=$?
+  _ig="$(<"$TMP/insh.err")"
+  if [ "$_ir" -eq "$_iw" ] && [ "$_ig" = "$_ie" ] && [ ! -s "$TMP/insh.out" ]; then ok "$_il"
+  else no "$_il (rc=$_ir want=$_iw; stderr=[$_ig] want=[$_ie]; stdout=[$(cat "$TMP/insh.out")])"; fi
+}
+m_live(){ printf "mutant: REFUSED — OUT '%s' is in the live tree (%s) — a mutant must be built in a temp copy, never beside the SUT" "$1" "$2"; }
+m_root(){ printf "mutant: REFUSED — OUT '%s' is not under the temp root '%s'" "$1" "$2"; }
+if [ "$SECTION" = core ] || [ "$SECTION" = none ]; then :   # ── state cases: not this run's section ──
+elif command -v git >/dev/null 2>&1; then
+  SUITE_CWD="$PWD"; SED='s/hello/x/'
+  mkdir -p "$TMP/nogit-bin"; printf '#!/bin/sh\nexit 127\n' > "$TMP/nogit-bin/git"; chmod +x "$TMP/nogit-bin/git"   # 8b builds the same
+  ST="$(cd "$TMP" && pwd -P)/state"; RA="$ST/repo a"; RB="$ST/repo-b"   # physical: the messages print physical roots
+  mkdir -p "$RA/sub" "$RB" "$ST/out dir" "$ST/real-out" "$ST/late/src" "$ST/late/other" "$ST/anc/sub"
+  git init -q "$RA" 2>/dev/null; git init -q "$RB" 2>/dev/null
+  for d in "$RA" "$RA/sub" "$RB" "$ST/late/src"; do printf '#!/usr/bin/env bash\necho hello\n' > "$d/sut.sh"; done
+  # Sa — two live trees, originals in A B B A (a space in a path): each OUT is judged against the tree ITS
+  #       original lives in, never against the tree of an earlier call.
+  insh "state: trees, original in A, OUT in A is refused" 8 "$(m_live "$RA/sub/m.sh" "$RA")" mutant_sed "$RA/sut.sh" "$RA/sub/m.sh" "$SED"
+  insh "state: trees, original in B, OUT in A is accepted" 0 "" mutant_sed "$RB/sut.sh" "$RA/sub/m.sh" "$SED"; rm -f "$RA/sub/m.sh"
+  insh "state: trees, original in B, OUT in B is refused" 8 "$(m_live "$RB/m.sh" "$RB")" mutant_sed "$RB/sut.sh" "$RB/m.sh" "$SED"
+  insh "state: trees, original in A, OUT in B is accepted" 0 "" mutant_sed "$RA/sut.sh" "$RB/m.sh" "$SED"; rm -f "$RB/m.sh"
+  #       Two trees with NO repository above them: the live tree is each original's own directory.
+  mkdir -p "$ST/plain1" "$ST/plain2"; cp "$RA/sut.sh" "$ST/plain1/sut.sh"; cp "$RA/sut.sh" "$ST/plain2/sut.sh"
+  insh "state: plain, OUT beside the original of the first plain tree is refused" 8 "$(m_live "$ST/plain1/m.sh" "$ST/plain1")" mutant_sed "$ST/plain1/sut.sh" "$ST/plain1/m.sh" "$SED"
+  insh "state: plain, original in the second plain tree, OUT in the first is accepted" 0 "" mutant_sed "$ST/plain2/sut.sh" "$ST/plain1/m.sh" "$SED"
+  # Sb — a suite that changes directory: a relative path means a different place after each cd.
+  cd "$ST/out dir" || exit 2
+  insh "state: cd, a relative OUT in a temp dir is accepted" 0 "" mutant_sed "$RA/sut.sh" m.sh "$SED"
+  cd "$RA/sub" || exit 2
+  insh "state: cd, the same relative OUT is refused once the cwd is in the live tree" 8 "$(m_live m.sh "$RA")" mutant_sed "$RA/sut.sh" m.sh "$SED"
+  insh "state: cd, a relative original with OUT one level up is refused" 8 "$(m_live ../m.sh "$RA")" mutant_sed sut.sh ../m.sh "$SED"
+  cd "$RB" || exit 2
+  insh "state: cd, the same relative original now names B's file, so OUT in A is accepted" 0 "" mutant_sed sut.sh "../repo a/sub/m.sh" "$SED"; rm -f "$RA/sub/m.sh"
+  insh "state: cd, a relative OUT beside B's original is refused" 8 "$(m_live ./m.sh "$RB")" mutant_sed sut.sh ./m.sh "$SED"
+  cd "$ST/out dir" || exit 2
+  insh "state: cd, back in the temp dir the relative OUT is accepted again" 0 "" mutant_sed "$RA/sut.sh" m.sh "$SED"
+  #       A relative directory is resolved by `cd` on EVERY call, CDPATH included, as it always was: with
+  #       CDPATH naming the repository, `cd sub` lands in its sub/, so the same relative OUT is refused.
+  mkdir -p sub
+  insh "state: cd, a relative OUT directory under the cwd is accepted" 0 "" mutant_sed "$RA/sut.sh" sub/m.sh "$SED"
+  CDPATH="$RA" insh "state: cd, the same relative OUT is resolved by cd again once CDPATH is set" 8 "$(m_live sub/m.sh "$RA")" mutant_sed "$RA/sut.sh" sub/m.sh "$SED"
+  cd "$SUITE_CWD" || exit 2
+  # Sc — a directory symlink retargeted, and a real directory (or its ancestor) replaced by a symlink,
+  #       between two calls with the SAME OUT string.
+  ln -s "$ST/real-out" "$ST/lnk"
+  insh "state: link, OUT through a directory link to a temp dir is accepted" 0 "" mutant_sed "$RA/sut.sh" "$ST/lnk/m.sh" "$SED"
+  rm "$ST/lnk"; ln -s "$RA/sub" "$ST/lnk"
+  insh "state: link, the same OUT is refused once the link leads into the live tree" 8 "$(m_live "$ST/lnk/m.sh" "$RA")" mutant_sed "$RA/sut.sh" "$ST/lnk/m.sh" "$SED"
+  rm "$ST/lnk"; ln -s "$ST/real-out" "$ST/lnk"
+  insh "state: link, accepted again once the link leads back to the temp dir" 0 "" mutant_sed "$RA/sut.sh" "$ST/lnk/m.sh" "$SED"
+  insh "state: replaced, OUT in a real temp dir is accepted" 0 "" mutant_sed "$RA/sut.sh" "$ST/anc/sub/m.sh" "$SED"
+  mv "$ST/anc" "$ST/anc.was"; ln -s "$RA" "$ST/anc"
+  insh "state: replaced, refused once an ANCESTOR of OUT is a link into the live tree" 8 "$(m_live "$ST/anc/sub/m.sh" "$RA")" mutant_sed "$RA/sut.sh" "$ST/anc/sub/m.sh" "$SED"
+  rm "$ST/anc"; mv "$ST/anc.was" "$ST/anc"; mv "$ST/anc/sub" "$ST/anc/sub.was"; ln -s "$RA/sub" "$ST/anc/sub"
+  insh "state: replaced, refused once the directory of OUT itself is a link into the live tree" 8 "$(m_live "$ST/anc/sub/m.sh" "$RA")" mutant_sed "$RA/sut.sh" "$ST/anc/sub/m.sh" "$SED"
+  rm "$ST/anc/sub"; mv "$ST/anc/sub.was" "$ST/anc/sub"
+  insh "state: replaced, accepted again once the directory is real" 0 "" mutant_sed "$RA/sut.sh" "$ST/anc/sub/m.sh" "$SED"
+  if [ ! -e "$RA/sub/m.sh" ]; then ok "state: link, no refused call wrote through a link into the live tree"
+  else no "state: link, a mutant was written into the live tree through a link"; fi
+  # Sd — the temp root given as a symlink (a symlinked TMPDIR), retargeted, and switched between calls.
+  ln -s "$ST/real-out" "$ST/root-link"
+  MUTANT_TMPROOT="$ST/root-link" insh "state: root, a symlinked temp root accepts OUT named by its real path" 0 "" mutant_sed "$RA/sut.sh" "$ST/real-out/m.sh" "$SED"
+  MUTANT_TMPROOT="$ST/root-link" insh "state: root, a symlinked temp root accepts OUT named through the link" 0 "" mutant_sed "$RA/sut.sh" "$ST/root-link/m.sh" "$SED"
+  MUTANT_TMPROOT='' TMPDIR="$ST/root-link" insh "state: root, a symlinked TMPDIR is the temp root when MUTANT_TMPROOT is empty" 0 "" mutant_sed "$RA/sut.sh" "$ST/real-out/m.sh" "$SED"
+  MUTANT_TMPROOT='' TMPDIR="$ST/out dir" insh "state: root, another TMPDIR refuses that OUT" 8 "$(m_root "$ST/real-out/m.sh" "$ST/out dir")" mutant_sed "$RA/sut.sh" "$ST/real-out/m.sh" "$SED"
+  rm "$ST/root-link"; ln -s "$ST/out dir" "$ST/root-link"
+  MUTANT_TMPROOT="$ST/root-link" insh "state: root, the same OUT is refused once the temp-root link is retargeted" 8 "$(m_root "$ST/real-out/m.sh" "$ST/root-link")" mutant_sed "$RA/sut.sh" "$ST/real-out/m.sh" "$SED"
+  MUTANT_TMPROOT="$ST/real-out" insh "state: root, accepted again under a temp root that holds it" 0 "" mutant_sed "$RA/sut.sh" "$ST/real-out/m.sh" "$SED"
+  # Se — a repository that appears above the original, and disappears, between two calls.
+  insh "state: late repo, with no repository OUT beside the original's directory is accepted" 0 "" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
+  git init -q "$ST/late" 2>/dev/null
+  insh "state: late repo, refused once a repository exists above the original" 8 "$(m_live "$ST/late/other/m.sh" "$ST/late")" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
+  rm -rf "$ST/late/.git"
+  insh "state: late repo, accepted again once the repository is gone" 0 "" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
+  #       The same `.git` name going from no repository to one: an empty directory that is then initialised,
+  #       and a file that names nothing and then names a repository. Last, a bare repository appearing in the
+  #       original's own directory hides the work tree above it again.
+  mkdir "$ST/late/.git"
+  insh "state: late repo, an empty .git directory is no repository" 0 "" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
+  git init -q "$ST/late" 2>/dev/null
+  insh "state: late repo, refused once that .git directory is initialised" 8 "$(m_live "$ST/late/other/m.sh" "$ST/late")" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
+  rm -rf "$ST/late/.git"; printf 'gitdir: %s\n' "$ST/no-such-gitdir" > "$ST/late/.git"
+  insh "state: late repo, a .git file naming no repository is none" 0 "" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
+  printf 'gitdir: %s\n' "$RB/.git" > "$ST/late/.git"
+  insh "state: late repo, refused once that .git file names a repository" 8 "$(m_live "$ST/late/other/m.sh" "$ST/late")" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
+  git init -q --bare "$ST/late/src" 2>/dev/null
+  insh "state: late repo, a bare repository in the original's directory hides the work tree above" 0 "" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
+  # Sf — the environment git reads changes between two calls: git stops working (the nogit-bin of 8b first
+  #       on PATH), and GIT_CEILING_DIRECTORIES hides the repository. The live tree is then the original's own dir.
+  insh "state: env, with git the parent of the original's directory is live tree" 8 "$(m_live "$RA/m.sh" "$RA")" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"
+  PATH="$TMP/nogit-bin:$PATH" insh "state: env, a failing git on PATH narrows the live tree to the original's directory" 0 "" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"; rm -f "$RA/m.sh"
+  insh "state: env, refused again once git works again" 8 "$(m_live "$RA/m.sh" "$RA")" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"
+  GIT_CEILING_DIRECTORIES="$RA" insh "state: env, GIT_CEILING_DIRECTORIES hiding the repository narrows the live tree" 0 "" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"; rm -f "$RA/m.sh"
+  insh "state: env, refused again once the ceiling is gone" 8 "$(m_live "$RA/m.sh" "$RA")" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"
+  GIT_CEILING_DIRECTORIES="$RA"   # a shell variable git does not see, then exported with the same value
+  insh "state: env, an unexported GIT_CEILING_DIRECTORIES changes nothing" 8 "$(m_live "$RA/m.sh" "$RA")" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"
+  export GIT_CEILING_DIRECTORIES
+  insh "state: env, exporting GIT_CEILING_DIRECTORIES with the same value narrows the live tree" 0 "" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"; rm -f "$RA/m.sh"
+  unset GIT_CEILING_DIRECTORIES
+  #       HOME / XDG_CONFIG_HOME: git reads safe.directory from the user's config, and git's own test switch
+  #       GIT_TEST_ASSUME_DIFFERENT_OWNER makes that setting decide whether the repository is used at all.
+  mkdir -p "$ST/h-none" "$ST/h-safe/git"; printf '[safe]\n\tdirectory = *\n' > "$ST/h-safe/.gitconfig"; cp "$ST/h-safe/.gitconfig" "$ST/h-safe/git/config"
+  own(){ GIT_TEST_ASSUME_DIFFERENT_OWNER=1 GIT_CONFIG_NOSYSTEM=1 HOME="$1" XDG_CONFIG_HOME="$2" "${@:3}"; }
+  if own "$ST/h-none" "$ST/h-none" git -C "$RA" rev-parse --show-toplevel >/dev/null 2>&1; then
+    ok "state: env, SKIP the HOME / XDG_CONFIG_HOME cases — this git ignores GIT_TEST_ASSUME_DIFFERENT_OWNER"
+  else
+    own "$ST/h-safe" "$ST/h-none" insh "state: env, a HOME whose config trusts the repository keeps it the live tree" 8 "$(m_live "$RA/m.sh" "$RA")" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"
+    own "$ST/h-none" "$ST/h-none" insh "state: env, another HOME that does not trust it narrows the live tree" 0 "" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"; rm -f "$RA/m.sh"
+    own "$ST/h-none" "$ST/h-safe" insh "state: env, an XDG_CONFIG_HOME whose config trusts it makes it the live tree again" 8 "$(m_live "$RA/m.sh" "$RA")" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"
+    own "$ST/h-none" "$ST/h-none" insh "state: env, another XDG_CONFIG_HOME that does not trust it narrows it again" 0 "" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"; rm -f "$RA/m.sh"
+  fi
+  # Sg — path forms: a doubled slash before the file name, and a missing directory named as dirname prints it.
+  insh "state: form, a doubled slash before the file name changes nothing" 0 "" mutant_sed "$RA//sut.sh" "$ST/out dir//m.sh" "$SED"
+  insh "state: form, OUT in a missing directory names that directory" 8 "mutant: REFUSED — OUT directory '$ST/nodir' does not exist" mutant_sed "$RA/sut.sh" "$ST/nodir//x.sh" "$SED"
+  insh "state: form, a trailing slash on OUT is a mutant that was not produced" 2 "mutant: REFUSED — mutant '$ST/out dir/m.sh/' was not produced" mutant_verify "$RA/sut.sh" "$ST/out dir/m.sh/"
+  cd "$ST/out dir" || exit 2   # mutant_verify never writes: a helper that loses the "/" must not create this file
+  MUTANT_TMPROOT="$ST" insh "state: form, OUT directly under / is outside the temp root" 8 "$(m_root /mutant-2938-never.sh "$ST")" mutant_verify "$RA/sut.sh" /mutant-2938-never.sh
+  cd "$SUITE_CWD" || exit 2
+  printf '*.mut-ok\n' > "$RB/.gitignore"
+  insh "state: form, a file NAME git ignores is exempt from the live-tree refusal" 0 "" mutant_sed "$RB/sut.sh" "$RB/x.mut-ok" "$SED"
+  insh "state: form, another name in that directory is still refused" 8 "$(m_live "$RB/x.sh" "$RB")" mutant_sed "$RB/sut.sh" "$RB/x.sh" "$SED"
+  # Sh — a refusal reported by mutant_chain / mutant_built is ONE FAIL line on stdout and nothing on stderr,
+  #       captured ($(...)) or not; a placement refusal never deletes the file it refused.
+  want="  FAIL  st: mutant refused by lib/mutant.sh (rc=8) :: $(m_live "$RA/sub/c.sh" "$RA")"
+  msg="$(mutant_chain st "$RA/sut.sh" "$RA/sub/c.sh" "$SED" 2>"$TMP/st.err")"; rc=$?
+  mutant_chain st "$RA/sut.sh" "$RA/sub/c.sh" "$SED" >"$TMP/st.out" 2>"$TMP/st2.err"; rc2=$?
+  if [ "$rc" -eq 8 ] && [ "$rc2" -eq 8 ] && [ "$msg" = "$want" ] && [ "$(cat "$TMP/st.out")" = "$want" ] && [ ! -s "$TMP/st.err" ] && [ ! -s "$TMP/st2.err" ]; then
+    ok "state: chain, a refused placement is one FAIL line on stdout and nothing on stderr"
+  else no "state: chain, a refused placement (rc=$rc/$rc2 msg=[$msg] out=[$(cat "$TMP/st.out")] err=[$(cat "$TMP/st.err" "$TMP/st2.err")])"; fi
+  printf '#!/usr/bin/env bash\necho changed\n' > "$RA/sub/c.sh"
+  mutant_built st "$RA/sut.sh" "$RA/sub/c.sh" >"$TMP/st.out" 2>"$TMP/st.err"; rc=$?
+  if [ "$rc" -eq 8 ] && [ "$(cat "$TMP/st.out")" = "$want" ] && [ ! -s "$TMP/st.err" ] && [ -f "$RA/sub/c.sh" ]; then
+    ok "state: built, a refused placement is one FAIL line on stdout, nothing on stderr, file kept"
+  else no "state: built, a refused placement (rc=$rc out=[$(cat "$TMP/st.out")] err=[$(cat "$TMP/st.err")])"; fi
+  rm -f "$RA/sub/c.sh"
+  # Si — the helper leaves the calling shell as it found it: cwd, OLDPWD, options, traps.
+  shell_state(){ printf '%s|%s|' "$PWD" "${OLDPWD-}"; set +o; shopt; trap -p; }
+  cd "$ST/out dir" || exit 2; cd "$ST/real-out" || exit 2
+  st_before="$(shell_state)"
+  mutant_sed "$RA/sut.sh" "$ST/real-out/s1.sh" "$SED" >/dev/null 2>&1; mutant_sed "$RA/sut.sh" "$RA/sub/s2.sh" "$SED" >/dev/null 2>&1
+  mutant_chain st "$RA/sut.sh" s3.sh "$SED" >/dev/null 2>&1; mutant_built st "$RA/sut.sh" "$ST/real-out/s1.sh" >/dev/null 2>&1
+  mutant_verify "$RB/sut.sh" "../out dir/m.sh" >/dev/null 2>&1
+  st_after="$(shell_state)"
+  cd "$SUITE_CWD" || exit 2
+  if [ "$st_before" = "$st_after" ]; then ok "state: shell, cwd, OLDPWD, options and traps are untouched by the helper"
+  else no "state: shell, the helper changed the calling shell (before=[$st_before] after=[$st_after])"; fi
+  # Sj — more original directories in one shell than the helper keeps (16): each keeps its own verdict. A
+  #       child shell under `set -u`, so a slip in the helper's bookkeeping is a failed case, not an abort.
+  # shellcheck disable=SC2016  # the child shell expands these, not this one
+  many="$(MUTANT_SYNTAX=none "$BASH" -c 'set -u; . "$1"; st="$2/many"; n=0; d=()
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do d+=("$st/s$i" "$st/o$i"); done; mkdir -p "${d[@]}"
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do
+      printf "hello\n" > "$st/s$i/sut"; printf "x\n" > "$st/s$i/m"; printf "x\n" > "$st/o$i/m"
+      mutant_verify "$st/s$i/sut" "$st/o$i/m" && n=$((n+1))
+    done
+    for i in 1 17 18; do
+      mutant_verify "$st/s$i/sut" "$st/s$i/m" 2>/dev/null; n="$n,$?"; mutant_verify "$st/s$i/sut" "$st/o$i/m"; n="$n,$?"
+    done; echo "$n"' _ "$LIB" "$ST" 2>&1)"
+  if [ "$many" = "18,8,0,8,0,8,0" ]; then ok "state: many, eighteen original directories in one shell keep their own verdicts"
+  else no "state: many, eighteen directories in one shell (got [$many])"; fi
+  # Sk — cost (the point of #2938), counted with a git wrapper first on PATH. One shell, three originals in
+  #       three directories (sed, chain, built), two mutants each, then four more verdicts on one of them: git is
+  #       asked ONCE per original directory, also through the $(...) inside mutant_chain / mutant_built, plus one
+  #       check-ignore for the OUT in the live tree = 4. Under MUTANT_NO_MEMO=1 every placement check asks: 16.
+  mkdir -p "$TMP/gitlog-bin"; printf '#!/bin/sh\necho x >> "$MUTANT_T_GITLOG"\nexec "%s" "$@"\n' "$(command -v git)" > "$TMP/gitlog-bin/git"; chmod +x "$TMP/gitlog-bin/git"
+  printf '#!/usr/bin/env bash\necho changed\n' > "$ST/real-out/built.sh"
+  # shellcheck disable=SC2016  # the child shell expands these, not this one
+  cost_run(){  # cost_run <MUTANT_NO_MEMO value> -> "<verdicts> <git invocations>"
+    : > "$TMP/gitlog"
+    MUTANT_T_GITLOG="$TMP/gitlog" MUTANT_NO_MEMO="$1" PATH="$TMP/gitlog-bin:$PATH" "$BASH" -c 'set -u; . "$1"; a="$2"; b="$3"; p="$4"; o="$5"; r=""
+      for i in 1 2; do
+        mutant_sed "$p/sut.sh" "$o/k$i.sh" s/hello/x/ 2>/dev/null; r="$r$?"
+        mutant_chain k "$a/sut.sh" "$o/k$i.sh" s/hello/x/ >/dev/null 2>&1; r="$r$?"
+        mutant_built k "$b/sut.sh" "$o/built.sh" >/dev/null 2>&1; r="$r$?"
+      done
+      mutant_sed "$a/sut.sh" "$a/sub/n.sh" s/hello/x/ 2>/dev/null; r="$r,$?"
+      MUTANT_TMPROOT="$a" mutant_sed "$a/sut.sh" "$o/n.sh" s/hello/x/ 2>/dev/null; r="$r,$?"
+      mutant_sed "$a/sut.sh" "$o/missing/n.sh" s/hello/x/ 2>/dev/null; r="$r,$?"
+      cd "$o" && mutant_sed "$a/sut.sh" n.sh s/hello/x/ 2>/dev/null; echo "$r,$?"' _ "$LIB" "$RA" "$RB" "$ST/plain1" "$ST/real-out" 2>&1 | tr '\n' ' '
+    wc -l < "$TMP/gitlog" | tr -d ' \n'
+  }
+  c_on="$(cost_run '')"; c_off="$(cost_run 1)"
+  if [ "$c_on" = "000000,8,8,8,0 4" ]; then ok "state: cost, one git lookup per original directory in one shell (sed, chain, built)"
+  else no "state: cost, git lookups with answers remembered (got [$c_on], want [000000,8,8,8,0 4])"; fi
+  if [ "$c_off" = "000000,8,8,8,0 16" ]; then ok "state: cost, MUTANT_NO_MEMO=1 asks git at every placement check and gives the same verdicts"
+  else no "state: cost, MUTANT_NO_MEMO=1 (got [$c_off], want [000000,8,8,8,0 16])"; fi
+  state_done=1
+else
+  ok "state: SKIP — no git on PATH (the cases build two git work trees)"; state_done=1
+fi
+# The block above is ONE compound command: a fatal expansion error inside it would drop the rest silently.
+if [ "$SECTION" != core ] && [ "$SECTION" != none ] && [ "${state_done:-}" != 1 ]; then no "state: the state cases stopped before their end"; fi
+[ "$SECTION" = all ] || [ "$SECTION" = core ] || finish   # a state-only (or empty) run ends here
 
 # 1 — happy path: applied mutation returns 0, differs from the original, original untouched.
 out="$TMP/m1.sh"
@@ -202,117 +415,6 @@ printf 'solo\n' > "$TMP/src/solo.sh"
 MUTANT_SYNTAX=none mutant_sed "$TMP/src/solo.sh" "$TMP/solo.out" 's/solo/duo/' 2>/dev/null; rc=$?
 if [ "$rc" -eq 0 ]; then ok "edge: single-line original mutates"
 else no "edge: single-line original refused (rc=$rc)"; fi
-
-# 11 — nothing the helper keeps between two calls may decide a verdict (kit issue #2938). Most cases above
-# run the helper inside $(...), a new process per call; a real suite builds hundreds of mutants in ONE shell.
-# Every call below runs in this shell (insh), and each verdict must follow the CURRENT arguments, working
-# directory, environment and filesystem, whatever an earlier call saw.
-# insh <label> <want-rc> <exact-stderr> <cmd...> — no $(...) around cmd; stdout must be empty.
-insh(){
-  local _il="$1" _iw="$2" _ie="$3" _ir _ig; shift 3
-  "$@" >"$TMP/insh.out" 2>"$TMP/insh.err"; _ir=$?
-  _ig="$(cat "$TMP/insh.err")"
-  if [ "$_ir" -eq "$_iw" ] && [ "$_ig" = "$_ie" ] && [ ! -s "$TMP/insh.out" ]; then ok "$_il"
-  else no "$_il (rc=$_ir want=$_iw; stderr=[$_ig] want=[$_ie]; stdout=[$(cat "$TMP/insh.out")])"; fi
-}
-m_live(){ printf "mutant: REFUSED — OUT '%s' is in the live tree (%s) — a mutant must be built in a temp copy, never beside the SUT" "$1" "$2"; }
-m_root(){ printf "mutant: REFUSED — OUT '%s' is not under the temp root '%s'" "$1" "$2"; }
-if command -v git >/dev/null 2>&1; then
-  SUITE_CWD="$PWD"; SED='s/hello/x/'
-  ST="$(cd "$TMP" && pwd -P)/state"; RA="$ST/repo a"; RB="$ST/repo-b"   # physical: the messages print physical roots
-  mkdir -p "$RA/sub" "$RB" "$ST/out dir" "$ST/real-out" "$ST/late/src" "$ST/late/other" "$ST/anc/sub"
-  git init -q "$RA" 2>/dev/null; git init -q "$RB" 2>/dev/null
-  for d in "$RA" "$RA/sub" "$RB" "$ST/late/src"; do printf '#!/usr/bin/env bash\necho hello\n' > "$d/sut.sh"; done
-  # 11a — two live trees, interleaved A B A B (a space in a path): each OUT is judged against the tree ITS
-  #       original lives in, never against the tree of an earlier call.
-  for r in 1 2; do
-    insh "state: round $r, original in A, OUT in A is refused" 8 "$(m_live "$RA/sub/m.sh" "$RA")" mutant_sed "$RA/sut.sh" "$RA/sub/m.sh" "$SED"
-    insh "state: round $r, original in B, OUT in A is accepted" 0 "" mutant_sed "$RB/sut.sh" "$RA/sub/m.sh" "$SED"; rm -f "$RA/sub/m.sh"
-    insh "state: round $r, original in B, OUT in B is refused" 8 "$(m_live "$RB/m.sh" "$RB")" mutant_sed "$RB/sut.sh" "$RB/m.sh" "$SED"
-    insh "state: round $r, original in A, OUT in B is accepted" 0 "" mutant_sed "$RA/sut.sh" "$RB/m.sh" "$SED"; rm -f "$RB/m.sh"
-  done
-  # 11b — a suite that changes directory: a relative path means a different place after each cd.
-  cd "$ST/out dir" || exit 2
-  insh "state: cd, a relative OUT in a temp dir is accepted" 0 "" mutant_sed "$RA/sut.sh" m.sh "$SED"
-  cd "$RA/sub" || exit 2
-  insh "state: cd, the same relative OUT is refused once the cwd is in the live tree" 8 "$(m_live m.sh "$RA")" mutant_sed "$RA/sut.sh" m.sh "$SED"
-  insh "state: cd, a relative original with OUT one level up is refused" 8 "$(m_live ../m.sh "$RA")" mutant_sed sut.sh ../m.sh "$SED"
-  cd "$RB" || exit 2
-  insh "state: cd, the same relative original now names B's file, so OUT in A is accepted" 0 "" mutant_sed sut.sh "../repo a/sub/m.sh" "$SED"; rm -f "$RA/sub/m.sh"
-  insh "state: cd, a relative OUT beside B's original is refused" 8 "$(m_live ./m.sh "$RB")" mutant_sed sut.sh ./m.sh "$SED"
-  cd "$ST/out dir" || exit 2
-  insh "state: cd, back in the temp dir the relative OUT is accepted again" 0 "" mutant_sed "$RA/sut.sh" m.sh "$SED"
-  cd "$SUITE_CWD" || exit 2
-  # 11c — a directory symlink retargeted, and a real directory (or its ancestor) replaced by a symlink,
-  #       between two calls with the SAME OUT string.
-  ln -s "$ST/real-out" "$ST/lnk"
-  insh "state: link, OUT through a directory link to a temp dir is accepted" 0 "" mutant_sed "$RA/sut.sh" "$ST/lnk/m.sh" "$SED"
-  rm "$ST/lnk"; ln -s "$RA/sub" "$ST/lnk"
-  insh "state: link, the same OUT is refused once the link leads into the live tree" 8 "$(m_live "$ST/lnk/m.sh" "$RA")" mutant_sed "$RA/sut.sh" "$ST/lnk/m.sh" "$SED"
-  rm "$ST/lnk"; ln -s "$ST/real-out" "$ST/lnk"
-  insh "state: link, accepted again once the link leads back to the temp dir" 0 "" mutant_sed "$RA/sut.sh" "$ST/lnk/m.sh" "$SED"
-  insh "state: replaced, OUT in a real temp dir is accepted" 0 "" mutant_sed "$RA/sut.sh" "$ST/anc/sub/m.sh" "$SED"
-  mv "$ST/anc" "$ST/anc.was"; ln -s "$RA" "$ST/anc"
-  insh "state: replaced, refused once an ANCESTOR of OUT is a link into the live tree" 8 "$(m_live "$ST/anc/sub/m.sh" "$RA")" mutant_sed "$RA/sut.sh" "$ST/anc/sub/m.sh" "$SED"
-  rm "$ST/anc"; mv "$ST/anc.was" "$ST/anc"; mv "$ST/anc/sub" "$ST/anc/sub.was"; ln -s "$RA/sub" "$ST/anc/sub"
-  insh "state: replaced, refused once the directory of OUT itself is a link into the live tree" 8 "$(m_live "$ST/anc/sub/m.sh" "$RA")" mutant_sed "$RA/sut.sh" "$ST/anc/sub/m.sh" "$SED"
-  rm "$ST/anc/sub"; mv "$ST/anc/sub.was" "$ST/anc/sub"
-  insh "state: replaced, accepted again once the directory is real" 0 "" mutant_sed "$RA/sut.sh" "$ST/anc/sub/m.sh" "$SED"
-  if [ ! -e "$RA/sub/m.sh" ]; then ok "state: link, no refused call wrote through a link into the live tree"
-  else no "state: link, a mutant was written into the live tree through a link"; fi
-  # 11d — the temp root given as a symlink (a symlinked TMPDIR), retargeted, and switched between calls.
-  ln -s "$ST/real-out" "$ST/root-link"
-  MUTANT_TMPROOT="$ST/root-link" insh "state: root, a symlinked temp root accepts OUT named by its real path" 0 "" mutant_sed "$RA/sut.sh" "$ST/real-out/m.sh" "$SED"
-  MUTANT_TMPROOT="$ST/root-link" insh "state: root, a symlinked temp root accepts OUT named through the link" 0 "" mutant_sed "$RA/sut.sh" "$ST/root-link/m.sh" "$SED"
-  MUTANT_TMPROOT='' TMPDIR="$ST/root-link" insh "state: root, a symlinked TMPDIR is the temp root when MUTANT_TMPROOT is empty" 0 "" mutant_sed "$RA/sut.sh" "$ST/real-out/m.sh" "$SED"
-  MUTANT_TMPROOT='' TMPDIR="$ST/out dir" insh "state: root, another TMPDIR refuses that OUT" 8 "$(m_root "$ST/real-out/m.sh" "$ST/out dir")" mutant_sed "$RA/sut.sh" "$ST/real-out/m.sh" "$SED"
-  rm "$ST/root-link"; ln -s "$ST/out dir" "$ST/root-link"
-  MUTANT_TMPROOT="$ST/root-link" insh "state: root, the same OUT is refused once the temp-root link is retargeted" 8 "$(m_root "$ST/real-out/m.sh" "$ST/root-link")" mutant_sed "$RA/sut.sh" "$ST/real-out/m.sh" "$SED"
-  MUTANT_TMPROOT="$ST/real-out" insh "state: root, accepted again under a temp root that holds it" 0 "" mutant_sed "$RA/sut.sh" "$ST/real-out/m.sh" "$SED"
-  # 11e — a repository that appears above the original, and disappears, between two calls.
-  insh "state: late repo, with no repository OUT beside the original's directory is accepted" 0 "" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
-  git init -q "$ST/late" 2>/dev/null
-  insh "state: late repo, refused once a repository exists above the original" 8 "$(m_live "$ST/late/other/m.sh" "$ST/late")" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
-  rm -rf "$ST/late/.git"
-  insh "state: late repo, accepted again once the repository is gone" 0 "" mutant_sed "$ST/late/src/sut.sh" "$ST/late/other/m.sh" "$SED"
-  # 11f — the environment git reads changes between two calls: git stops working (the nogit-bin of 8b first
-  #       on PATH), and GIT_CEILING_DIRECTORIES hides the repository. The live tree is then the original's own dir.
-  insh "state: env, with git the parent of the original's directory is live tree" 8 "$(m_live "$RA/m.sh" "$RA")" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"
-  PATH="$TMP/nogit-bin:$PATH" insh "state: env, a failing git on PATH narrows the live tree to the original's directory" 0 "" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"; rm -f "$RA/m.sh"
-  insh "state: env, refused again once git works again" 8 "$(m_live "$RA/m.sh" "$RA")" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"
-  GIT_CEILING_DIRECTORIES="$RA" insh "state: env, GIT_CEILING_DIRECTORIES hiding the repository narrows the live tree" 0 "" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"; rm -f "$RA/m.sh"
-  insh "state: env, refused again once the ceiling is gone" 8 "$(m_live "$RA/m.sh" "$RA")" mutant_sed "$RA/sub/sut.sh" "$RA/m.sh" "$SED"
-  # 11g — path forms: a doubled slash before the file name, and a missing directory named as dirname prints it.
-  insh "state: form, a doubled slash before the file name changes nothing" 0 "" mutant_sed "$RA//sut.sh" "$ST/out dir//m.sh" "$SED"
-  insh "state: form, OUT in a missing directory names that directory" 8 "mutant: REFUSED — OUT directory '$ST/nodir' does not exist" mutant_sed "$RA/sut.sh" "$ST/nodir//x.sh" "$SED"
-  # 11h — a refusal reported by mutant_chain / mutant_built is ONE FAIL line on stdout and nothing on stderr,
-  #       captured ($(...)) or not; a placement refusal never deletes the file it refused.
-  want="  FAIL  st: mutant refused by lib/mutant.sh (rc=8) :: $(m_live "$RA/sub/c.sh" "$RA")"
-  msg="$(mutant_chain st "$RA/sut.sh" "$RA/sub/c.sh" "$SED" 2>"$TMP/st.err")"; rc=$?
-  mutant_chain st "$RA/sut.sh" "$RA/sub/c.sh" "$SED" >"$TMP/st.out" 2>"$TMP/st2.err"; rc2=$?
-  if [ "$rc" -eq 8 ] && [ "$rc2" -eq 8 ] && [ "$msg" = "$want" ] && [ "$(cat "$TMP/st.out")" = "$want" ] && [ ! -s "$TMP/st.err" ] && [ ! -s "$TMP/st2.err" ]; then
-    ok "state: chain, a refused placement is one FAIL line on stdout and nothing on stderr"
-  else no "state: chain, a refused placement (rc=$rc/$rc2 msg=[$msg] out=[$(cat "$TMP/st.out")] err=[$(cat "$TMP/st.err" "$TMP/st2.err")])"; fi
-  printf '#!/usr/bin/env bash\necho changed\n' > "$RA/sub/c.sh"
-  mutant_built st "$RA/sut.sh" "$RA/sub/c.sh" >"$TMP/st.out" 2>"$TMP/st.err"; rc=$?
-  if [ "$rc" -eq 8 ] && [ "$(cat "$TMP/st.out")" = "$want" ] && [ ! -s "$TMP/st.err" ] && [ -f "$RA/sub/c.sh" ]; then
-    ok "state: built, a refused placement is one FAIL line on stdout, nothing on stderr, file kept"
-  else no "state: built, a refused placement (rc=$rc out=[$(cat "$TMP/st.out")] err=[$(cat "$TMP/st.err")])"; fi
-  rm -f "$RA/sub/c.sh"
-  # 11i — the helper leaves the calling shell as it found it: cwd, OLDPWD, options, traps.
-  shell_state(){ printf '%s|%s|' "$PWD" "${OLDPWD-}"; set +o; shopt; trap -p; }
-  cd "$ST/out dir" || exit 2; cd "$ST/real-out" || exit 2
-  st_before="$(shell_state)"
-  mutant_sed "$RA/sut.sh" "$ST/real-out/s1.sh" "$SED" >/dev/null 2>&1; mutant_sed "$RA/sut.sh" "$RA/sub/s2.sh" "$SED" >/dev/null 2>&1
-  mutant_chain st "$RA/sut.sh" s3.sh "$SED" >/dev/null 2>&1; mutant_built st "$RA/sut.sh" "$ST/real-out/s1.sh" >/dev/null 2>&1
-  mutant_verify "$RB/sut.sh" "../out dir/m.sh" >/dev/null 2>&1
-  st_after="$(shell_state)"
-  cd "$SUITE_CWD" || exit 2
-  if [ "$st_before" = "$st_after" ]; then ok "state: shell, cwd, OLDPWD, options and traps are untouched by the helper"
-  else no "state: shell, the helper changed the calling shell (before=[$st_before] after=[$st_after])"; fi
-else
-  ok "state: SKIP — no git on PATH (the cases build two git work trees)"
-fi
 
 # --- mutant_chain / mutant_tooth / mutant_built (kit issue #1299): the shared per-stage mutant builder,
 # the exact-verdict tooth runner and the external-mutant checker that replace the per-suite mk_sed /
@@ -823,16 +925,27 @@ resnt="$(bash -c '. "$1"; mutant_py_crash_strict --no-tb' _ "$LIB")"
 ntmiss=""; for c in ImportError ModuleNotFoundError SyntaxError IndentationError NameError AttributeError TypeError KeyError UnboundLocalError "name 'x' is not defined" "No module named 'x'" "cannot import name 'y'" "object has no attribute 'z'" "'NoneType' object is not callable" "takes 1 positional argument" "unexpected keyword argument 'k'" "invalid syntax" "referenced before assignment" "unsupported operand" "not supported between" "list index out of range" "missing 2 required"; do grep -qE "$resnt" <<<"$c" || ntmiss="$ntmiss [$c]"; done
 if [ -z "$ntmiss" ] && ! grep -qE "$resnt" <<<"Traceback (most recent call last):"; then ok "py crash_strict --no-tb: drops only the bare Traceback token, keeps every class and message form"; else no "py crash_strict --no-tb (miss:$ntmiss)"; fi
 
+# The section switch itself (whole-suite runs only): a partial run is never a pass, a bad value never a run.
+if [ "$SECTION" = all ]; then
+  sw_err="$(MUTANT_T_SECTION=none bash "$HERE/mutant.test.sh" 2>&1 >/dev/null)"; sw_rc=$?
+  MUTANT_T_SECTION=bogus bash "$HERE/mutant.test.sh" >/dev/null 2>&1; sw_rc2=$?
+  MUTANT_T_SECTION=state bash "$HERE/mutant.test.sh" --prove-teeth >/dev/null 2>&1; sw_rc3=$?
+  if [ "$sw_rc" -eq 3 ] && [[ "$sw_err" == *PARTIAL* ]] && [ "$sw_rc2" -eq 2 ] && [ "$sw_rc3" -eq 2 ]; then
+    ok "section switch: a partial run exits 3 and says PARTIAL; an unknown section or --prove-teeth with one exits 2"
+  else no "section switch (partial rc=$sw_rc err=[$sw_err]; unknown rc=$sw_rc2; with --prove-teeth rc=$sw_rc3)"; fi
+fi
+
 # --- teeth: mutate the HELPER (built with the helper) and require the specific case to go red ---
 if [ "${1:-}" = "--prove-teeth" ]; then
   SELFTEST="$HERE/mutant.test.sh"
   # teeth_case <name> <sed-script> <expected FAIL substring>
   teeth_case(){
-    local name="$1" script="$2" needle="$3" m="$TMP/helper-$1.sh" res
+    local name="$1" script="$2" needle="$3" m="$TMP/helper-$1.sh" res sec=core
     if ! mutant_sed "$LIB" "$m" "$script" 2>"$TMP/helper-$name.err"; then
       no "teeth $name: could not build a valid helper mutant ($(cat "$TMP/helper-$name.err"))"; return
     fi
-    res="$(MUTANT_LIB="$m" bash "$SELFTEST" 2>&1)"
+    case "$needle" in "state: "*) sec=state ;; esac   # the child runs only the section the named case lives in
+    res="$(MUTANT_T_SECTION="$sec" MUTANT_LIB="$m" bash "$SELFTEST" 2>&1)"
     if grep -qF "  FAIL  $needle" <<<"$res"; then
       ok "teeth $name: mutated helper turns the named case red"
     else no "teeth $name: mutated helper did NOT fail case [$needle] — check is THEATER"; fi
@@ -846,9 +959,9 @@ if [ "${1:-}" = "--prove-teeth" ]; then
     "syntax: mutant that is not valid bash is refused"
   teeth_case livetree '/SENTINEL-LIVE-TREE-CHECK/,+5s/_mutant_under "\$real_out" "\$live"/false/' \
     "placement: OUT at live-repo/LIVE.MUTANT.sh is refused"
-  teeth_case ignoreexempt '/SENTINEL-LIVE-TREE-CHECK/,+5s/&& ! _mutant_git "\$live" check-ignore -q -- "\$real_out\/\$(basename -- "\$out")" 2>\/dev\/null;/\&\& true;/' \
+  teeth_case ignoreexempt '/SENTINEL-LIVE-TREE-CHECK/,+5s/&& ! _mutant_git "\$live" check-ignore -q -- "\$real_out\/\$_MUTANT_R" 2>\/dev\/null;/\&\& true;/' \
     "placement: TMPDIR inside a repo — git-ignored OUT was refused"
-  teeth_case ignoreall '/SENTINEL-LIVE-TREE-CHECK/,+5s/&& ! _mutant_git "\$live" check-ignore -q -- "\$real_out\/\$(basename -- "\$out")" 2>\/dev\/null;/\&\& false;/' \
+  teeth_case ignoreall '/SENTINEL-LIVE-TREE-CHECK/,+5s/&& ! _mutant_git "\$live" check-ignore -q -- "\$real_out\/\$_MUTANT_R" 2>\/dev\/null;/\&\& false;/' \
     "placement: TMPDIR inside a repo — un-ignored OUT in the same repo is still refused"
   teeth_case gitenv 's/env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR git/git/' \
     "placement: inherited GIT_DIR/GIT_WORK_TREE are ignored"
@@ -856,6 +969,8 @@ if [ "${1:-}" = "--prove-teeth" ]; then
     "placement: OUT outside MUTANT_TMPROOT is refused"
   teeth_case symlink '/SENTINEL-SYMLINK-CHECK/,+3s/return 9/:/' \
     "placement: OUT that is a symlink to another file is refused"
+  teeth_case missingdir 's/_mutant_refuse "OUT directory .* does not exist"; return 8/:/' \
+    "placement: OUT in a missing directory"
   teeth_case sedorig '/SENTINEL-SED-ORIG-CHECK/,+3s/return 2/:/' \
     "absent original: refused (rc 2, says not a readable file)"
   teeth_case verifyorig '/SENTINEL-VERIFY-ORIG-CHECK/,+3s/return 2/:/' \
@@ -866,8 +981,68 @@ if [ "${1:-}" = "--prove-teeth" ]; then
     "sed failure: refused (rc 6, says sed failed)"
   teeth_case selfoverwrite '/SENTINEL-SELF-CHECK/,+3s/return 7/:/' \
     "self-overwrite: OUT equal to the original path is refused"
-  teeth_case sedrm '/SENTINEL-SED-FAIL-CHECK/,+3s/rm -f -- "\$out"; //' \
-    "sed failure (rc 6): the stale/partial mutant file is removed"
+  # answers remembered between calls (#2938): each mutant makes the helper trust something it must re-check,
+  # or stops it remembering at all
+  if command -v git >/dev/null 2>&1; then
+  teeth_case memolivekey 's/\[ "\${_MUTANT_LR_K\[i\]}" = "\$odir" \] || continue/:/' \
+    "state: plain, original in the second plain tree, OUT in the first is accepted"
+  teeth_case memolivesig '/SENTINEL-LIVE-ROOT-REUSE/,+1s/if \[ "\${_MUTANT_LR_S\[i\]}" = "\$sig" \]; then/if true; then/' \
+    "state: late repo, refused once a repository exists above the original"
+  teeth_case memosigdotgit '/SENTINEL-SIG-DOTGIT/,+1s/if \[ -e "\$g" \] || \[ -L "\$g" \]; then/if false; then/' \
+    "state: late repo, refused once a repository exists above the original"
+  teeth_case memosigdir '/SENTINEL-SIG-DOTGIT/,+4{/HEAD/d}' \
+    "state: late repo, refused once that .git directory is initialised"
+  teeth_case memosigfile '/SENTINEL-SIG-DOTGIT/,+3s/s="\${s}f=\$x"/s="${s}f"/' \
+    "state: late repo, refused once that .git file names a repository"
+  teeth_case memosigbare 's/then s="\$s\$a:bare;"; fi$/then :; fi/' \
+    "state: late repo, a bare repository in the original's directory hides the work tree above"
+  teeth_case memosigpath '/SENTINEL-SIG-ENV/,+1s/for n in PATH HOME/for n in HOME/' \
+    "state: env, a failing git on PATH narrows the live tree"
+  teeth_case memosiggit '/SENTINEL-SIG-ENV/,+1s/ "\${!GIT_@}"; do/; do/' \
+    "state: env, GIT_CEILING_DIRECTORIES hiding the repository narrows the live tree"
+  teeth_case memosigexport '/SENTINEL-SIG-ENV/,+2s/eval "x=\\\${\$n@a}"/x=""/' \
+    "state: env, exporting GIT_CEILING_DIRECTORIES with the same value narrows the live tree"
+  if own "$ST/h-none" "$ST/h-none" git -C "$RA" rev-parse --show-toplevel >/dev/null 2>&1; then
+    ok "teeth memosighome/memosigxdg: SKIP — this git ignores GIT_TEST_ASSUME_DIFFERENT_OWNER (same check as the cases)"
+  else
+    teeth_case memosighome '/SENTINEL-SIG-ENV/,+1s/for n in PATH HOME XDG/for n in PATH XDG/' \
+      "state: env, another HOME that does not trust it narrows the live tree"
+    teeth_case memosigxdg '/SENTINEL-SIG-ENV/,+1s/ XDG_CONFIG_HOME "/ "/' \
+      "state: env, an XDG_CONFIG_HOME whose config trusts it makes it the live tree again"
+  fi
+  teeth_case memophysef '/SENTINEL-PHYSDIR-REUSE/,+1s/if \[ "\$d" -ef "\$v" \] && /if /' \
+    "state: link, the same OUT is refused once the link leads into the live tree"
+  teeth_case memophyslink '/SENTINEL-PHYSDIR-REUSE/,+1s/ && _mutant_no_link "\$v"; then/; then/' \
+    "state: replaced, refused once the directory of OUT itself is a link into the live tree"
+  teeth_case memophyswalk '/^_mutant_no_link/,/^}/s/\[ ! -L "\$pre" \] || return 1/[ ! -L "$1" ] || return 1/' \
+    "state: replaced, refused once an ANCESTOR of OUT is a link into the live tree"
+  teeth_case memorelative '/SENTINEL-PHYSDIR-ABSOLUTE-ONLY/,+1s/ || \[ "\${d#\/}" = "\$d" \]; then/; then/' \
+    "state: cd, the same relative OUT is resolved by cd again once CDPATH is set"
+  teeth_case memoprimeloud '/SENTINEL-CHAIN-PRIME/,+1s/_mutant_prime "\$orig" "\$out"/_mutant_check_out "$orig" "$out"/' \
+    "state: chain, a refused placement"
+  teeth_case memoprimechain '/SENTINEL-CHAIN-PRIME/,+1s/_mutant_prime "\$orig" "\$out"/:/' \
+    "state: cost, git lookups with answers remembered"
+  teeth_case memoprimebuilt '/SENTINEL-BUILT-PRIME/,+1s/_mutant_prime "\$orig" "\$out"/:/' \
+    "state: cost, git lookups with answers remembered"
+  teeth_case memonever '/SENTINEL-LIVE-ROOT-REUSE/,+1s/if \[ "\${_MUTANT_LR_S\[i\]}" = "\$sig" \]; then/if false; then/' \
+    "state: cost, git lookups with answers remembered"
+  teeth_case memoknob '/SENTINEL-MEMO-OFF/,+1s/_MUTANT_MEMO=""/:/' \
+    "state: cost, MUTANT_NO_MEMO=1"
+  teeth_case memooffpath '/SENTINEL-PHYSDIR-ABSOLUTE-ONLY/,+2s/_MUTANT_R="\$(cd -P -- "\$d" 2>\/dev\/null && pwd -P)"; return$/_MUTANT_R="$d"; return 0/' \
+    "state: cost, MUTANT_NO_MEMO=1"
+  teeth_case memofull '/SENTINEL-LIVE-ROOT-FULL/,+1s/ _MUTANT_LR_V=("\$_MUTANT_R"); fi/ fi/' \
+    "state: many, eighteen directories in one shell"
+  teeth_case formdirname '/^_mutant_dirname_v/,/^}/{/^  case /{n;s/^  while .*$/  :/}}' \
+    "state: form, OUT in a missing directory names that directory"
+  teeth_case formtrailing '/^_mutant_dirname_v/,/^}/{/^  local p=/{n;s/^  while .*$/  :/}}' \
+    "state: form, a trailing slash on OUT is a mutant that was not produced"
+  teeth_case formroot 's/_MUTANT_R="\${p:-\/}"; _mutant_strip_nl_v/_MUTANT_R="$p"; _mutant_strip_nl_v/' \
+    "state: form, OUT directly under / is outside the temp root"
+  teeth_case formbasename '/^_mutant_basename_v/,/^}/s/p="\${p##\*\/}"/p=x/' \
+    "state: form, a file NAME git ignores is exempt from the live-tree refusal"
+  else
+    ok "teeth memo*/form*: SKIP — no git on PATH (same check as the state cases)"
+  fi
   if [ "$UNR_TESTABLE" -eq 1 ]; then
     teeth_case unreadable '/^mutant_sed/,/^}/s/ || \[ ! -r "\$orig" \]//' \
       "unreadable original: mutant_sed refuses"
@@ -1033,5 +1208,4 @@ if [ "${1:-}" = "--prove-teeth" ]; then
     "py tooth wrong label"
 fi
 
-printf '== %d passed · %d failed ==\n' "$pass" "$fail"
-[ "$fail" -eq 0 ]
+finish
