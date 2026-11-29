@@ -46,6 +46,7 @@ type deps struct {
 	sleep        func(time.Duration)
 	self         string
 	notify       func() (<-chan os.Signal, func()) // INT/TERM source for the gate step (nil: none)
+	walk         walkDeps                          // the per-commit walk's seams (zero: the real ones)
 }
 
 // New is the command: start and drive are the review steps of the maint domain.

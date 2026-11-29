@@ -7,6 +7,7 @@ const usageLine = "kit-pr-pipeline.sh [options] <worktree> <pr> <remote-branch>"
 // options is what the command line said.
 type options struct {
 	dryRun, serial, noGate bool
+	perCommit              bool   // --per-commit: review a range refused for its size one first-parent commit at a time
 	consent                string // "" or "granted"
 	gateCmd, sizeCheck     string
 	state, base, remote    string
@@ -51,6 +52,9 @@ loop:
 			rest = rest[1:]
 		case "--no-gate":
 			o.noGate = true
+			rest = rest[1:]
+		case "--per-commit":
+			o.perCommit = true
 			rest = rest[1:]
 		case "--gate-cmd":
 			o.gateCmd, err = value(a)

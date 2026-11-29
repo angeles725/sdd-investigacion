@@ -34,15 +34,19 @@ func (p *pipeline) rdd() (int, bool) {
 	what := "#" + o.pr
 	s := p.s
 	s.Cwd = p.wt
-	switch rc := p.start(append(p.startArgs(o.base), p.wt, doc), s); rc {
+	rc := p.start(append(p.startArgs(o.base), p.wt, doc), s)
+	switch rc {
 	case 0:
 		return p.drive(doc, log, what, s)
 	case rddNotDue:
 		p.say("rdd-not-due: #%s needs no native review; continuing", o.pr)
 		return 0, false
-	default:
-		return p.startFailed(rc, what, sizeWhole)
+	case rddTooLarge:
+		if p.o.perCommit {
+			return p.rddChain(s)
+		}
 	}
+	return p.startFailed(rc, what, sizeWhole)
 }
 
 // startArgs are the options of rdd-start for the candidate base..HEAD.
@@ -55,8 +59,7 @@ func (p *pipeline) startArgs(base string) []string {
 }
 
 // sizeWhole is the remedy of a whole range the provider refused for its size.
-const sizeWhole = "the native review refused the candidate for its size (kit-rdd-start.sh exited %d); " +
-	"deliver it as smaller slices, a retry of the same candidate cannot succeed"
+const sizeWhole = "the native review refused the candidate for its size (kit-rdd-start.sh exited %d); deliver it as smaller slices, a retry of the same candidate cannot succeed"
 
 // startFailed is the typed state of an rdd-start exit that started nothing and is not "not due". what names the
 // candidate (`#<pr>`, or the commit of a per-commit walk) and size is the line of a size refusal.

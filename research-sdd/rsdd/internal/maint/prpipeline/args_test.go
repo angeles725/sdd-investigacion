@@ -37,7 +37,9 @@ func TestParseUsageErrors(t *testing.T) {
 		{"help wins over a later error", []string{"-h", "--bogus"}, ""},
 		{"help after an error is never reached", []string{"--bogus", "-h"}, "unknown option --bogus"},
 		{"flag value may look like a flag", []string{"--remote", "--serial", "w", "7", "b"}, ""},
-		{"every option", []string{"--dry-run", "--consent", "granted", "--serial", "--no-gate", "--size-check", "s", "--state-dir", "d", "--base-ref", "B", "--remote", "R", "w", "7", "b"}, ""},
+		{"every option", []string{"--dry-run", "--consent", "granted", "--serial", "--no-gate", "--per-commit", "--size-check", "s", "--state-dir", "d", "--base-ref", "B", "--remote", "R", "w", "7", "b"}, ""},
+		{"--per-commit alone is not a command line", []string{"--per-commit"}, usageLine},
+		{"--per-commit after the positionals", []string{"w", "7", "b", "--per-commit"}, usageLine},
 	} {
 		_, err := parse(c.args)
 		got := ""
@@ -64,5 +66,18 @@ func TestParseValues(t *testing.T) {
 	}
 	if o, err = parse([]string{"--help"}); err != nil || !o.help {
 		t.Errorf("--help: %+v %v", o, err)
+	}
+}
+
+func TestParsePerCommit(t *testing.T) {
+	o, err := parse([]string{"--per-commit", "W", "7", "b"})
+	if err != nil || !o.perCommit {
+		t.Fatalf("--per-commit: %+v %v", o, err)
+	}
+	if o, err = parse([]string{"--serial", "--per-commit", "--consent", "granted", "W", "7", "b"}); err != nil || !o.perCommit || !o.serial || o.consent != "granted" {
+		t.Errorf("with other options: %+v %v", o, err)
+	}
+	if o, _ = parse([]string{"W", "7", "b"}); o.perCommit {
+		t.Errorf("per-commit is opt-in, never the default: %+v", o)
 	}
 }

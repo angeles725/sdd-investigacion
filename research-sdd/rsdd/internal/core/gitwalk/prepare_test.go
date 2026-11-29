@@ -117,3 +117,19 @@ func TestPrepareLockRefusals(t *testing.T) {
 		}
 	}
 }
+
+// The bound is inclusive: 60 commits are walked, 61 are not.
+func TestPrepareBoundIsInclusive(t *testing.T) {
+	r := newRepo(t, 3)
+	list := func(n int) Result {
+		return Result{Out: strings.Repeat(strings.Repeat("a", 40)+"\t"+strings.Repeat("b", 40)+"\ts\n", n)}
+	}
+	c := &counting{fail: map[string]Result{"log --first-parent": list(MaxChain)}}
+	if ch, ref := Prepare(c.git, &fakeEnv{}, opts(), r.wt, r.mb, r.tip()); ref != nil || len(ch.Steps) != MaxChain {
+		t.Fatalf("%d commits: %+v", MaxChain, ref)
+	}
+	c = &counting{fail: map[string]Result{"log --first-parent": list(MaxChain + 1)}}
+	if _, ref := Prepare(c.git, &fakeEnv{}, opts(), r.wt, r.mb, r.tip()); ref == nil || ref.Kind != Guard {
+		t.Fatalf("%d commits: %+v", MaxChain+1, ref)
+	}
+}

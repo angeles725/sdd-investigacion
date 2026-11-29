@@ -14,6 +14,7 @@
 #                       (the maintainer's gate of record, with -j attribution). Use --serial when a -j result is in
 #                       doubt (timing-only failure, unattributed leak) or the machine is loaded. Not with --gate-cmd.
 #   --no-gate           skip the full gate (a hook point: an impacted-suite gate, #2201, runs it instead)
+#   --per-commit        when the range is refused for its size (rdd-too-large), review each first-parent commit against its first parent instead, HEAD of the linked worktree at that commit (opt-in; at most 60; HEAD is restored before the gate; otherwise rdd-chain-not-walkable, exit 27)
 #   --gate-cmd CMD      run CMD (bash -c, inside the worktree) as the gate instead of the full
 #                       `run-all.sh -j 4 --prove-teeth` (hook point for #2201 / the merge train #2213)
 #   --size-check CMD    run CMD (bash -c, inside the worktree; env KIT_PR, KIT_WORKTREE) before RDD; a non-zero
@@ -40,6 +41,7 @@
 #                            (correction_required, lens_context_budget_exceeded, ...); no automatic recovery
 #   rdd-start-error     14   the review could not be started
 #   rdd-too-large       26   the native review refused the candidate for its size (kit-rdd-start.sh exited 16); deliver it as smaller slices
+#   rdd-chain-not-walkable 27 --per-commit could not walk the commits: the main worktree, staged changes, more than 60 commits, another walk holds <git-dir>/rsdd-merge-walk.lock, HEAD moved, or HEAD could not be restored (the line says how to by hand); nothing moved unless it says head-restore-failed
 #   consent-required    15   the consent envelope was printed; re-run with --consent granted
 #   gate-failed         16   the gate exited non-zero; CI and merge were not attempted
 #   interrupted         16   INT or TERM stopped the gate (its process group was signalled and gate.lock released); CI and merge were not attempted

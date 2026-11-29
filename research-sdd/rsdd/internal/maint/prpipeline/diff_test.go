@@ -205,12 +205,13 @@ func TestPipelineDifferential(t *testing.T) {
 	}
 }
 
-// helpLegacy drops the help lines the legacy script cannot have: the `interrupted` and `rdd-too-large` states are new
-// in the port.
+// helpLegacy drops the help lines the legacy script cannot have: the `interrupted` and `rdd-too-large` states and the
+// `--per-commit` option with its `rdd-chain-not-walkable` state are new in the port.
 func helpLegacy(out string) string {
 	var keep []string
 	for _, l := range strings.Split(out, "\n") {
-		if !strings.HasPrefix(l, "#   interrupted ") && !strings.HasPrefix(l, "#   rdd-too-large ") {
+		if !strings.HasPrefix(l, "#   interrupted ") && !strings.HasPrefix(l, "#   rdd-too-large ") &&
+			!strings.HasPrefix(l, "#   --per-commit ") && !strings.HasPrefix(l, "#   rdd-chain-not-walkable ") {
 			keep = append(keep, l)
 		}
 	}
