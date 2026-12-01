@@ -35,6 +35,9 @@ mkbin() {
   esac
   case "$mode" in *-setsid*) ln -sf "$(type -P setsid)" "$b/setsid" ;; esac
   case "$mode" in *-ps*) ln -sf "$(type -P ps)" "$b/ps" ;; esac
+  # -sleepmark: `sleep` writes its own pid to $SLEEP_MARK_FILE when called with the argument $SLEEP_MARK_N (then execs the real
+  # sleep under the same pid and argv0): the watchdog's `sleep N` announces that it is ARMED and gives the case its pid (kit issue #2950).
+  case "$mode" in *-sleepmark*) rm -f "$b/sleep"; printf '#!%s\n[ "${SLEEP_MARK_N:-}" = "$1" ] && echo $$ > "$SLEEP_MARK_FILE"\nexec -a sleep "%s" "$@"\n' "$BASH_BIN" "$(type -P sleep)" > "$b/sleep"; chmod +x "$b/sleep" ;; esac
   case "$mode" in *-fakeps*) printf '#!%s\necho 1\n' "$BASH_BIN" > "$b/ps"; chmod +x "$b/ps" ;; esac
   case "$mode" in *-gatesetsid*) rm -f "$b/setsid"; printf '#!%s\necho $$ > "$SETSID_PID"\ni=0; while [ ! -e "$SETSID_GATE" ] && [ $i -lt 200 ]; do sleep 0.05; i=$((i+1)); done\nexec "%s" "$@"\n' "$BASH_BIN" "$(type -P setsid)" > "$b/setsid"; chmod +x "$b/setsid" ;; esac
   case "$mode" in *-gateps*) printf '#!%s\ni=0; while [ ! -e "$PS_GATE" ] && [ $i -lt 200 ]; do sleep 0.05; i=$((i+1)); done\nexec "%s" "$@"\n' "$BASH_BIN" "$(type -P ps)" > "$b/ps"; chmod +x "$b/ps" ;; esac
@@ -73,7 +76,7 @@ HAVE_PS=0; [ -n "$(type -P ps)" ] && HAVE_PS=1
 mkbins() {
   B_TO="$(mkbin b-to timeout)"; B_GT="$(mkbin b-gt gtimeout)"; B_NONE="$(mkbin b-none none)"; B_NOGH="$(mkbin b-nogh none-nogh)"
   if [ "$HAVE_SETSID" = 1 ] && [ "$HAVE_PS" = 1 ]; then
-    B_WDG="$(mkbin b-wdg none-setsid-ps)"; B_GATEPS="$(mkbin b-gateps none-setsid-gateps)"
+    B_WDG="$(mkbin b-wdg none-setsid-ps)"; B_WDGM="$(mkbin b-wdgm none-setsid-ps-sleepmark)"; B_GATEPS="$(mkbin b-gateps none-setsid-gateps)"
     B_GATESETSID="$(mkbin b-gatesetsid none-gatesetsid-ps)"; B_GATEBADPS="$(mkbin b-gatebadps none-setsid-gatebadps)"
   fi
   if [ "$HAVE_SETSID" = 1 ]; then B_NOPS="$(mkbin b-nops none-setsid)"; B_FAKEPS="$(mkbin b-fakeps none-setsid-fakeps)"; B_SLOWPS="$(mkbin b-slowps none-setsid-slowps)"; fi
@@ -199,12 +202,19 @@ c_run_bad "$LIB" && ok "18 gh_bounded_run: garbage RSDD_GH_TIMEOUT -> default 20
 # --- kit issue #1854: the watchdog kills the whole PROCESS GROUP, so a grandchild cannot outlive the bound ----------
 # The stub gh spawns a long-lived `sleep` grandchild (pid recorded) and waits on it; on the bound it is TERMed. With
 # only the direct child killed the grandchild survives (orphaned); with the group killed it is gone.
-# gone PIDFILE — poll up to ~2s for the recorded grandchild to disappear; ALWAYS reap it afterwards (hermetic).
+# gone PIDFILE [TICKS] — poll up to TICKS x 0.1s (default 20, ~2s) for the recorded grandchild to disappear; ALWAYS reap it afterwards (hermetic).
 gone() {
   local pf="$1" pid i=0; pid="$(cat "$pf" 2>/dev/null)"; [ -n "$pid" ] || return 1
-  while kill -0 "$pid" 2>/dev/null && [ $i -lt 20 ]; do sleep 0.1; i=$((i+1)); done
+  while kill -0 "$pid" 2>/dev/null && [ $i -lt "${2:-20}" ]; do sleep 0.1; i=$((i+1)); done
   if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null; return 1; fi
   return 0
+}
+# waitfile FILE [TICKS] — wait up to TICKS x 0.05s (default 200, 10s) until FILE is non-empty: a marker the process under test
+# writes itself, so a case acts on an observed event and not on elapsed time. The bound only matters when the marker never comes.
+waitfile() {
+  local f="$1" i=0
+  while [ ! -s "$f" ] && [ $i -lt "${2:-200}" ]; do sleep 0.05; i=$((i+1)); done
+  [ -s "$f" ]
 }
 c_gc_run() { # LIB — gh_bounded_run over the watchdog: a grandchild of the bounded command is gone after the timeout
   local pf="$TMP/gc-run.pid" r; rm -f "$pf"
@@ -294,14 +304,21 @@ if [ -z "$rg_out" ] && [ "$(runb_guard "$rg_ctl" | wc -l)" = 2 ]; then
   ok "42 every process-table check is scoped to its own tooth (RUNB block of $RUNB_STRIDE, else pid-scoped); the guard flags a control"
 else no "42 process-table scoping guard: [$(tr '\n' ';' <<<"$rg_out")] control=[$(runb_guard "$rg_ctl" | tr '\n' ';')]"; fi
 # sigcase LIB CALL N SIG — run CALL (a lib call) under the watchdog with bound N, signal the CALLER with SIG once the grandchild
-# is up; return 0 only when the grandchild AND the watchdog's sleep are gone. Cleans up on every exit.
+# is up AND the watchdog is armed; return 0 only when the grandchild AND the watchdog's sleep are gone. Cleans up on every exit.
+# Kit issue #2950: the signal used to go out as soon as the grandchild was up, which can be BEFORE the watchdog exists (the pgid
+# verification still runs) or before its `sleep N` was forked. A watchdog the handler did not disarm was then never there to be
+# seen, and `sleeps_gone` (a pgrep of an absent process) passed: handler-no-disarm-p was THEATER under load. The sleep stub of
+# B_WDGM now writes the watchdog sleep's pid when it starts, so the case signals only after that marker exists and then checks
+# that exact pid (kill -0), never a name lookup that may run before the process does.
 sigcase() {
-  local lib="$1" call="$2" n="$3" sg="$4" pf="$TMP/gc-sig-$3.pid" td="$TMP/td-$3-$4" bp i rc=0; rm -f "$pf"; mkdir -p "$td"
-  TMPDIR="$td" GH_GRANDCHILD=1 GH_GC_PID_FILE="$pf" RSDD_GH_TIMEOUT="$n" PATH="$B_WDG" "$BASH_BIN" -c '. "$1"; '"$call" _ "$lib" >/dev/null 2>&1 &
-  bp=$!; i=0
-  while [ ! -s "$pf" ] && [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done
+  local lib="$1" call="$2" n="$3" sg="$4" pf="$TMP/gc-sig-$3.pid" mf="$TMP/wd-sig-$3.pid" td="$TMP/td-$3-$4" bp rc=0; rm -f "$pf" "$mf"; mkdir -p "$td"
+  SLEEP_MARK_N="$n" SLEEP_MARK_FILE="$mf" TMPDIR="$td" GH_GRANDCHILD=1 GH_GC_PID_FILE="$pf" RSDD_GH_TIMEOUT="$n" PATH="$B_WDGM" "$BASH_BIN" -c '. "$1"; '"$call" _ "$lib" >/dev/null 2>&1 &
+  bp=$!
+  waitfile "$pf" || rc=1                        # the grandchild is up
+  waitfile "$mf" || rc=1                        # the watchdog is armed: its `sleep N` has started and recorded its pid
   kill -"$sg" "$bp" 2>/dev/null; wait "$bp" 2>/dev/null
   gone "$pf" || rc=1
+  gone "$mf" 30 || rc=1                         # the armed watchdog's sleep must be gone (gone() reaps a survivor)
   sleeps_gone "$n" || rc=1
   [ -z "$(ls -A "$td" 2>/dev/null)" ] || rc=1   # the signalled run must not leave its mktemp files behind
   kill -KILL "$bp" 2>/dev/null
@@ -314,10 +331,10 @@ c_sig_probe() { # LIB — the same for gh_visibility_probe
   sigcase "$1" 'gh_visibility_probe gh o/r' $((RUNB+3)) TERM
 }
 c_sig_subst() { # LIB — a signal to a run INSIDE $(...) must not kill the top-level shell (re-raise on BASHPID, not $$)
-  local lib="$1" pf="$TMP/gc-sub.pid" of="$TMP/sub.out" bp sp i rc=0; rm -f "$pf" "$of"
+  local lib="$1" pf="$TMP/gc-sub.pid" of="$TMP/sub.out" bp sp rc=0; rm -f "$pf" "$of"
   GH_GRANDCHILD=1 GH_GC_PID_FILE="$pf" RSDD_GH_TIMEOUT=$((RUNB+4)) PATH="$B_WDG" "$BASH_BIN" -c '. "$1"; x="$(gh_bounded_run gh repo create o/r)"; echo AFTER' _ "$lib" >"$of" 2>&1 &
-  bp=$!; i=0
-  while [ ! -s "$pf" ] && [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done
+  bp=$!
+  waitfile "$pf" || rc=1                        # the grandchild is up (bounded wait on its own marker)
   sp="$(pgrep -P "$bp" 2>/dev/null | head -n 1)"
   if [ -n "$sp" ]; then kill -TERM "$sp" 2>/dev/null; else rc=1; fi
   wait "$bp" 2>/dev/null
@@ -328,10 +345,10 @@ c_sig_subst() { # LIB — a signal to a run INSIDE $(...) must not kill the top-
   return "$rc"
 }
 c_sig_nonexit() { # LIB — the caller's restored trap does NOT exit: typed CALLER_SIGNALLED, never TIMEOUT; group + watchdog gone
-  local lib="$1" pf="$TMP/gc-nx.pid" of="$TMP/nx.out" bp i rc=0 n=$((RUNB+5)); rm -f "$pf" "$of"
+  local lib="$1" pf="$TMP/gc-nx.pid" of="$TMP/nx.out" bp rc=0 n=$((RUNB+5)); rm -f "$pf" "$of"
   GH_GRANDCHILD=1 GH_GC_PID_FILE="$pf" RSDD_GH_TIMEOUT="$n" PATH="$B_WDG" "$BASH_BIN" -c 'trap "echo CAUGHT" TERM; . "$1"; gh_bounded_run gh repo create o/r; echo "STATE=$GHV_STATE"' _ "$lib" >"$of" 2>&1 &
-  bp=$!; i=0
-  while [ ! -s "$pf" ] && [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done
+  bp=$!
+  waitfile "$pf" || rc=1                        # the grandchild is up (bounded wait on its own marker)
   kill -TERM "$bp" 2>/dev/null; wait "$bp" 2>/dev/null
   has "$(cat "$of" 2>/dev/null)" "STATE=CALLER_SIGNALLED" || rc=1
   ! has "$(cat "$of" 2>/dev/null)" "STATE=TIMEOUT" || rc=1
