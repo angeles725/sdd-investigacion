@@ -129,9 +129,19 @@
 # root. The second alone is not enough — a clone under /tmp, or a TMPDIR that is an ancestor of the
 # kit, puts the live tree under the temp root.
 #
+# Cost (kit issue #2938): a suite builds hundreds of mutants over the same few directories, so the two
+# expensive answers are remembered per shell process and RE-CHECKED with builtins on every call; a
+# remembered answer never decides a verdict on its own. See "Placement answers" below for what is
+# remembered, what invalidates it, and the one thing it cannot see. Per mutant that leaves the processes
+# a refusal needs: `cmp` (identical), ONE `bash -n` (syntax) and, for mutant_sed / mutant_chain, `sed`
+# (mutant_chain also runs `sed | cmp` once per stage, and captures the checker with one $(...)).
+#
 # Environment:
 #   MUTANT_SYNTAX=none   skip the `bash -n` check (mutants of non-bash files). Default: bash.
 #   MUTANT_TMPROOT       the directory OUT must live under. Default: ${TMPDIR:-/tmp}.
+#   MUTANT_NO_MEMO       when non-empty AT SOURCE TIME, nothing is remembered between calls: every call
+#                        resolves its directories and runs git again (see "Placement answers"). For a suite
+#                        that edits a git config between two mutants, and for comparing the two modes.
 #
 #   MUTANT_JOBS          concurrent jobs of a mutant_job batch, an integer 1..6 (run-all.sh's own -j cap).
 #                        Default 4, the host budget.
@@ -157,9 +167,6 @@ _mutant_debug() { printf 'MUTANT_TOOTH_DEBUG: %s\n' "$*" >&2; }
 
 _mutant_refuse() { printf 'mutant: REFUSED — %s\n' "$1" >&2; }
 
-# _mutant_realdir <dir> — physical path of an existing directory; fails (no output) otherwise.
-_mutant_realdir() { (cd -P -- "$1" 2>/dev/null && pwd -P); }
-
 # _mutant_under <path> <root> — true when path equals root or lies below it (both physical).
 _mutant_under() { [ "$1" = "$2" ] || [ "${1#"$2"/}" != "$1" ]; }
 
@@ -168,40 +175,173 @@ _mutant_under() { [ "$1" = "$2" ] || [ "${1#"$2"/}" != "$1" ]; }
 # the "live tree" would silently be the wrong one.
 _mutant_git() { local d="$1"; shift; env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR git -C "$d" "$@"; }
 
-# _mutant_live_root <orig> — physical root of the tree ORIG lives in; fails (no output) when ORIG's
-# directory cannot be resolved.
-_mutant_live_root() {
-  local odir top=""
-  odir="$(_mutant_realdir "$(dirname -- "$1")")" || return 1
+# ── Placement answers, remembered per shell process (kit issue #2938) ─────────────────────────────
+# The _mutant_*_v helpers answer in _MUTANT_R instead of on stdout, so a call costs no $(...).
+#   physical directory   remembered for an ABSOLUTE directory string only: a relative one depends on the cwd
+#                        and CDPATH and is resolved by `cd` on every call. Reused only while that string
+#                        still names the same directory as the remembered physical path (-ef) and no
+#                        component of that path is a symlink (_mutant_no_link).
+#   live root            remembered per physical ORIG directory. Reused only while its signature
+#                        (_mutant_git_sig_v) is unchanged: which ancestors hold a `.git` entry (a file: its
+#                        first line; a directory: whether HEAD, objects and refs are there) or look like a
+#                        bare repository, plus the environment git reads: PATH, HOME, XDG_CONFIG_HOME and
+#                        every GIT_* variable with its export flag.
+# NOT seen: an edit of a config file (a repository's own `config`: core.worktree, core.bare; or a user or
+# system git config at an unchanged path) between two calls of one process; the remembered root stays until
+# the signature changes. A new process, such as a $(...) around the call, starts with nothing remembered
+# and resolves everything again. At most 16 entries of each kind are kept; one more starts over.
+# Nothing is remembered under MUTANT_NO_MEMO (read when this file is sourced) or bash < 4.4 (no ${var@a}):
+# every call then resolves its directories with `cd` and asks git itself.
+_MUTANT_R=""
+_MUTANT_PD_K=(); _MUTANT_PD_V=()                      # absolute directory string -> physical path
+_MUTANT_LR_K=(); _MUTANT_LR_S=(); _MUTANT_LR_V=()     # physical ORIG directory, signature -> live root
+_MUTANT_MEMO=1
+# SENTINEL-MEMO-OFF
+[ -z "${MUTANT_NO_MEMO:-}" ] || _MUTANT_MEMO=""
+[ "${BASH_VERSINFO[0]}" -gt 4 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -ge 4 ]; } || _MUTANT_MEMO=""
+
+# _mutant_strip_nl_v — drop trailing newlines from _MUTANT_R, as the $(...) these helpers replace did.
+_mutant_strip_nl_v() { while [ "${_MUTANT_R%$'\n'}" != "$_MUTANT_R" ]; do _MUTANT_R="${_MUTANT_R%$'\n'}"; done; }
+
+# _mutant_dirname_v <path> — _MUTANT_R = what "$(dirname -- <path>)" yields.
+_mutant_dirname_v() {
+  local p="$1"
+  while [ "${p%/}" != "$p" ] && [ "$p" != / ]; do p="${p%/}"; done
+  case "$p" in */*) p="${p%/*}" ;; *) p=. ;; esac
+  while [ "${p%/}" != "$p" ] && [ "$p" != / ]; do p="${p%/}"; done
+  _MUTANT_R="${p:-/}"; _mutant_strip_nl_v
+}
+
+# _mutant_basename_v <path> — _MUTANT_R = what "$(basename -- <path>)" yields.
+_mutant_basename_v() {
+  local p="$1"
+  while [ "${p%/}" != "$p" ] && [ "$p" != / ]; do p="${p%/}"; done
+  [ "$p" = / ] || p="${p##*/}"
+  _MUTANT_R="$p"; _mutant_strip_nl_v
+}
+
+# _mutant_no_link <abs-path> — true when <abs-path> is a directory the shell can enter and none of its
+# components is a symlink: such a path is its own physical path.
+_mutant_no_link() {
+  local rest="${1#/}" pre=""
+  [ -d "$1" ] && [ -x "$1" ] || return 1
+  while [ -n "$rest" ]; do
+    pre="$pre/${rest%%/*}"
+    [ ! -L "$pre" ] || return 1
+    case "$rest" in */*) rest="${rest#*/}" ;; *) rest="" ;; esac
+  done
+  return 0
+}
+
+# _mutant_physdir_v <dir> — _MUTANT_R = physical path of the existing directory <dir>, "" otherwise. The
+# status is that of `cd -P -- <dir> && pwd -P`, which is still what resolves anything not remembered.
+_mutant_physdir_v() {
+  local d="$1" i n="${#_MUTANT_PD_K[@]}" v rc
+  # SENTINEL-PHYSDIR-ABSOLUTE-ONLY
+  if [ -z "$_MUTANT_MEMO" ] || [ "${d#/}" = "$d" ]; then
+    _MUTANT_R="$(cd -P -- "$d" 2>/dev/null && pwd -P)"; return
+  fi
+  for ((i = 0; i < n; i++)); do
+    [ "${_MUTANT_PD_K[i]}" = "$d" ] || continue
+    v="${_MUTANT_PD_V[i]}"
+    # SENTINEL-PHYSDIR-REUSE
+    if [ "$d" -ef "$v" ] && _mutant_no_link "$v"; then _MUTANT_R="$v"; return 0; fi
+    break
+  done
+  _MUTANT_R="$(cd -P -- "$d" 2>/dev/null && pwd -P)"; rc=$?
+  [ "$rc" -eq 0 ] && [ -n "$_MUTANT_R" ] || return "$rc"
+  if [ "$i" -lt "$n" ] || [ "$n" -lt 16 ]; then _MUTANT_PD_K[i]="$d"; _MUTANT_PD_V[i]="$_MUTANT_R"
+  else _MUTANT_PD_K=("$d"); _MUTANT_PD_V=("$_MUTANT_R"); fi
+  return 0
+}
+
+# _mutant_git_sig_v <physical-dir> — _MUTANT_R = everything a remembered live root of <physical-dir>
+# depends on (see "Placement answers" above). Builtins only.
+_mutant_git_sig_v() {
+  local a="$1" s="" g n x
+  while :; do
+    g="${a%/}/.git"
+    # SENTINEL-SIG-DOTGIT
+    if [ -e "$g" ] || [ -L "$g" ]; then
+      s="$s$a:"
+      if [ -f "$g" ]; then x=""; { IFS= read -r x < "$g"; } 2>/dev/null || :; s="${s}f=$x"; fi
+      [ ! -e "$g/HEAD" ] || s="${s}H"; [ ! -e "$g/objects" ] || s="${s}o"; [ ! -e "$g/refs" ] || s="${s}r"
+      s="$s;"
+    fi
+    if [ -e "${a%/}/HEAD" ] && [ -e "${a%/}/objects" ] && [ -e "${a%/}/refs" ]; then s="$s$a:bare;"; fi
+    case "$a" in /?*) a="${a%/*}"; a="${a:-/}" ;; *) break ;; esac   # up one level; stop at / (or at a non-absolute path)
+  done
+  # SENTINEL-SIG-ENV
+  for n in PATH HOME XDG_CONFIG_HOME "${!GIT_@}"; do
+    if [ -n "${!n+x}" ]; then eval "x=\${$n@a}"; s="$s|$n=$x=${!n}"; else s="$s|$n-"; fi
+  done
+  _MUTANT_R="$s"
+}
+
+# _mutant_live_root_v <orig> — _MUTANT_R = physical root of the tree ORIG lives in; rc 1 and "" when
+# ORIG's directory cannot be resolved.
+_mutant_live_root_v() {
+  local odir top="" sig="" i=0 n="${#_MUTANT_LR_K[@]}"
+  _mutant_dirname_v "$1"
+  _mutant_physdir_v "$_MUTANT_R" || { _MUTANT_R=""; return 1; }
+  odir="$_MUTANT_R"
   [ -n "$odir" ] || return 1
+  if [ -n "$_MUTANT_MEMO" ]; then
+    _mutant_git_sig_v "$odir"; sig="$_MUTANT_R"
+    for ((i = 0; i < n; i++)); do
+      [ "${_MUTANT_LR_K[i]}" = "$odir" ] || continue
+      # SENTINEL-LIVE-ROOT-REUSE
+      if [ "${_MUTANT_LR_S[i]}" = "$sig" ]; then _MUTANT_R="${_MUTANT_LR_V[i]}"; return 0; fi
+      break
+    done
+  fi
   if command -v git >/dev/null 2>&1; then
     top="$(_mutant_git "$odir" rev-parse --show-toplevel 2>/dev/null)" || top=""
-    [ -n "$top" ] && top="$(_mutant_realdir "$top")"
+    if [ -n "$top" ]; then _mutant_physdir_v "$top" || :; top="$_MUTANT_R"; fi
   fi
-  printf '%s' "${top:-$odir}"
+  _MUTANT_R="${top:-$odir}"
+  [ -n "$_MUTANT_MEMO" ] || return 0
+  if [ "$i" -lt "$n" ] || [ "$n" -lt 16 ]; then
+    _MUTANT_LR_K[i]="$odir"; _MUTANT_LR_S[i]="$sig"; _MUTANT_LR_V[i]="$_MUTANT_R"
+  # SENTINEL-LIVE-ROOT-FULL
+  else _MUTANT_LR_K=("$odir"); _MUTANT_LR_S=("$sig"); _MUTANT_LR_V=("$_MUTANT_R"); fi
+  return 0
+}
+
+# _mutant_prime <orig> <out> — resolve the placement answers of this pair in THIS shell, silently and
+# with no verdict. mutant_chain / mutant_built capture the checker's output with $(...), a new process:
+# what it resolves there is lost with it, so they resolve here first and the capture only re-checks.
+_mutant_prime() {
+  [ -n "$_MUTANT_MEMO" ] || return 0
+  _mutant_dirname_v "$2"; _mutant_physdir_v "$_MUTANT_R" || :
+  _mutant_live_root_v "$1" || :
+  _mutant_physdir_v "${MUTANT_TMPROOT:-${TMPDIR:-/tmp}}" || :
+  return 0
 }
 
 # _mutant_check_out <orig> <out> — symlink + placement. Returns 0, 8 or 9.
 _mutant_check_out() {
-  local orig="$1" out="$2" root real_out real_root live
+  local orig="$1" out="$2" root real_out real_root live out_dir
   # SENTINEL-SYMLINK-CHECK
   if [ -L "$out" ]; then
     _mutant_refuse "OUT '$out' is a symlink — a write would go through it to another file"; return 9
   fi
-  real_out="$(_mutant_realdir "$(dirname -- "$out")")"
-  live="$(_mutant_live_root "$orig")"
+  _mutant_dirname_v "$out"; out_dir="$_MUTANT_R"
+  _mutant_physdir_v "$out_dir"; real_out="$_MUTANT_R"
+  _mutant_live_root_v "$orig"; live="$_MUTANT_R"
   if [ -z "$real_out" ]; then
-    _mutant_refuse "OUT directory '$(dirname -- "$out")' does not exist"; return 8
+    _mutant_refuse "OUT directory '$out_dir' does not exist"; return 8
   fi
   # SENTINEL-LIVE-TREE-CHECK
   # A git-IGNORED OUT is exempt: it is not part of the tracked tree and cannot be committed, which is
   # what makes TMPDIR=<repo>/.tmp (ignored) usable. An un-ignored path in the same repo is refused.
+  _mutant_basename_v "$out"
   if [ -z "$live" ] || { _mutant_under "$real_out" "$live" \
-       && ! _mutant_git "$live" check-ignore -q -- "$real_out/$(basename -- "$out")" 2>/dev/null; }; then
+       && ! _mutant_git "$live" check-ignore -q -- "$real_out/$_MUTANT_R" 2>/dev/null; }; then
     _mutant_refuse "OUT '$out' is in the live tree (${live:-unresolved}) — a mutant must be built in a temp copy, never beside the SUT"; return 8
   fi
   root="${MUTANT_TMPROOT:-${TMPDIR:-/tmp}}"
-  real_root="$(_mutant_realdir "$root")"
+  _mutant_physdir_v "$root"; real_root="$_MUTANT_R"
   # SENTINEL-TMPROOT-CHECK
   if [ -z "$real_root" ] || ! _mutant_under "$real_out" "$real_root"; then
     _mutant_refuse "OUT '$out' is not under the temp root '$root'"; return 8
@@ -287,6 +427,8 @@ mutant_chain() {
     fi
     args+=(-e "$e")
   done
+  # SENTINEL-CHAIN-PRIME
+  _mutant_prime "$orig" "$out"
   err="$(mutant_sed "$orig" "$out" "${args[@]}" 2>&1)"; rc=$?
   if [ "$rc" -ne 0 ]; then
     printf '  FAIL  %s: mutant refused by lib/mutant.sh (rc=%d) :: %s\n' "$label" "$rc" "$err"
@@ -297,6 +439,8 @@ mutant_chain() {
 # mutant_built LABEL ORIG OUT — see header.
 mutant_built() {
   local label="$1" orig="$2" out="$3" rc err
+  # SENTINEL-BUILT-PRIME
+  _mutant_prime "$orig" "$out"
   err="$(mutant_verify "$orig" "$out" 2>&1)"; rc=$?
   if [ "$rc" -ne 0 ]; then
     printf '  FAIL  %s: mutant refused by lib/mutant.sh (rc=%d) :: %s\n' "$label" "$rc" "$err"
@@ -313,7 +457,7 @@ mutant_py_replace() {
   if [ -z "$old" ]; then
     echo "MUTANT-SETUP-FAIL: $label: empty anchor -- an empty OLD matches everywhere" >&2; return 2
   fi
-  c="$(cat "$orig")"
+  c="$(<"$orig")"
   [[ "$c" == *"$old"* ]] || { echo "MUTANT-SETUP-FAIL: $label: anchor not found -- SUT changed?" >&2; return 2; }
   if [ "$old" = "$new" ]; then
     echo "mutant $label: OLD and NEW are identical -- the mutation cannot apply" >&2; return 3
