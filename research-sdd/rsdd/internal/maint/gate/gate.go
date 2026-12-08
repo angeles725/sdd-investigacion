@@ -1,6 +1,6 @@
 // Package gate is `rsdd maint gate`, the port of toolbelt/maint/kit-gate.sh (kit issue #2212, Go port): ONE serial
 // full gate under a flock, its output in a log, the summary lines echoed. The run itself lives in core/kitgate,
-// shared with the merge train; this package owns the command line, the help text and the dependency probe.
+// shared with `rsdd maint pr-pipeline`; this package owns the command line, the help text and the dependency probe.
 //
 // Intended divergences from the bash, each pinned by a test and listed in tool-registry.d/kit-pr-pipeline.md:
 //   - the lock is taken in process (syscall flock), not by the flock binary; flock stays a probed dependency;

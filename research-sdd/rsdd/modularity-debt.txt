@@ -77,8 +77,6 @@ internal/gate/mergeclosure.go 292 legacy recorded when the ratchet was created (
 internal/gate/mergefinish.go 218 legacy recorded when the ratchet was created (#2738)
 internal/gate/mergejq.go 264 legacy recorded when the ratchet was created (#2738)
 internal/gate/mergepf.go 402 legacy recorded when the ratchet was created (#2738)
-internal/gate/mergetrain.go 367 legacy recorded when the ratchet was created (#2738)
-internal/gate/mergetrainflow.go 349 legacy recorded when the ratchet was created (#2738)
 internal/gate/retrogate.go 404 legacy recorded when the ratchet was created (#2738)
 internal/gate/retrogatelog.go 240 legacy recorded when the ratchet was created (#2738)
 internal/gate/retrogatescan.go 414 legacy recorded when the ratchet was created (#2738)

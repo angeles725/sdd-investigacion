@@ -52,7 +52,6 @@ type world struct {
 	gh        *fakeRunner
 	mg        []mgReply
 	mgCalls   [][]string
-	polled    int
 }
 
 type mgReply struct {
@@ -74,8 +73,8 @@ func (w *world) on(prefix string, rc int, out string, times int) {
 func (w *world) run(expect string) int {
 	i := 0
 	return Run(Opts{Out: &w.out, R: w.gh, Getenv: func(k string) string { return w.env[k] },
-		Sleep: func(d time.Duration) { w.slept = append(w.slept, d) }, Poll: func() { w.polled++ },
-		Wt: "/wt", PR: "7", Base: "origin/main", ExpectHead: expect,
+		Sleep: func(d time.Duration) { w.slept = append(w.slept, d) },
+		Wt:    "/wt", PR: "7", Base: "origin/main", ExpectHead: expect,
 		MergeGate: func(args []string) (int, string) {
 			w.mgCalls = append(w.mgCalls, args)
 			r := w.mg[len(w.mg)-1]
@@ -102,9 +101,6 @@ func TestMergedSimple(t *testing.T) {
 	}
 	if got := strings.Join(w.mgCalls[0], " "); got != "--cwd /wt --base-ref origin/main --merge 7" {
 		t.Errorf("merge-gate args = %s", got)
-	}
-	if w.polled != 1 {
-		t.Errorf("poll once per merge-gate run, got %d", w.polled)
 	}
 	if w.gh.count("pr view 7 --json headRefOid") != 0 {
 		t.Error("without --expect-head the head is never read")

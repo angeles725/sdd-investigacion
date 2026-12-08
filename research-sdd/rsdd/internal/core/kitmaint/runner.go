@@ -25,8 +25,8 @@ type Res struct {
 // OK is rc 0.
 func (r Res) OK() bool { return r.RC == 0 }
 
-// Runner runs the git and gh children of a kit tool. Every field is injected, so a test (or the merge train) owns
-// the clock, the sleeping and the signal polling.
+// Runner runs the git and gh children of a kit tool. Every field is injected, so a test owns the clock and the
+// sleeping.
 type Runner struct {
 	Env    []string            // the child environment
 	Cwd    string              // what a relative directory is relative to
@@ -34,13 +34,6 @@ type Runner struct {
 	Err    io.Writer           // retry notes and a failing child's stderr
 	Getenv func(string) string // KIT_RETRY_SLEEP
 	Sleep  func(time.Duration) // backoff
-	Poll   func()              // called after every child: where a pending INT/TERM may end the run (nil: none)
-}
-
-func (r *Runner) poll() {
-	if r.Poll != nil {
-		r.Poll()
-	}
 }
 
 // Git is `git -C dir args` (an empty dir leaves git in the current directory).
@@ -60,7 +53,6 @@ func (r *Runner) Git(dir string, args ...string) Res {
 	default:
 		res.RC = 127
 	}
-	r.poll()
 	return res
 }
 
@@ -70,7 +62,6 @@ func (r *Runner) Gh(dir string, args ...string) Res {
 		Argv: append([]string{"gh"}, args...), Dir: dir, Env: append(append([]string(nil), r.Env...), "PWD="+dir),
 		Timeout: ChildCeiling, MaxBytes: maxBytes, Now: r.Now,
 	})
-	r.poll()
 	if err != nil {
 		return Res{RC: 127}
 	}

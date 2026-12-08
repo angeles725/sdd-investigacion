@@ -71,18 +71,16 @@ func TestRunnerGitAndGh(t *testing.T) {
 	dir := scratch(t)
 	bin := scratch(t)
 	script(t, bin, "gh", `echo "gh $* in $PWD"; echo warn >&2; exit 4`)
-	polled := 0
 	var eb bytes.Buffer
 	c := &clock{}
 	r := testRunner([]string{"PATH=" + bin + ":/usr/bin:/bin"}, dir, &eb, c, nil)
-	r.Poll = func() { polled++ }
 
 	g := r.Gh(dir, "pr", "checks", "7")
-	if g.RC != 4 || g.Out != "gh pr checks 7 in "+dir+"\n" || g.Err != "warn\n" || polled != 1 {
-		t.Errorf("gh: %+v polled=%d", g, polled)
+	if g.RC != 4 || g.Out != "gh pr checks 7 in "+dir+"\n" || g.Err != "warn\n" {
+		t.Errorf("gh: %+v", g)
 	}
-	if res := r.Git("", "--version"); !res.OK() || !strings.HasPrefix(res.Out, "git version") || polled != 2 {
-		t.Errorf("git --version: %+v polled=%d", res, polled)
+	if res := r.Git("", "--version"); !res.OK() || !strings.HasPrefix(res.Out, "git version") {
+		t.Errorf("git --version: %+v", res)
 	}
 	res := r.Git(dir, "rev-parse", "--git-dir")
 	if res.RC == 0 || res.RC == 127 || res.Err == "" {

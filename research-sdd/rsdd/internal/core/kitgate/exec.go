@@ -51,9 +51,7 @@ func execGate(o *Opts, cmd, wtPhys, log string, lock *os.File) (rc int, interrup
 	defer lf.Close()
 	bash, err := probe.New(o.R.Env, o.R.Cwd).LookPath("bash")
 	if err != nil {
-		if !o.SilentNoBash {
-			o.say("degraded: missing runtime dependency: bash")
-		}
+		o.say("degraded: missing runtime dependency: bash")
 		return 0, false, ExitDegraded
 	}
 	c := exec.Command(bash, "-c", cmd)

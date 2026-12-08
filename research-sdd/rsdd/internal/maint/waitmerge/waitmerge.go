@@ -1,6 +1,6 @@
 // Package waitmerge is `rsdd maint wait-merge`, the port of toolbelt/maint/kit-wait-merge.sh (kit issue #2212, Go
 // port): wait for the PR's CI checks, run the merge gate with --merge and confirm the PR is MERGED. The run itself
-// lives in core/kitwait, shared with the merge train; this package owns the command line, the help text, the
+// lives in core/kitwait, shared with `rsdd maint pr-pipeline`; this package owns the command line, the help text, the
 // dependency probe and the choice of merge gate.
 //
 // Intended divergences from the bash, each pinned by a test and listed in tool-registry.d/kit-pr-pipeline.md:
