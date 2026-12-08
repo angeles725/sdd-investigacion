@@ -3,7 +3,9 @@ package gate
 import (
 	"bytes"
 	"fmt"
+	"os"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
@@ -51,6 +53,17 @@ type scn struct {
 	moveHead      string // after the assess, HEAD answers this instead
 	headAfterFail bool   // after the assess, HEAD cannot be read
 	assessRan     bool
+
+	// the commit-chain walk's process seams (mergechainenv.go): the runner that answers (nil = this scn), a lock
+	// someone else holds, the lock calls, the signal source and the recorded Exit codes.
+	via       mgRunner
+	lockHeld  bool
+	lockErr   error
+	lockPaths []string
+	released  int
+	sigs      chan os.Signal
+	exitMu    sync.Mutex
+	exits     []int
 }
 
 func newScn(t *testing.T) *scn {
@@ -70,6 +83,37 @@ func newScn(t *testing.T) *scn {
 		files:    `[]`,
 		repoView: "o/r\n",
 	}
+}
+
+// Lock, Signals and Exit are the walk's process seams: no file is locked and no signal is installed in a unit test.
+func (sc *scn) Lock(path string) (func(), bool, error) {
+	sc.lockPaths = append(sc.lockPaths, path)
+	if sc.lockErr != nil {
+		return nil, false, sc.lockErr
+	}
+	if sc.lockHeld {
+		return nil, false, nil
+	}
+	return func() { sc.released++ }, true, nil
+}
+
+func (sc *scn) Signals() (<-chan os.Signal, func()) {
+	if sc.sigs == nil {
+		sc.sigs = make(chan os.Signal, 1)
+	}
+	return sc.sigs, func() {}
+}
+
+func (sc *scn) Exit(code int) {
+	sc.exitMu.Lock()
+	sc.exits = append(sc.exits, code)
+	sc.exitMu.Unlock()
+}
+
+func (sc *scn) exitCodes() []int {
+	sc.exitMu.Lock()
+	defer sc.exitMu.Unlock()
+	return append([]int(nil), sc.exits...)
 }
 
 func checkRuns(runs ...string) string {
@@ -186,7 +230,11 @@ func (sc *scn) run(args ...string) (out, errOut string, rc int) {
 		v, _ := environLookup(sc.environ, k)
 		return v
 	}, Environ: func() []string { return sc.environ }, Cwd: "/work"}
-	rc = runMerge(args, s, sc)
+	var r mgRunner = sc
+	if sc.via != nil {
+		r = sc.via
+	}
+	rc = runMerge(args, s, r)
 	return o.String(), e.String(), rc
 }
 
