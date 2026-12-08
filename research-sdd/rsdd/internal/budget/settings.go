@@ -135,10 +135,8 @@ func matches(m, src string) (bool, error) {
 
 // splitRecords is the script's `read -r -d ”` loop over a record stream: a record is cut at its first \x01.
 func splitRecords(stream string) []record {
-	parts := strings.Split(stream, "\x00")
-	if len(parts) > 0 {
-		parts = parts[:len(parts)-1] // the stream ends in NUL: what follows the last one is never a record
-	}
+	parts := strings.Split(stream, "\x00") // never empty: Split yields at least one element
+	parts = parts[:len(parts)-1]           // the stream ends in NUL: what follows the last one is never a record
 	out := make([]record, 0, len(parts))
 	for _, rec := range parts {
 		cmd, decl, found := strings.Cut(rec, "\x01")

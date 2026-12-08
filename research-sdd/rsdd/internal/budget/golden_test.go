@@ -17,10 +17,10 @@ func TestFrozenGoldens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	needsSandbox := map[string]bool{"mixed": true, "sources": true, "matchers": true, "newline": true, "utf8": true, "over": true, "partialmix": true, "fresh": true}
-	frozen, err := filepath.Glob(filepath.Join(fixturesRel, "_frozen", "*.out"))
+	needsSandbox := map[string]bool{"mixed": true, "sources": true, "matchers": true, "newline": true, "utf8": true, "over": true, "partialmix": true, "fresh": true, "mixedover": true}
+	frozen, err := filepath.Glob(filepath.Join(fixturesDir(t), "_frozen", "*.out"))
 	if err != nil || len(frozen) == 0 {
-		t.Fatalf("no frozen goldens under %s (a golden directory with no case FAILS): %v", fixturesRel, err)
+		t.Fatalf("no frozen goldens under %s (a golden directory with no case FAILS): %v", fixturesDir(t), err)
 	}
 	for _, g := range frozen {
 		name := strings.TrimSuffix(filepath.Base(g), ".out")
@@ -32,7 +32,7 @@ func TestFrozenGoldens(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			o := sb.golang(sb.environ(), filepath.Join(fix, name))
+			o := sb.golangRaw(sb.environ(), filepath.Join(fix, name))
 			got := strings.ReplaceAll(o.stdout, fix, "@FIX@")
 			if got != string(want) || o.rc != 0 || o.stderr != "" {
 				t.Errorf("%s differs from the frozen output (rc=%d stderr=%q):\n--- frozen\n%s--- go\n%s", name, o.rc, o.stderr, want, got)

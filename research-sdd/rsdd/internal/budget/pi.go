@@ -259,12 +259,8 @@ func readTabs(line string, n int) []string {
 	out := make([]string, n)
 	s := strings.TrimLeft(line, "\t")
 	for i := 0; i < n-1 && s != ""; i++ {
-		j := strings.IndexByte(s, '\t')
-		if j < 0 {
-			out[i], s = s, ""
-			break
-		}
-		out[i], s = s[:j], strings.TrimLeft(s[j:], "\t")
+		field, rest, _ := strings.Cut(s, "\t") // no tab left: the field is the rest of the line
+		out[i], s = field, strings.TrimLeft(rest, "\t")
 	}
 	if s != "" {
 		out[n-1] = strings.TrimRight(s, "\t")

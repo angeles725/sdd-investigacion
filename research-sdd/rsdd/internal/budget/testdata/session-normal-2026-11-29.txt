@@ -1,0 +1,20 @@
+# Frozen reading of the normal (success-path) SessionStart context of each hook the repo's .claude/settings.json
+# registers. Taken 2026-11-29 on one WSL2 machine with `rsdd budget session <repo root>`, at origin/main 9370e947 plus
+# the #2756 branch, on a tree with uncommitted changes. Decoded characters of additionalContext; startup, resume and
+# clear register the same hooks and gave the same figures.
+# sweep-retros-hook is read WITH its advice block printed as one line (kit issue #2756): it was 2162 the same day
+# without that change (and 2028 on 2026-11-06). verify-kit-clean-hook prints nothing on a clean tree (0 on
+# 2026-11-06); 447 is this tree's figure. sweep-retros-hook follows the five oldest pending retros of the fleet, so
+# its figure moves from day to day: this file is a reading, not a bound.
+# Format: <hook script basename without .sh> <characters>. The gate in mixed_gate_test.go is calibrated on THIS file,
+# never on a live run. A hook added to or removed from settings.json without a line here, or a line here without a
+# registered hook, fails the gate: measure again, rename this file to the new date, update the pinned figures.
+# Earlier reading (2026-11-06, origin/main 4494fb02): 2028 686 650 1155 0 308 326 622, in the order below.
+sweep-retros-hook 1939
+sweep-audits-hook 672
+sweep-breakthroughs-hook 594
+verify-registry-hook 1155
+verify-kit-clean-hook 447
+sweep-tools-hook 308
+verify-tool-catalog-hook 326
+verify-skill-drift-hook 225
