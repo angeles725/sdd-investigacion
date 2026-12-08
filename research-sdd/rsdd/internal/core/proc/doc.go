@@ -25,6 +25,10 @@
 //     kern.maxfilesperproc) and then execs the program. A caller porting
 //     run_bounded passes Limit{"fsize", MaxBytes}.
 //
+// Beyond Run, three helpers serve a caller that starts its own long-lived child (kit issue #2869: the local gate):
+// StopGroup (the TERM, grace, KILL stop Run uses, exported), BindToParent (Linux: the kernel KILLs the child when its
+// parent dies, with the limits its doc names) and Identity (alive plus a start-time token that survives pid reuse).
+//
 // Differences, by design: output is captured from pipes, not written to
 // engine/stdout.txt (callers write the files); stdin is /dev/null, not
 // inherited; a limit that cannot be set fails the helper (exit 125) instead

@@ -6,9 +6,14 @@
 //   - the lock is taken in process (syscall flock), not by the flock binary; flock stays a probed dependency;
 //   - a degraded exit 3 also writes `DEGRADED: <why>` to stderr (the rsdd process contract);
 //   - a signal is forwarded to the gate's process group and ends the run with `kit-gate: interrupted` and exit 16;
+//   - the gate command never outlives the command (kit issue #2869): it leads its own process group, which is stopped
+//     (TERM, then KILL) whenever the command ends, and on Linux the kernel KILLs it if `rsdd` itself is SIGKILLed
+//     (core/kitgate documents what still escapes);
 //   - `--lock-timeout` of a number too large for an int waits as long as it can, not not at all;
 //   - a gate command that exits 3 with run-all's `Impacted: NONE` line as its last line passed (`kit-gate:
 //     impacted-none`, kit issue #2918); the bash failed every non-zero exit;
+//   - while it waits for gate.lock it says who holds it (pid, label, age, command; from the owner record next to the
+//     lock) on stderr at once and then every minute, and `gate-lock-timeout` names the holder (kit issue #2869);
 //   - rsdd buffers stdout until the command returns, so the typed lines appear at the end.
 package gate
 
@@ -72,7 +77,7 @@ func run(args []string, s cli.Stdio, d deps) int {
 	probe := func() bool { return kitmaint.ProbeDeps(s.Out, s.Err, kitgate.Tool, env, s.Cwd, "flock", "git") }
 	res := kitgate.Run(kitgate.Opts{
 		Out: s.Out, R: runner, Wt: o.wt, Label: o.label, State: state, Cmd: cmd, Serial: o.serial,
-		LockTimeout: o.lockTimeout, Probe: probe, Sig: sig,
+		LockTimeout: o.lockTimeout, Probe: probe, StopLeftovers: true, Live: s.Err, Sig: sig,
 	})
 	if res.Interrupted {
 		fmt.Fprintf(s.Out, "%s: interrupted: the gate was stopped by a signal\n", kitgate.Tool)

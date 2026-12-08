@@ -18,7 +18,7 @@
   | `restack-error` | 25 | read the git error above (the merge failed without a conflict), fix by hand, then re-run |
   | `gate-failed` | 16 | read `<state-dir>/gate-pr<N>.log`, fix, then re-run (`--serial` for the section 5 reference run) |
   | `interrupted` | 16 | the gate was stopped by INT/TERM and gate.lock was released; re-run when ready (CI and merge were not attempted) |
-  | `gate-lock-timeout` | 22 | another gate holds the lock; re-run when it finishes, or raise `--lock-timeout` on `kit-gate.sh` |
+  | `gate-lock-timeout` | 22 | another gate holds the lock; the `kit-gate: gate-lock-timeout: ...` line above names the holder (`held by pid <P>, label <L>, age <A>, command: <C>`, or `holder unknown (stale record)`: its process is gone, so look for a leftover of its gate that still holds the lock and ends by itself); re-run when it finishes, or raise `--lock-timeout` on `kit-gate.sh`. The wait itself printed the same holder on stderr at once and every 60 s |
   | `ci-failed` | 17 | read the printed failing check, fix, push, then re-run |
   | `merge-degraded` | 18 | fix the failure merge-gate printed (`merge-gate: degraded: ...`), then re-run `kit-wait-merge.sh` |
   | `not-merged` | 19 | read the printed merge-gate refusal, then re-run |
