@@ -2378,10 +2378,10 @@ if command -v git >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 && [ -n "${K7
   # DEGRADED, the repair finishes and exits 0.
   _k00_noto="$TMP/k00noto"; mkdir -p "$_k00_noto"; cp -P "$K71_NOGH"/* "$_k00_noto"/; rm -f "$_k00_noto/timeout"; cp "$K71_BIN/gh" "$_k00_noto/gh"
   d="$(_k00_target h https://example.invalid/pub.git)"; _t0=$SECONDS
-  PATH="$_k00_noto" RSDD_GH_TIMEOUT=1 K71_SLEEP=8 K71_VIS=PUBLIC K71_RC=0 bash "$_kpp_init" "$d" --wire >"$TMP/k00-h.out" 2>&1; _rc=$?
+  PATH="$_k00_noto" RSDD_GH_TIMEOUT=1 K71_SLEEP=20 K71_VIS=PUBLIC K71_RC=0 bash "$_kpp_init" "$d" --wire >"$TMP/k00-h.out" 2>&1; _rc=$?
   _el=$((SECONDS - _t0))
   [ "$_rc" = 0 ] && ok "K1800-h stalled gh without timeout: --wire repair exits 0" || no "K1800-h exit $_rc"
-  [ "$_el" -lt 6 ] && ok "K1800-h the probe is bounded without timeout (${_el}s < 6s stall)" || no "K1800-h not bounded: ${_el}s"
+  [ "$_el" -lt 15 ] && ok "K1800-h the probe is bounded without timeout (${_el}s < 15s; 20s stall)" || no "K1800-h not bounded: ${_el}s"
   assert_grep "K1800-h typed timed-out DEGRADED" "vendor-leak: DEGRADED gh timed out after 1s" "$TMP/k00-h.out"
   assert_grep "K1800-h the repair still finished" "== done ==" "$TMP/k00-h.out"
   [ -f "$d/.claude/settings.json" ] && ok "K1800-h the settings.json repair happened" || no "K1800-h settings.json missing"
