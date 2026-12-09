@@ -32,65 +32,13 @@ type pfScan struct {
 	unsup  string
 }
 
-// pfStrip is the awk strip(): a trailing ` # comment`, surrounding blanks, then one pair of surrounding quotes.
-func pfStrip(v string) string {
-	for i := 0; i < len(v); i++ {
-		if v[i] != ' ' && v[i] != '\t' {
-			continue
-		}
-		j := i
-		for j < len(v) && (v[j] == ' ' || v[j] == '\t') {
-			j++
-		}
-		if j < len(v) && v[j] == '#' {
-			v = v[:i]
-			break
-		}
-	}
-	v = strings.TrimLeft(v, " \t")
-	v = strings.TrimRight(v, " \t")
-	if len(v) >= 2 && ((v[0] == '"' && v[len(v)-1] == '"') || (v[0] == '\'' && v[len(v)-1] == '\'')) {
-		v = v[1 : len(v)-1]
-	}
-	return v
-}
-
-// afterColon is awk's sub(/^[^:]*:/, "", s): the text after the first colon, s itself without one.
-func afterColon(s string) string {
-	if i := strings.IndexByte(s, ':'); i >= 0 {
-		return s[i+1:]
-	}
-	return s
-}
-
-// beforeColon is awk's sub(/:.*/, "", s).
-func beforeColon(s string) string {
-	if i := strings.IndexByte(s, ':'); i >= 0 {
-		return s[:i]
-	}
-	return s
-}
-
-// pfJobKey is `line ~ /^[A-Za-z0-9_-]+:/`.
-func pfJobKey(line string) bool {
-	i := 0
-	for i < len(line) {
-		c := line[i]
-		if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-' {
-			i++
-			continue
-		}
-		break
-	}
-	return i > 0 && i < len(line) && line[i] == ':'
-}
-
 // pfScanWorkflow runs CI_WF_AWK over the workflow text src for the job check name chk.
 func pfScanWorkflow(src, chk string) pfScan {
 	var sc pfScan
 	var (
 		sec, ev, mode, cur, key, val string
 		eind, kind, jind, cind       int
+		blk                          = -1
 		seenJobs                     bool
 		ids                          []string
 	)
@@ -100,13 +48,30 @@ func pfScanWorkflow(src, chk string) pfScan {
 			sc.unsup = w
 		}
 	}
-	text := src + "\n"
-	for _, raw := range strings.Split(text[:len(text)-1], "\n") {
-		if t := strings.TrimLeft(raw, " \t"); t == "" || t[0] == '#' {
+	if pfMixedEnds(src) {
+		unsup(pfNoteEOL)
+	}
+	for rest, more := src, true; more; {
+		var raw string
+		raw, rest, more = pfNextLine(rest)
+		ind, skip := pfIndent(raw)
+		if skip {
 			continue
 		}
-		ind := len(raw) - len(strings.TrimLeft(raw, " "))
 		line := raw[ind:]
+		if blk >= 0 && ind > blk {
+			continue // the content of a block scalar is never structure
+		}
+		blk = -1
+		quote, block := pfLineFlags(line)
+		if line[0] == '\t' || (quote && pfOpenQuote(line)) {
+			unsup(pfScalarWhy(sec, cur, ind, jind == 0 || ind == jind, line))
+		}
+		if block {
+			if o, ok := pfBlockOwner(line, ind); ok {
+				blk = o
+			}
+		}
 		if ind == 0 {
 			sec, eind, ev, kind, mode, jind, cur, cind = "", 0, "", 0, "", 0, "", 0
 			switch {
@@ -186,18 +151,25 @@ func pfScanWorkflow(src, chk string) pfScan {
 				name[id] = id
 				ids = append(ids, id)
 				cur, cind = id, 0
+				if pfBare(line[len(id)+1:]) != "" {
+					unsup(pfJobNote(id))
+				}
 				continue
 			}
 			if cur != "" {
 				if cind == 0 {
 					cind = ind
 				}
-				if ind == cind && strings.HasPrefix(line, "name:") {
-					v := pfStrip(line[5:])
-					if v == "" || strings.Contains(v, "${{") || strings.ContainsAny(v[:1], ">|&*!") {
-						unsup("job name shape of " + cur)
-					} else {
-						name[cur] = v
+				if ind == cind {
+					switch kind, rv := pfBodyKey(line); kind {
+					case pfKeyOdd:
+						unsup(pfJobNote(cur))
+					case pfKeyName:
+						if n, ok := pfJobName(cur, rv); ok {
+							name[cur] = n
+						} else {
+							unsup(pfJobNote(cur))
+						}
 					}
 				}
 			}
@@ -212,40 +184,6 @@ func pfScanWorkflow(src, chk string) pfScan {
 		unsup("no jobs: block")
 	}
 	return sc
-}
-
-// awkVar is what `awk -v chk=<s>` makes of s: the escape sequences \\ \" \/ \a \b \f \n \r \t \v are processed.
-func awkVar(s string) string {
-	if !strings.Contains(s, "\\") {
-		return s
-	}
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		if s[i] != '\\' || i+1 == len(s) {
-			b.WriteByte(s[i])
-			continue
-		}
-		i++
-		switch s[i] {
-		case 'n':
-			b.WriteByte('\n')
-		case 't':
-			b.WriteByte('\t')
-		case 'r':
-			b.WriteByte('\r')
-		case 'a':
-			b.WriteByte(7)
-		case 'b':
-			b.WriteByte(8)
-		case 'f':
-			b.WriteByte(12)
-		case 'v':
-			b.WriteByte(11)
-		default:
-			b.WriteByte(s[i])
-		}
-	}
-	return b.String()
 }
 
 var pfPatChars = regexp.MustCompile(`^[A-Za-z0-9_.*/@-]+$`)
@@ -274,19 +212,6 @@ func pfGlobRE(p string) *regexp.Regexp {
 	re = strings.ReplaceAll(re, "*", "[^/]*")
 	re = strings.ReplaceAll(re, "@@DS@@", ".*")
 	return regexp.MustCompile("^" + re + "$")
-}
-
-// lines is `<<<"$s"`: the lines of s.
-func lines(s string) []string { return strings.Split(s, "\n") }
-
-// pfAnyLine reports whether some line of files fully matches re.
-func pfAnyLine(re *regexp.Regexp, files string) bool {
-	for _, l := range lines(files) {
-		if re.MatchString(l) {
-			return true
-		}
-	}
-	return false
 }
 
 var yamlName = regexp.MustCompile(`\.ya?ml$`)
