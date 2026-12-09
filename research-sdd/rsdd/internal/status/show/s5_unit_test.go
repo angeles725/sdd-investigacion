@@ -13,6 +13,7 @@ import (
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/core/gh"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // Unit tests of slice S5: what the differential cannot say because the script cannot do it (the intended
@@ -33,7 +34,7 @@ func runStubbed(t *testing.T, retroFiles files, env map[string]string, st gateSt
 	sc := n5("unit", "", one("root", "covered", 0, "0"), retroFiles, env)
 	root := sc.build(t)
 	tb := t.TempDir()
-	must(t, os.WriteFile(filepath.Join(tb, "clean-check.sh"), []byte("#!/bin/sh\n"), 0o755))
+	must(t, execfile.WriteFile(filepath.Join(tb, "clean-check.sh"), []byte("#!/bin/sh\n"), 0o755))
 	oldV, oldG, oldR, oldC := verifyState, ghList, reconcileRun, cleanCheckRun
 	t.Cleanup(func() { verifyState, ghList, reconcileRun, cleanCheckRun = oldV, oldG, oldR, oldC })
 	verifyState = func([]string, cli.Stdio) int { return 0 }
@@ -195,7 +196,7 @@ func TestDefaultReconcilePrefix(t *testing.T) {
 func TestExecReconcile(t *testing.T) {
 	dir := t.TempDir()
 	script := filepath.Join(dir, "child.sh")
-	must(t, os.WriteFile(script, []byte("#!/bin/sh\npwd; printf '%s\\n' \"$@\"; echo \"bin=$RSDD_BIN\"; echo err >&2\n[ \"$2\" = fail ] && exit 3\n[ \"$2\" = slow ] && sleep 5\n[ \"$2\" = kill ] && kill -TERM $$\n[ \"$2\" = hup ] && kill -HUP $$\nexit 0\n"), 0o755))
+	must(t, execfile.WriteFile(script, []byte("#!/bin/sh\npwd; printf '%s\\n' \"$@\"; echo \"bin=$RSDD_BIN\"; echo err >&2\n[ \"$2\" = fail ] && exit 3\n[ \"$2\" = slow ] && sleep 5\n[ \"$2\" = kill ] && kill -TERM $$\n[ \"$2\" = hup ] && kill -HUP $$\nexit 0\n"), 0o755))
 	old := reconcilePrefix
 	t.Cleanup(func() { reconcilePrefix = old })
 	reconcilePrefix = func(tb string, _ func() (string, error)) ([]string, error) {

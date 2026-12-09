@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // fakeGHScript is the stub gh: driven by GH_OUT (printf %b escapes) / GH_ERR / GH_RC / GH_SLEEP / GH_SELFKILL /
@@ -28,7 +30,7 @@ exit "${GH_RC:-0}"
 func fakeBin(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "gh"), []byte(fakeGHScript), 0o755); err != nil {
+	if err := execfile.WriteFile(filepath.Join(dir, "gh"), []byte(fakeGHScript), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return dir

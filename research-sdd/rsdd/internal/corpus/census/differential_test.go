@@ -16,6 +16,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // Differential test: the FROZEN legacy script (testdata/legacy, the bytes of toolbelt/census-target.sh before the
@@ -78,7 +80,7 @@ func stage(t *testing.T) string {
 		t.Fatal(err)
 	}
 	p := filepath.Join(t.TempDir(), "census-target.sh")
-	must(t, os.WriteFile(p, data, 0o755))
+	must(t, execfile.WriteFile(p, data, 0o755))
 	return p
 }
 

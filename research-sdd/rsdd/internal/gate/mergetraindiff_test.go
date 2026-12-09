@@ -10,6 +10,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The differential test of the merge-train port: every scenario of mtScenarios (the whole bash suite plus the
@@ -37,7 +39,7 @@ func mtLegacyDir(t *testing.T) string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(stage, f), b, 0o755); err != nil {
+		if err := execfile.WriteFile(filepath.Join(stage, f), b, 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}

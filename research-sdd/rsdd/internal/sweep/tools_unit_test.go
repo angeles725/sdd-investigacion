@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // Boundary and unit tests of the pure parts of `sweep tools`. The scenario table (tools_scenarios_test.go)
@@ -42,7 +43,7 @@ func TestToolsIsToolFile(t *testing.T) {
 		}
 	}
 	p := dir + "/run-me"
-	if err := os.WriteFile(p, []byte("x"), 0o755); err != nil {
+	if err := execfile.WriteFile(p, []byte("x"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if !isToolFile(p) {

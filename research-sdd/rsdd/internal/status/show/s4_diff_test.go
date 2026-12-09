@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The S4 differential: the frozen excerpts of research-sdd-status.sh (testdata/legacy, see SOURCE.txt) are put back
@@ -81,10 +83,10 @@ func s4Stage(t testing.TB) string {
 			return
 		}
 		s4Script = filepath.Join(tb, "research-sdd-status.sh")
-		if s4Err = os.WriteFile(s4Script, script, 0o755); s4Err != nil {
+		if s4Err = execfile.WriteFile(s4Script, script, 0o755); s4Err != nil {
 			return
 		}
-		if s4Err = os.WriteFile(filepath.Join(tb, "verify-state.sh"), []byte(verifyWrapper), 0o755); s4Err != nil {
+		if s4Err = execfile.WriteFile(filepath.Join(tb, "verify-state.sh"), []byte(verifyWrapper), 0o755); s4Err != nil {
 			return
 		}
 		lib, err := filepath.Abs(liveLib)

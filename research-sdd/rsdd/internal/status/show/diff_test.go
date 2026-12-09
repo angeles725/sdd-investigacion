@@ -15,6 +15,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/parallelfloor"
 )
 
@@ -77,7 +78,7 @@ func stage(t testing.TB) string {
 		if stageErr = os.MkdirAll(tb, 0o755); stageErr != nil {
 			return
 		}
-		if stageErr = os.WriteFile(filepath.Join(tb, "research-sdd-status.sh"), append(head, probeTailBash...), 0o755); stageErr != nil {
+		if stageErr = execfile.WriteFile(filepath.Join(tb, "research-sdd-status.sh"), append(head, probeTailBash...), 0o755); stageErr != nil {
 			return
 		}
 		lib, err := filepath.Abs(liveLib)

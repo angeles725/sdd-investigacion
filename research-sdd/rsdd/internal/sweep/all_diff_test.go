@@ -7,6 +7,8 @@ import (
 	"os"
 	"os/exec"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The differential of `sweep all`: the frozen sweep-all.sh (the bytes of the script before the port, sha-pinned
@@ -16,12 +18,18 @@ import (
 
 const allLegacyDir = "testdata/all/legacy/"
 
-// bashAll runs the staged frozen script.
-func (w *world) bashAll() result {
+// stageAll puts the frozen script in <kit>/toolbelt.
+func (w *world) stageAll() {
 	w.t.Helper()
 	b, err := os.ReadFile(allLegacyDir + "sweep-all.sh")
 	w.must(err)
-	w.must(os.WriteFile(w.kit+"/toolbelt/sweep-all.sh", b, 0o755))
+	w.must(execfile.WriteFile(w.kit+"/toolbelt/sweep-all.sh", b, 0o755))
+}
+
+// bashAll runs the staged frozen script.
+func (w *world) bashAll() result {
+	w.t.Helper()
+	w.stageAll()
 	cmd := exec.Command("bash", w.kit+"/toolbelt/sweep-all.sh")
 	cmd.Dir = w.root
 	cmd.Env = w.environ()

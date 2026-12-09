@@ -12,6 +12,7 @@ import (
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/core/gh"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // Unit tests of slice S6: what the differential cannot say because the script cannot do it (the intended
@@ -140,7 +141,7 @@ func TestVisibilityProbeArguments(t *testing.T) {
 func TestCommandFound(t *testing.T) {
 	dir := t.TempDir()
 	exe, plain := filepath.Join(dir, "tool"), filepath.Join(dir, "plain")
-	must(t, os.WriteFile(exe, []byte("#!/bin/sh\n"), 0o755))
+	must(t, execfile.WriteFile(exe, []byte("#!/bin/sh\n"), 0o755))
 	must(t, os.WriteFile(plain, []byte("x"), 0o644))
 	must(t, os.Mkdir(filepath.Join(dir, "sub"), 0o755))
 	cases := []struct {

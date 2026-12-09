@@ -17,6 +17,7 @@ import (
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/core/adapter"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The behaviour of the two commands against the fake Bubblewrap/capinfos/tshark rig, asserted directly (the
@@ -421,7 +422,7 @@ func TestUnreadableCaptureReportsTheReadError(t *testing.T) {
 func TestToolKilledBySignalIsRecordedWithItsSignal(t *testing.T) {
 	r, cwd := newRig(t), workdir(t)
 	killer := "#!/bin/sh\ncase \"$*\" in\n  -v) echo 'TShark (Wireshark) 4.2.0 (fake)' ;;\n  *) kill -9 $$ ;;\nesac\n"
-	if err := os.WriteFile(filepath.Join(r.dir, "tshark"), []byte(killer), 0o755); err != nil {
+	if err := execfile.WriteFile(filepath.Join(r.dir, "tshark"), []byte(killer), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	invoke(t, commands[0], r, cwd, "--input", "in.pcap", "--output", "out")

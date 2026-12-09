@@ -4,12 +4,12 @@ package gh
 
 import (
 	"errors"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/core/proc"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 func TestLaunchCleansTheEnvironment(t *testing.T) {
@@ -29,7 +29,7 @@ func TestLaunchCleansTheEnvironment(t *testing.T) {
 
 func TestLaunchStates(t *testing.T) {
 	notExec := filepath.Join(t.TempDir(), "gh")
-	if err := os.WriteFile(notExec, []byte("\x7fnot a program"), 0o755); err != nil {
+	if err := execfile.WriteFile(notExec, []byte("\x7fnot a program"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	b20 := Bound{Seconds: 20}

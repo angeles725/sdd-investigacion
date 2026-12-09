@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/core/fsx"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 func TestBinwalkVersionReadsBothBannersAndIgnoresTheUsageLine(t *testing.T) {
@@ -128,7 +129,7 @@ func trustFixture(t *testing.T) (dir, file string) {
 		t.Fatal(err)
 	}
 	file = filepath.Join(dir, "binwalk")
-	if err := os.WriteFile(file, []byte("#!/bin/sh\n"), 0o755); err != nil {
+	if err := execfile.WriteFile(file, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return dir, file

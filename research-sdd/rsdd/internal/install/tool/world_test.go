@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // A world is one hermetic installation sandbox: a private PATH (<root>/bin) holding ONLY stubs and symlinks to the
@@ -80,7 +81,7 @@ func (w *world) put(path, content string, mode os.FileMode) string {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		w.t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(content), mode); err != nil {
+	if err := execfile.WriteFile(path, []byte(content), mode); err != nil { // a stub the tests exec: under the fork lock (ETXTBSY)
 		w.t.Fatal(err)
 	}
 	if err := os.Chmod(path, mode); err != nil {

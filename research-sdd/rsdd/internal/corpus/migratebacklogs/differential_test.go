@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // Differential test: the FROZEN legacy script (testdata/legacy, byte-identical to the bash that shipped before the
@@ -68,7 +70,7 @@ func extractLegacy(t *testing.T, dir string) string {
 		if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
 			return err
 		}
-		return os.WriteFile(out, data, 0o755)
+		return execfile.WriteFile(out, data, 0o755)
 	})
 	if err != nil {
 		t.Fatal(err)

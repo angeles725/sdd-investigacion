@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/core/retrogrammar"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The tests of this file pin what the port does DIFFERENTLY from the frozen script (the defects it fixes, see
@@ -34,7 +35,7 @@ func (f *fx) installGit(script string) {
 		f.t.Fatal(err)
 	}
 	body := "#!" + bash + "\nprintf '%s\\t' \"$@\" >> '" + f.root + "/git.log'\nprintf '\\n' >> '" + f.root + "/git.log'\n" + script + "\nexec '" + real + "' \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(bin, "git"), []byte(body), 0o755); err != nil {
+	if err := execfile.WriteFile(filepath.Join(bin, "git"), []byte(body), 0o755); err != nil {
 		f.t.Fatal(err)
 	}
 	f.setEnv("PATH", bin+":"+os.Getenv("PATH"))

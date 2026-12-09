@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/cli"
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // ran is one run: stdout, stderr and the exit code.
@@ -150,7 +151,7 @@ func writeShims(t *testing.T, scs []scenario) map[string]string {
 			t.Fatal(err)
 		}
 		text := "#!/bin/sh\nD=\"$2\"\nshift 2\ncase \"$*\" in\n" + sc.shim + "\nesac\nexec " + real + " -C \"$D\" \"$@\"\n"
-		if err := os.WriteFile(dir+"/git", []byte(text), 0o755); err != nil {
+		if err := execfile.WriteFile(dir+"/git", []byte(text), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		dirs[sc.name] = dir

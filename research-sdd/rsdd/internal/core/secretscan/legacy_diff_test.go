@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/parity"
 )
 
@@ -36,7 +37,7 @@ func (w *world) runLegacy(t testing.TB) obs {
 		t.Fatal(err)
 	}
 	script := filepath.Join(tb, "scan-secrets.sh")
-	if err := os.WriteFile(script, src, 0o755); err != nil {
+	if err := execfile.WriteFile(script, src, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)

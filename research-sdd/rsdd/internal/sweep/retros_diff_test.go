@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/parallelfloor"
 	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/parity"
 )
@@ -65,7 +66,7 @@ func (w *world) stageLegacy() {
 	for _, n := range []string{"sweep-retros.sh", "sweep-retros-hook.sh"} {
 		b, err := os.ReadFile("testdata/legacy/" + n)
 		w.must(err)
-		w.must(os.WriteFile(w.kit+"/toolbelt/"+n, b, 0o755))
+		w.must(execfile.WriteFile(w.kit+"/toolbelt/"+n, b, 0o755))
 	}
 	if _, err := os.Lstat(w.kit + "/toolbelt/lib"); err != nil {
 		w.must(os.Symlink(lib, w.kit+"/toolbelt/lib"))

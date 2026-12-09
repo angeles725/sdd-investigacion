@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/angeles725/sdd-investigacion/research-sdd/rsdd/internal/testkit/execfile"
 )
 
 // The S6 differential: the frozen excerpts of research-sdd-status.sh (testdata/legacy, see SOURCE.txt) are put back
@@ -77,7 +79,7 @@ func s6Stage(t *testing.T) (dir, rsddBin string) {
 		filepath.Join(tb, "verify-state.sh"):        fakeVerifyS6,
 		filepath.Join(bin, "gh"):                    fakeGH,
 	} {
-		must(t, os.WriteFile(p, []byte(body), 0o755))
+		must(t, execfile.WriteFile(p, []byte(body), 0o755))
 	}
 	if rsddBin = os.Getenv("RSDD_BIN"); rsddBin == "" {
 		rsddBin = filepath.Join(dir, "rsdd")
