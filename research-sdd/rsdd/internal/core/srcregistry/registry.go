@@ -12,7 +12,8 @@
 //	ParseRows, Row.IsHeader, Row.IsSeparator   read the rows of a SOURCES.md
 //	HasRow, FormatRow, SafeCell                query and render rows
 //	InsertRow, RetargetFile                    pure edits of a document
-//	Append, Retarget                           the same edits on SOURCES.md of a sources directory
+//	Append, Retarget                           the same edits on SOURCES.md of a sources directory, under an exclusive
+//	                                           lock on that directory (AppendWait, RetargetWait bound the wait; ErrBusy)
 //	SHA256Hex, FileSHA256, Identity            document identity: bare hex sha256 of bytes / a file, and fsx.Identity
 package srcregistry
 

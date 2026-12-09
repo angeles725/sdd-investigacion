@@ -42,21 +42,26 @@ func (p *Placer) archive(part, dest, rel string) (same bool, code int) {
 		fmt.Fprintf(p.Err, "fetch-doc: REFUSED: versioned name is a symlink: %s — the current bytes are kept; remove it and re-run\n", vpath)
 		return false, ExitFailure
 	}
+	moved := false
 	if exists(vpath) {
 		// A->B->A->B: the same bytes may already be archived there; anything else must NOT be destroyed or merged.
 		if got, err := srcregistry.FileSHA256(vpath); err != nil || got != oldSHA {
 			fmt.Fprintf(p.Err, "fetch-doc: REFUSED: versioned name already holds DIFFERENT bytes: %s — the current bytes are kept\n", vpath)
 			return false, ExitFailure
 		}
-		_ = os.Remove(dest)
-	} else if err := os.Rename(dest, vpath); err != nil {
+	} else if err := p.rename(dest, vpath); err != nil {
 		fmt.Fprintf(p.Err, "fetch-doc: could not archive the old bytes of %s as %s: %v\n", dest, vname, err)
 		return false, ExitFailure
+	} else {
+		moved = true
 	}
-	others, err := srcregistry.Retarget(p.SDir, rel, sibling(rel, vname), oldSHA)
+	others, err := p.retarget(p.SDir, rel, sibling(rel, vname), oldSHA)
 	if err != nil {
 		fmt.Fprintf(p.Err, "fetch-doc: could not update %s: %v\n", srcregistry.SourcesFile, err)
-		return false, ExitFailure
+		return false, p.undoArchive(dest, vpath, moved)
+	}
+	if !moved {
+		_ = os.Remove(dest) // the versioned copy is already there and registered; dest goes only after the row moved
 	}
 	if others > 0 {
 		fmt.Fprintf(p.Err, "fetch-doc: WARNING: %d other row(s) for %s carry a different sha256 than the archived bytes and were left untouched\n", others, rel)

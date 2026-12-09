@@ -239,7 +239,7 @@ func divergences() []divergence {
 }
 
 func TestIntendedDivergences(t *testing.T) {
-	for _, d := range divergences() {
+	for _, d := range allDivergences() {
 		t.Run(d.name, func(t *testing.T) {
 			w := newWorld(t, d.stubs...)
 			w.setEnv(d.env...)

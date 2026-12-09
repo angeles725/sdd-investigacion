@@ -30,6 +30,7 @@ type world struct {
 	root, bin, tmp, dir string
 	extraEnv            []string
 	hash                func(string) (string, error) // nil: the real sha256
+	deps                func(*Deps)                  // nil: the run's Deps as built; a test sets a seam in it
 }
 
 // newWorld builds a world whose PATH has the system tools plus the named stubs (see installStub).
@@ -140,11 +141,15 @@ func (w *world) goRunSig(sigs <-chan os.Signal, pid int, args ...string) ran {
 		env[k] = v
 	}
 	look := probe.New(environ, w.dir).LookPath
-	rc := Execute(args, Deps{
+	d := Deps{
 		Out: &out, Err: &errb, Env: func(k string) string { return env[k] }, Environ: environ,
 		Now: func() time.Time { return fixedNow }, Pid: pid, Signals: sigs, TmpDir: w.tmp,
 		Run: runner.Exec{Env: environ, Look: look}, Look: look, Hash: w.hash,
-	})
+	}
+	if w.deps != nil {
+		w.deps(&d)
+	}
+	rc := Execute(args, d)
 	return ran{out: out.String(), err: errb.String(), rc: rc, tree: w.snapshot()}
 }
 

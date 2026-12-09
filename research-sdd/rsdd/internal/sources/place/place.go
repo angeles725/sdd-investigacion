@@ -27,6 +27,10 @@ type Placer struct {
 	Err     io.Writer
 	// Hook, when not nil, is called at named points (the test seam: "install").
 	Hook func(point string)
+	// Rename and Retarget are the operations of the archive step (nil: os.Rename and srcregistry.Retarget). A test
+	// replaces one to make that step fail at a chosen moment.
+	Rename   func(oldpath, newpath string) error
+	Retarget func(sdir, oldFile, newFile, sha string) (int, error)
 }
 
 // Rel is the File cell for dest: its path relative to SDir.

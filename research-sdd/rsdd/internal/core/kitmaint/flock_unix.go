@@ -12,17 +12,23 @@ import (
 // Flock is `flock -w SECONDS fd`: an exclusive lock on f, polled every 50 ms for at most SECONDS seconds (0 tries
 // once). It reports whether the lock was taken.
 func Flock(f *os.File, seconds int, sleep func(time.Duration)) bool {
+	return FlockWait(f, seconds, sleep) == nil
+}
+
+// FlockWait is Flock that says why it gave up: nil when the lock was taken, ErrLockHeld when it stayed held for
+// the whole wait, otherwise the system error of the lock call (so a caller can tell "busy" from "cannot lock").
+func FlockWait(f *os.File, seconds int, sleep func(time.Duration)) error {
 	const step = 50 * time.Millisecond
 	for waited := time.Duration(0); ; waited += step {
 		err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 		if err == nil {
-			return true
+			return nil
 		}
 		if !retryable(err) {
-			return false
+			return err
 		}
 		if waited >= time.Duration(seconds)*time.Second {
-			return false
+			return ErrLockHeld
 		}
 		sleep(step)
 	}

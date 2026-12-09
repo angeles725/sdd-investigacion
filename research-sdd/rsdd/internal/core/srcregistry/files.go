@@ -53,8 +53,11 @@ func FileSHA256(path string) (string, error) {
 }
 
 // Append registers row in SOURCES.md of sdir: it creates the document with Header when absent, inserts row at the
-// end of the first table (InsertRow) and replaces the file atomically, keeping an existing file's mode.
-func Append(sdir, row string) error {
+// end of the first table (InsertRow) and replaces the file atomically, keeping an existing file's mode. The whole
+// read-modify-write runs under the registry lock (see locked): a writer that waits longer than LockWait fails with ErrBusy.
+func Append(sdir, row string) error { return AppendWait(sdir, row, LockWait) }
+
+func appendRow(sdir, row string) error {
 	md, mode, err := read(filepath.Join(sdir, SourcesFile))
 	if err != nil {
 		return err
@@ -65,8 +68,13 @@ func Append(sdir, row string) error {
 	return fsx.WriteAtomicMode(filepath.Join(sdir, SourcesFile), InsertRow(md, row), mode)
 }
 
-// Retarget is RetargetFile on SOURCES.md of sdir; a missing document is not an error (others is 0).
+// Retarget is RetargetFile on SOURCES.md of sdir, under the same lock as Append; a missing document is not an error
+// (others is 0).
 func Retarget(sdir, oldFile, newFile, sha string) (others int, err error) {
+	return RetargetWait(sdir, oldFile, newFile, sha, LockWait)
+}
+
+func retarget(sdir, oldFile, newFile, sha string) (others int, err error) {
 	path := filepath.Join(sdir, SourcesFile)
 	md, mode, err := read(path)
 	if err != nil || md == nil {

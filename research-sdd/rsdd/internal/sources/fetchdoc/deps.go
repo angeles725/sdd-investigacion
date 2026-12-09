@@ -30,6 +30,10 @@ type Deps struct {
 	Signals <-chan os.Signal
 	// Hash overrides the sha256 of a staged file (nil: srcregistry.FileSHA256); a test uses it to fail the hashing.
 	Hash func(path string) (string, error)
+	// Append overrides the registry write (nil: srcregistry.Append) and Remove the removal of an installed file
+	// whose row could not be written (nil: os.Remove); a test uses them to fail or interfere with those steps.
+	Append func(sdir, row string) error
+	Remove func(path string) error
 	// Alive overrides the liveness test of the stale-part sweep (nil: the real one).
 	Alive func(pid string) bool
 }
