@@ -26,6 +26,13 @@ Maturity:
 - **intermediate** — substantial corpus or tooling, but missing hook and/or git; partial analysis.
 - **incipient** — almost empty of `.md` blocks; the loop **bootstraps** the structure (index, git, hook).
 
+Path portability:
+
+- Write target paths as `$RESEARCH_HOME/<rest>`, never under one developer's home: this file is shared, and an absolute
+  home path cannot resolve on another clone.
+- A target missing on this host is not broken; its corpus lives on another machine. Do not repoint its path to a
+  directory without that corpus: `toolbelt/verify-registry.sh` reports it as absent.
+
 Master-table row format:
 
 - A master-table row is **ONE scannable line per target** (name · path · maturity · artifact · language).
@@ -133,6 +140,7 @@ Sensitivity:
 | 18 | nave-panccadia | `$RESEARCH_HOME/investigacion/nave-panccadia` | **intermediate** (47 blocks @2026-08-21 / 4 runs / git yes / remote yes / hook file yes / unregistered) `[CERT]` — STOP 39-of-39 gaps; B40-B43 post-STOP; §19 v9 DELIVERED; narrative → §18 | Architectural CAD: one AutoCAD 2007 (`AC1021`) DWG of an industrial bakery plant, converted read-only to DXF (9,939 modelspace entities / 28 layers / 531 blocks) `[CERT]` | `dwg2dxf` (LibreDWG) + `ezdxf` + `matplotlib` + own `tools/` (9 probes incl. `cad-view.py`, the visual oracle) | English `[CERT]` |
 | 19 | EduVolt-Designer | `$RESEARCH_HOME/investigacion/EduVolt-Designer` | **intermediate** (8 md / git yes / remote yes / hook yes; static investigable EXHAUSTED) `[CERT]` | Flutter Windows desktop app: Dart AOT native snapshot (`app.so`) + native PE DLLs; no x64 Dart decompiler available `[CERT]` | `decompile-native.sh` (Ghidra; blutter blocked) + `strings`/`readelf` static | Spanish (product) / English (corpus) `[CERT]` |
 | 20 | impresora-samsung-m2070 | `$RESEARCH_HOME/investigacion/impresora-samsung-m2070` | **intermediate** (13 md / git yes / remote yes / hook yes; static STOP MET + dynamic phase done) `[CERT]` · **`live-install`** (USB printer) — naming gap → detail §20 | Samsung M2070 MFP USB protocol: Windows driver (GPD/INF/JS) + Linux ULD ELF (`rastertospl`, `libsane-smfp.so`) + live USB hardware (QPDL print, PJL/SSIP probes) `[CERT]` | `decompile-native.sh` (Ghidra headless) + direct reading; dynamic: `tools/pjl-live-query.py` (pyusb, §12) | English `[CERT]` |
+| 21 | appsheet-tomapp | `$RESEARCH_HOME/investigacion/appsheet-tomapp` | **mature** (41 md @2026-12-23 / 26 runs / 3 retros / git yes / remote yes / hook no) `[CERT]` — detail §21 | Hosted no-code SaaS app: exported documentation PDF + backing workbook `[CERT-doc]` | `extract-pdf.sh` + web documentation | English `[CERT]` |
 | 22 | sdd-investigacion | `$RESEARCH_HOME/investigacion/sdd-investigacion` | **intermediate** (27 blocks / 1 run / 6 retros / git yes / remote yes / hook no) `[CERT]` · **SELF-REFERENTIAL** · corpus one MAJOR version stale → detail §22 | gentle-ai (Go ecosystem configurator) + its SDD layer in Claude Code / OpenCode: skill/prompt/contract markdown + `state.json` + CLI surface `[CERT]` | local `tools/gen-catalog.py` (corpus-specialized fork) + direct reading + `gh api` upstream | English `[CERT]` |
 | 23 | tradingview-mcp | `$RESEARCH_HOME/TRADINGVIEW` | **intermediate** (52 blocks @2026-08-21 / 1 run / 6 retros / git yes / remote yes / hook yes) `[CERT]` — nested corpus under `corpus/`; narrative → §23 | Node.js MCP/CLI source over TradingView Desktop CDP; nested documentation corpus `[CERT]` | Direct reading + offline Node tests | English `[CERT]` |
 | 24 | web-hmi10cf | `$RESEARCH_HOME/Honeywell/WEB-HMI10-CF` | **intermediate** (9 md @2026-08-12 / 1 run / git yes / remote no / hook file yes) `[CERT]` · **`live-install`** — detail §24 | Honeywell/CentraLine **WEB-HMI10/CF** 10.1" HTML5 web panel (i.MX8M Mini Cortex-A53, Linux, Chromium kiosk) — 4 official PDFs; artifact detail → §24 `[CERT-doc]`/`[CERT-hw]` | `fetch-doc.sh` + `extract-pdf.sh`; live probes (§12) pending reachability | English `[CERT]` |
@@ -154,6 +162,7 @@ Sensitivity:
 | 40 | isma-aac20 | `$RESEARCH_HOME/investigacion/imsa` | **incipient** (10 blocks @2026-11-12 / 2 retros / git yes / remote no / hook file yes) · nested `corpus/` · document-mode (§20) · #40 (not #39: #39 ompi row sits in a user stash) — detail §40 | Live iSMA-B-AAC20 Sedona controller (SOX/DASP UDP 1876) + vendor PDFs + Sedona Java SOX client (`aac20-sox/`) | direct reading + live SOX probes via `aac20-sox/tool/run.sh` | English |
 | 41 | integradora | `/home/cristian/Escuela/IMEC91N/Integradora` | **incipient** (document-mode @2026-11-21 / git yes / remote no) `[CERT-live]` — detail §41 | School integrative project: Arduino DS18B20+relay On-Off, Web Serial scope, step-test transfer function, Scilab 2026.1 GUI + Xcos diagrams `[CERT-live]` | direct reading + Scilab CLI/GUI from WSL | Spanish (user request 2026-11-21) · technical EN markers |
 | 42 | trading | `/home/cristian/investigacion/trading` | **incipient** (bootstrap @2026-12-08 / git yes / remote no / hook yes) `[CERT]` — nested corpus under `corpus/`; detail §42 | Market-data research: OHLC JSON (OANDA/Yahoo), Python backtests, Pine indicators `[CERT]` | direct reading + Python backtests (venv) | Spanish (user works only in Spanish, 2026-12-08) · technical EN markers |
+| 43 | alser-erp-architecture | `$RESEARCH_HOME/investigacion/alser-erp-architecture` | **mature** (51 md @2026-12-23 / git yes / remote yes / hook no) `[CERT]` — detail §43 | Design corpus (ADRs, standards), no binaries `[CERT]` | direct reading + `fetch-doc.sh` | English `[CERT]` |
 
 ---
 
@@ -173,6 +182,12 @@ Applied research over market data for a retail trader (US indices, gold, forex).
 highest hit rate the data supports and positive expectancy after costs; operating timeframe 4H with Daily/Weekly/Monthly
 context. Evidence = local OHLC exports under `guia/datos/` and reproducible scripts under `guia/herramientas/analisis/`.
 Hard rule: every rule must pass both halves of the data; everything tried is recorded, failures included.
+
+### 43 — alser-erp-architecture `[CERT]`
+
+Design corpus, not reverse engineering (same approach as pruebas-dashboards #14, applied to software architecture):
+blocks are ADRs, standards and domain dispositions, so a high `[INFER]`/`[CERT]` ratio is expected. The stop criterion is
+the target's own `GOAL.md`; the corpus is in maintenance mode. Findings stay in the target's private corpus.
 
 ### 1 — niagara-research `[CERT]`
 Mental model of Niagara N4 (Tridium) reconstructed by decompilation. Very mature corpus: 290 cataloged blocks (`CATALOG.md`), auto-generated `INDEX.md` of ~400 KB, active hook `niagara-research-protocol.sh`. The source artifact is Niagara Java classes (saw `com/tridium/workbench/.../LinkMarkCommand.class`).
@@ -505,6 +520,14 @@ the only genuinely hardware-blocked gap). Resolve the naming issue before the ne
 
 ---
 
+### 21 — appsheet-tomapp `[CERT]`
+
+Feasibility and migration research on a hosted no-code application: there is no local artifact to decompile, so the
+evidence is the operator-supplied documentation export plus the backing workbook. The stop criterion is the target's own
+`GOAL.md` (field-level coverage of the export). Findings stay in the target's private corpus.
+**Kit lesson:** replacing an extractor must re-open every gap marked `blocked-on-source`, because the block reason was a
+property of the old tool.
+
 ### 22 — sdd-investigacion `[CERT]`
 
 **SELF-REFERENTIAL target: this row points at the kit repo itself.** The kit supervises a fleet of
@@ -795,7 +818,7 @@ Paths below are intentionally in PLAIN TEXT (no backticks). The toolbelt parser
 absolute path appears wrapped in backticks; leaving these paths unwrapped keeps them
 de-registered.
 
-- **openness-labs** — path: /home/cristian/PLC/openness-labs
+- **openness-labs** — path: $RESEARCH_HOME/PLC/openness-labs
   - Reason: Python code/tooling project (TIA Openness experiment lab), not a research-sdd block corpus; verified 2026-07-15.
   - Salvaged profiling notes (prior maturity **intermediate** `[CERT]`): experiment lab over TIA Portal
     Openness — 230 `.py`, 74 `.md` (inside `experiments/`), SCL/XML; git present, remote yes, **no hook**,
@@ -803,13 +826,13 @@ de-registered.
     direct reading + CodeGraph (no binaries). Corpus language inferred Spanish/EN `[INFER]` (never confirmed
     by reading the `.md`).
 
-- **openness-tools** — path: /home/cristian/PLC/openness-tools
+- **openness-tools** — path: $RESEARCH_HOME/PLC/openness-tools
   - Reason: Python code/tooling project (Openness automation tooling), not a research-sdd block corpus; verified 2026-07-15.
   - Salvaged profiling notes (prior maturity **intermediate** `[CERT]`): Openness automation tooling —
     95 `.py`, daemon (py/ps1), generators, `offline-validator`, tests, 51 KB `CHANGELOG.md`, 33 KB
     `CLAUDE.md`; git present, remote yes, **no hook**, 27 `.md`. It is own source code: direct reading +
     CodeGraph, no decompilation required. Corpus language inferred Spanish/EN `[INFER]` (language only —
     type confirmed Python source, never confirmed by reading the `.md`).
-- **cadesimu** — path: /home/cristian/investigacion/cadesimu
+- **cadesimu** — path: $RESEARCH_HOME/investigacion/cadesimu
   - Reason: Python reverse-engineering tooling project (CADe_SIMU electrical simulator), not a research-sdd block corpus; verified 2026-07-15. Genuine RE research exists but lives as project docs, not a block-structured corpus with an INDEX.
   - Salvaged profiling notes (prior maturity **incipient** `[CERT]`): 0 `.md` at root, 6 in `docs/` (CAD_FORMAT, REVERSE_ENGINEERING, SYMBOL_CODES, TERMINAL_MODEL); own Python render/parse scripts (`cad_parser.py`, `render_cad.py`, `build_*.py`) + generated PNGs; no git, no hook. Real CADe_SIMU binary not present (detected ELF/.exe are `.venv` false positives). If converted later: run research-sdd-init + structure the RE findings into blocks.
